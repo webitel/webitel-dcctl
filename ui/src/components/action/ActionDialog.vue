@@ -46,6 +46,43 @@
           </label>
         </section>
 
+        <section
+          v-if="kind === 'chooseRecord'"
+          class="action-dialog__section"
+          data-test="action-payloads"
+        >
+          <p class="typo-body-1">{{ $t('dcctl.action.dialog.choosePayload') }}</p>
+          <p
+            v-if="!payloads.length"
+            class="typo-body-1"
+          >
+            {{ $t('dcctl.action.dialog.payloadNone') }}
+          </p>
+          <label
+            v-for="(record, index) in payloads"
+            :key="index"
+            class="action-dialog__payload"
+          >
+            <input
+              type="radio"
+              name="payload"
+              :checked="!!chosen && samePayload(chosen, record)"
+              :disabled="phase === 'checking' || phase === 'submitting'"
+              :data-test="`payload-${index}`"
+              @change="chooseRecord(record)"
+            >
+            <state-record-view :record="record" />
+          </label>
+        </section>
+
+        <wt-message
+          v-if="recordMissing"
+          color="error"
+          data-test="action-record-gone"
+        >
+          {{ $t(`dcctl.action.dialog.recordGone.${kind}`) }}
+        </wt-message>
+
         <p
           v-if="phase === 'checking'"
           class="typo-body-1"
@@ -178,7 +215,20 @@
                 :data-test="`confirm-${need.field}`"
                 @update:selected="setAccepted(need.field, $event === true)"
               />
+              <div
+                v-if="need.records"
+                class="action-dialog__lost"
+                :data-test="`records-${need.field}`"
+              >
+                <strong class="typo-body-2">{{ $t(`dcctl.action.dialog.records.${need.field}`) }}</strong>
+                <state-record-view
+                  v-for="(record, index) in need.records"
+                  :key="index"
+                  :record="record"
+                />
+              </div>
               <action-checks
+                v-else
                 :checks="need.checks"
                 show-all
               />
@@ -323,6 +373,7 @@
 </template>
 
 <script setup lang="ts">
+import { isAxiosError } from 'axios';
 import { computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -332,16 +383,25 @@ import { getApiError } from '@/api/client/apiError';
 import type {
 	WebitelDcctlV1Operation as Operation,
 	WebitelDcctlV1DatacenterPatroniRole as Role,
+	WebitelDcctlV1StateRecord as StateRecord,
 } from '@/api/gen/_models';
 import ActionChecks from '@/components/action/ActionChecks.vue';
+import StateRecordView from '@/components/status/StateRecordView.vue';
 import { useActionDialog } from '@/composables/useActionDialog';
 import { useEnumLabel } from '@/composables/useEnumLabel';
+import { useStatusStore } from '@/stores/status';
 import type { ActionKind } from '@/utils/actionAvailability';
 import type { ConfirmationNeed } from '@/utils/actionPreview';
 import { metadataEntries, refusalKey } from '@/utils/actionRefusal';
 import { resourceId } from '@/utils/datacenterSummary';
 import { formatBytes } from '@/utils/formatBytes';
 import { abandonWarning, orderedSteps } from '@/utils/operationView';
+import {
+	discardedBy,
+	payloadChoices,
+	reseedSource,
+	samePayload,
+} from '@/utils/stateRecords';
 import { modeColor, toChipColor } from '@/utils/statusMapping';
 import { formatViolations } from '@/utils/violations';
 
@@ -371,6 +431,28 @@ const { t, te, locale } = useI18n();
 const router = useRouter();
 const enumLabel = useEnumLabel();
 
+const store = useStatusStore();
+
+/** The record confirmation as the status shows it now. */
+const recordNeed = (chosenRecord?: StateRecord): ConfirmationNeed | null => {
+	if (props.kind === 'reseed') {
+		const source = reseedSource(store.status);
+		return 'record' in source
+			? { field: 'reseed_record', checks: [], records: [source.record] }
+			: null;
+	}
+	if (!chosenRecord) return null;
+	const live = payloadChoices(store.status).find((entry) =>
+		samePayload(entry, chosenRecord),
+	);
+	const discarded = live ? discardedBy(store.status, live) : null;
+	return discarded
+		? { field: 'discarded_records', checks: [], records: discarded }
+		: null;
+};
+
+const payloads = computed(() => payloadChoices(store.status));
+
 const base: ActionTarget = {
 	kind: props.kind,
 	datacenter: props.datacenter,
@@ -397,10 +479,13 @@ const {
 	check,
 	submit,
 	chooseWinner,
-} = useActionDialog(base, resourceId(props.operation?.target));
+	chosen,
+	recordMissing,
+	chooseRecord,
+} = useActionDialog(base, resourceId(props.operation?.target), recordNeed);
 
 onMounted(() => {
-	if (props.kind !== 'resolve') void check();
+	if (props.kind !== 'resolve' && props.kind !== 'chooseRecord') void check();
 });
 
 watch(result, (operation) => {
@@ -443,6 +528,9 @@ const refusalText = computed(() => {
 	if (!error) return '';
 	const key = refusalKey(error.api?.id);
 	if (key) return t(`dcctl.action.refusal.${key}`);
+	if (isAxiosError(error.error) && error.error.response?.status === 501) {
+		return t('dcctl.action.refusal.notImplemented');
+	}
 	return error.api
 		? t('dcctl.action.refusal.unknown')
 		: t('dcctl.action.refusal.network');
@@ -482,6 +570,19 @@ const runningOperation = computed(() =>
   display: flex;
   align-items: center;
   gap: var(--spacing-xs);
+}
+
+.action-dialog__payload {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+}
+
+.action-dialog__lost {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding-left: var(--spacing-md);
 }
 
 .action-dialog__need {

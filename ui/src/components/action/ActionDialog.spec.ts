@@ -10,12 +10,17 @@ import {
 	it,
 } from 'vitest';
 
-import type { WebitelDcctlV1Operation as Operation } from '@/api/gen/_models';
+import type {
+	WebitelDcctlV1Operation as Operation,
+	WebitelDcctlV1StateRecord as StateRecord,
+} from '@/api/gen/_models';
 import { type ActionVariant, setActionVariant } from '@/mocks/actionVariants';
 import { MOCK_USER } from '@/mocks/handlers';
 import { MOCK_OPERATION_IDS } from '@/mocks/operationVariants';
 import { server } from '@/mocks/server';
+import { buildStatus } from '@/mocks/statusVariants';
 import { useAuthStore } from '@/stores/auth';
+import { useStatusStore } from '@/stores/status';
 import { mountWithApp } from '@/tests/mountWithApp';
 import { waitForLazy } from '@/tests/waitForLazy';
 import type { ActionKind } from '@/utils/actionAvailability';
@@ -657,5 +662,166 @@ describe('confirmations the dialog cannot give', () => {
 		expect(find(mounted, 'action-no-target-name').exists()).toBe(true);
 		expect(find(mounted, 'action-typed').exists()).toBe(false);
 		expect(runDisabled(mounted)).toBe(true);
+	});
+});
+
+describe('chooseRecord', () => {
+	const NOW = Date.parse('2026-12-01T10:00:00Z');
+	const splitStatus = () => buildStatus('payload-split', NOW);
+
+	const openChoose = async (variant: ActionVariant = 'ok') => {
+		const mounted = await open(variant, { kind: 'chooseRecord' });
+		useStatusStore(mounted.pinia).status = splitStatus();
+		await flushPromises();
+		return mounted;
+	};
+
+	it('waits for a payload, then sends it with the other payloads as the discarded ones', async () => {
+		const mounted = await openChoose();
+		await until(mounted, 'action-payloads');
+		expect(posted).toHaveLength(0);
+		expect(runDisabled(mounted)).toBe(true);
+
+		await find(mounted, 'payload-0').setValue(true);
+		await until(mounted, 'action-outcome-confirm');
+		expect(posted[0].url).toBe('/dcctl/api/v1/datacenters:chooseStateRecord');
+		const split = splitStatus().payload_split_records ?? [];
+		expect(posted[0].body).toMatchObject({
+			validate_only: true,
+			record: { generation: '7', patroni_timeline: '5' },
+		});
+		expect(posted[0].body.confirmation).toBeUndefined();
+
+		// What is lost is listed, with its voters.
+		expect(find(mounted, 'records-discarded_records').text()).toContain(
+			'arbiter',
+		);
+		expect(runDisabled(mounted)).toBe(true);
+		await accept(mounted, 'discarded_records');
+		expect(runDisabled(mounted)).toBe(false);
+
+		await run(mounted);
+		await waitForLazy(() =>
+			expect(mounted.router.currentRoute.value.name).toBe('operation'),
+		);
+		expect(posted[1].body).toMatchObject({
+			validate_only: false,
+			record: { patroni_timeline: '5' },
+			confirmation: { discarded_records: [split[1]] },
+		});
+		expect(posted[1].body.request_id).toBe(posted[0].body.request_id);
+	});
+
+	it('drops the acceptance and says so when the status brings another payload', async () => {
+		const mounted = await openChoose();
+		await until(mounted, 'action-payloads');
+		await find(mounted, 'payload-0').setValue(true);
+		await until(mounted, 'action-outcome-confirm');
+		await accept(mounted, 'discarded_records');
+		expect(runDisabled(mounted)).toBe(false);
+
+		const current = splitStatus();
+		const first = current.payload_split_records?.[0] as StateRecord;
+		useStatusStore(mounted.pinia).status = {
+			...current,
+			payload_split_records: [
+				...(current.payload_split_records ?? []),
+				{
+					...first,
+					patroni_timeline: '9',
+					voters: [{ type: 'DATACENTER', datacenter: 'datacenters/dc_b' }],
+				},
+			],
+		};
+		await flushPromises();
+
+		expect(find(mounted, 'action-facts-changed').exists()).toBe(true);
+		expect(runDisabled(mounted)).toBe(true);
+	});
+
+	it('cannot run once the chosen payload is gone from the status', async () => {
+		const mounted = await openChoose();
+		await until(mounted, 'action-payloads');
+		await find(mounted, 'payload-0').setValue(true);
+		await until(mounted, 'action-outcome-confirm');
+
+		useStatusStore(mounted.pinia).status = buildStatus('normal');
+		await flushPromises();
+
+		expect(find(mounted, 'action-record-gone').exists()).toBe(true);
+		expect(runDisabled(mounted)).toBe(true);
+	});
+
+	it('shows a 501 as a clear refusal, not a crash', async () => {
+		const mounted = await openChoose('not-implemented');
+		await until(mounted, 'action-payloads');
+		await find(mounted, 'payload-0').setValue(true);
+		await until(mounted, 'action-refusal');
+
+		expect(find(mounted, 'action-refusal').text()).toContain(
+			'The server does not support this action yet.',
+		);
+		expect(runDisabled(mounted)).toBe(true);
+	});
+});
+
+describe('reseed', () => {
+	const NOW = Date.parse('2026-12-01T10:00:00Z');
+	const openReseed = async (variant: ActionVariant = 'ok') => {
+		const mounted = await open(variant, { kind: 'reseed', datacenter: 'dc_b' });
+		useStatusStore(mounted.pinia).status = buildStatus('voter-lost', NOW);
+		await flushPromises();
+		return mounted;
+	};
+
+	it('copies the only uncommitted record as the confirmation', async () => {
+		const mounted = await openReseed();
+		await until(mounted, 'action-outcome-confirm');
+
+		expect(find(mounted, 'action-title').text()).toBe(
+			'Reseed the voter of dc_b',
+		);
+		expect(posted[0].url).toBe('/dcctl/api/v1/datacenters/dc_b:reseedVoter');
+		expect(runDisabled(mounted)).toBe(true);
+		await accept(mounted, 'reseed_record');
+		await run(mounted);
+		await waitForLazy(() =>
+			expect(mounted.router.currentRoute.value.name).toBe('operation'),
+		);
+
+		const expected = buildStatus('voter-lost', NOW).uncommitted_records?.[0];
+		expect(posted[1].body.confirmation).toMatchObject({
+			reseed_record: {
+				generation: expected?.generation,
+				active_datacenter: expected?.active_datacenter,
+			},
+		});
+	});
+
+	it('copies the effective record when there is one', async () => {
+		const mounted = await open('ok', { kind: 'reseed', datacenter: 'dc_b' });
+		const status = {
+			...buildStatus('voter-lost'),
+			effective_record: buildStatus('normal').effective_record,
+			uncommitted_records: [],
+		};
+		useStatusStore(mounted.pinia).status = status;
+		await until(mounted, 'action-outcome-confirm');
+		await accept(mounted, 'reseed_record');
+		await run(mounted);
+		await waitForLazy(() => expect(posted).toHaveLength(2));
+
+		expect(posted[1].body.confirmation).toMatchObject({
+			reseed_record: { generation: status.effective_record?.generation },
+		});
+	});
+
+	it('shows a 501 as a clear refusal', async () => {
+		const mounted = await openReseed('not-implemented');
+		await until(mounted, 'action-refusal');
+
+		expect(find(mounted, 'action-refusal').text()).toContain(
+			'The server does not support this action yet.',
+		);
 	});
 });

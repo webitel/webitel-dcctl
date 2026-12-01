@@ -74,7 +74,7 @@ const PRIMARY: readonly ActionKind[] = [
 	'demote',
 	'markRecovered',
 ];
-const MORE: readonly ActionKind[] = ['repoint', 'syncApps'];
+const MORE: readonly ActionKind[] = ['repoint', 'syncApps', 'reseed'];
 
 const entries = (kinds: readonly ActionKind[]) =>
 	kinds

@@ -28,6 +28,7 @@ export const ACTION_VARIANTS = [
 	'operation-running',
 	'unavailable',
 	'invalid',
+	'not-implemented',
 ] as const;
 
 export type ActionVariant = (typeof ACTION_VARIANTS)[number];
@@ -107,7 +108,12 @@ const passing: Check[] = [
 ];
 
 const BYTES_KINDS: readonly ActionKind[] = ['failover', 'demote', 'repoint'];
-const NO_ISOLATION_KINDS: readonly ActionKind[] = ['demote', 'repoint'];
+const NO_ISOLATION_KINDS: readonly ActionKind[] = [
+	'demote',
+	'repoint',
+	'chooseRecord',
+	'reseed',
+];
 
 const isolationCheck: Check = {
 	id: 'coord.isolation',
@@ -276,6 +282,11 @@ const answer = async (
 	const operationId = params.operation ? String(params.operation) : undefined;
 
 	switch (selected) {
+		case 'not-implemented':
+			return errorBody(501, 'Not Implemented', {
+				id: 'dcctl.unimplemented',
+				detail: 'the method is not implemented',
+			});
 		case 'preflight-failed':
 			return preflightFailed(kind);
 		case 'preflight-failed-real':
@@ -414,6 +425,8 @@ export const actionHandlers = [
 	http.post('*/v1/datacenters/:dc\\:markRecovered', handler('markRecovered')),
 	http.post('*/v1/datacenters\\:syncApps', handler('syncApps')),
 	http.post('*/v1/datacenters\\:resolveConflict', handler('resolve')),
+	http.post('*/v1/datacenters\\:chooseStateRecord', handler('chooseRecord')),
+	http.post('*/v1/datacenters/:dc\\:reseedVoter', handler('reseed')),
 	http.post('*/v1/arbiter\\:initialize', handler('initArbiter')),
 	http.post('*/v1/operations/:operation\\:resume', handler('resume')),
 	http.post('*/v1/operations/:operation\\:abandon', handler('abandon')),

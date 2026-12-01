@@ -4,6 +4,7 @@ import type {
 	WebitelDcctlV1Datacenter as Datacenter,
 	WebitelDcctlV1Operation as Operation,
 	WebitelDcctlV1Source as Source,
+	WebitelDcctlV1StateRecord as StateRecord,
 	WebitelDcctlV1Status as Status,
 } from '@/api/gen/_models';
 import { example } from './example';
@@ -16,6 +17,8 @@ export const STATUS_VARIANTS = [
 	'stale',
 	'unavailable',
 	'stretch',
+	'payload-split',
+	'voter-lost',
 ] as const;
 
 export type StatusVariant = (typeof STATUS_VARIANTS)[number];
@@ -40,6 +43,7 @@ const normal = (now: number): Status => {
 	const base = example<Status>('/v1/status', 'get');
 	return {
 		...base,
+		effective_record: recordOf(base, now),
 		observe_time: ago(now, 3),
 		alarms: [],
 		voters: base.voters?.map((voter) =>
@@ -57,6 +61,24 @@ const normal = (now: number): Status => {
 		datacenters: base.datacenters?.map((dc) => withSources(dc, now)),
 	};
 };
+
+const recordOf = (
+	base: Status,
+	now: number,
+	patch: Partial<StateRecord> = {},
+): StateRecord => ({
+	generation: base.generation ?? '7',
+	revision: '1',
+	active_datacenter: base.active_datacenter ?? 'datacenters/dc_a',
+	patroni_timeline: base.patroni_timeline ?? '5',
+	update_time: ago(now, 900),
+	voters: [
+		{ type: 'DATACENTER', datacenter: 'datacenters/dc_a' },
+		{ type: 'DATACENTER', datacenter: 'datacenters/dc_b' },
+		{ type: 'ARBITER' },
+	],
+	...patch,
+});
 
 const markDatacenter = (
 	status: Status,
@@ -180,10 +202,77 @@ const stretch = (now: number): Status => {
 	};
 };
 
+/** The voters of one record hold two payloads and neither is on a majority. */
+const payloadSplit = (now: number): Status => {
+	const base = normal(now);
+	return {
+		...base,
+		effective_record: undefined,
+		alarms: [
+			{
+				type: 'UNCOMMITTED',
+				severity: 'CRITICAL',
+				start_time: ago(now, 300),
+				detail: 'voters hold different payloads of generation 7 revision 1',
+			},
+		],
+		payload_split_records: [
+			recordOf(base, now, {
+				patroni_timeline: '5',
+				voters: [{ type: 'DATACENTER', datacenter: 'datacenters/dc_a' }],
+			}),
+			recordOf(base, now, {
+				patroni_timeline: '6',
+				needs_recovery_datacenters: ['datacenters/dc_b'],
+				update_time: ago(now, 600),
+				voters: [{ type: 'ARBITER' }],
+			}),
+		],
+	};
+};
+
+/** The Consul KV of dc_b answers without the state record; the other voter holds it. */
+const voterLost = (now: number): Status => {
+	const base = normal(now);
+	return {
+		...base,
+		alarms: [
+			{
+				type: 'VOTER_UNREACHABLE',
+				severity: 'WARNING',
+				datacenter: 'datacenters/dc_b',
+				start_time: ago(now, 120),
+				detail: 'the Consul KV of dc_b has no dcctl/state',
+			},
+		],
+		voters: [
+			...(base.voters ?? []).filter(
+				(voter) => voter.datacenter !== 'datacenters/dc_b',
+			),
+			{ type: 'DATACENTER', datacenter: 'datacenters/dc_b', reachable: true },
+		],
+		effective_record: undefined,
+		uncommitted_records: [
+			recordOf(base, now, {
+				voters: [{ type: 'DATACENTER', datacenter: 'datacenters/dc_a' }],
+			}),
+		],
+	};
+};
+
 const BUILDERS: Record<
 	Exclude<StatusVariant, 'unavailable'>,
 	(now: number) => Status
-> = { normal, alarm, operation, unreachable, stale, stretch };
+> = {
+	normal,
+	alarm,
+	operation,
+	unreachable,
+	stale,
+	stretch,
+	'payload-split': payloadSplit,
+	'voter-lost': voterLost,
+};
 
 /** A `GetStatus` body for a variant, with times relative to `now`. */
 export const buildStatus = (

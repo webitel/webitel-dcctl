@@ -129,4 +129,65 @@ describe('CoordinationBlock', () => {
 			true,
 		);
 	});
+
+	it('shows the effective record with its voters and the coordination facts', async () => {
+		const wrapper = await mountBlock(buildStatus('normal'));
+
+		const record = wrapper.find('[data-test="effective-record"]');
+		expect(record.text()).toContain('revision 1');
+		expect(record.find('[data-test="record-active"]').text()).toBe('dc_a');
+		expect(record.find('[data-test="record-voters"]').text()).toBe(
+			'dc_a, dc_b, arbiter',
+		);
+		expect(field(wrapper, 'active-datacenter')).toBe('dc_a');
+		expect(field(wrapper, 'timeline')).not.toBe('no data');
+		expect(wrapper.find('[data-test="conflict-records"]').exists()).toBe(false);
+		expect(wrapper.find('[data-test="payload-split-records"]').exists()).toBe(
+			false,
+		);
+	});
+
+	it('shows a payload split as blocking, with the choose button', async () => {
+		const wrapper = await mountBlock(buildStatus('payload-split'));
+
+		const split = wrapper.find('[data-test="payload-split-records"]');
+		expect(split.text()).toContain('Payload split');
+		expect(split.text()).toContain('refused');
+		expect(split.findAll('[data-test="state-record"]')).toHaveLength(2);
+		expect(wrapper.find('[data-test="effective-record"]').exists()).toBe(false);
+		expect(
+			split.find('[data-test="action-chooseRecord"]').attributes('data-reason'),
+		).toBeUndefined();
+	});
+
+	it('shows the sides of a conflict and uncommitted records', async () => {
+		const side = (dc: string) => ({
+			generation: '8',
+			active_datacenter: `datacenters/${dc}`,
+			voters: [
+				{ type: 'DATACENTER' as const, datacenter: `datacenters/${dc}` },
+			],
+		});
+		const wrapper = await mountBlock({
+			conflict_records: [side('dc_a'), side('dc_b')],
+			uncommitted_records: [{ ...side('dc_a'), generation: '9' }],
+		});
+
+		expect(
+			wrapper
+				.find('[data-test="conflict-records"]')
+				.findAll('[data-test="state-record"]'),
+		).toHaveLength(2);
+		expect(wrapper.find('[data-test="uncommitted-records"]').text()).toContain(
+			'Uncommitted',
+		);
+	});
+
+	it('names the stretch Consul voter instead of leaving the name empty', async () => {
+		const wrapper = await mountBlock({
+			voters: [{ type: 'DATACENTER', reachable: true, generation: '7' }],
+		});
+
+		expect(wrapper.find('.voter-row').text()).toContain('cluster Consul');
+	});
 });
