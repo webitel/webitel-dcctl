@@ -14,6 +14,6 @@ Warning:         dc_c was not repointed
 CHECK            RESULT  EFFECT  DATACENTER  DETAIL
 coord.lock_free  PASS    BLOCK   -           the lock is free
 
-STEP  TYPE        STAGE  STATE      DATACENTER  DETAIL
-1     APPS_STOP   3      SUCCEEDED  dc_a
-2     GENERATION  -      PENDING    -  (point of no return)
+STEP  TYPE        STAGE  STATE                    DATACENTER  DETAIL
+1     APPS_STOP   3      SUCCEEDED (rolled back)  dc_a
+2     GENERATION  -      PENDING                  -  (point of no return)

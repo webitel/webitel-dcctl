@@ -11,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
@@ -206,17 +208,39 @@ func TestCtrlCOnTheCall(t *testing.T) {
 	}
 }
 
-func TestRequestIDIsNotForResumeAndAbandon(t *testing.T) {
-	e := newEnv(t)
+// TestResumeAndAbandonRequestID checks that resume and abandon send the request ID
+// of --request-id only, never one made up.
+func TestResumeAndAbandonRequestID(t *testing.T) {
+	const id = "0b9a3e1c-1111-4222-8333-444455556666"
 
-	for _, cmd := range []string{"resume", "abandon"} {
-		res := e.run(cmd, "op7", "--request-id", "0b9a3e1c-1111-4222-8333-444455556666")
-
-		assert.Equal(t, ExitUsage, res.code, cmd)
-		assert.Contains(t, res.stderr, cmd+" has no request_id")
+	tests := []struct {
+		name string
+		args []string
+		rpc  string
+		want string
+	}{
+		{"resume_given", []string{"resume", "op7", "--yes", "--request-id", strings.ToUpper(id)}, rpcResume, id},
+		{"resume_not_given", []string{"resume", "op7", "--yes"}, rpcResume, ""},
+		{"abandon_given", []string{"abandon", "op7", "--yes", "--request-id", id}, rpcAbandon, id},
+		{"abandon_not_given", []string{"abandon", "op7", "--yes"}, rpcAbandon, ""},
 	}
 
-	assert.Empty(t, e.api.methods())
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e := newEnv(t)
+			e.api.getOperation = func(*dcctlv1.GetOperationRequest) (*dcctlv1.Operation, error) { return interrupted(), nil }
+			e.script(failWith(status.Error(codes.Unimplemented, "request_id of resume is not implemented")))
+
+			e.run(tt.args...)
+
+			reqs := e.api.requests(tt.rpc)
+			require.Len(t, reqs, 1)
+
+			r, ok := reqs[0].(interface{ GetRequestId() string })
+			require.True(t, ok)
+			assert.Equal(t, tt.want, r.GetRequestId())
+		})
+	}
 }
 
 func TestResumeHelpWarnsAboutYes(t *testing.T) {

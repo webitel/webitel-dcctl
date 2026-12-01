@@ -218,7 +218,10 @@ func (o Options) appsCommand() *cli.Command {
 }
 
 // operationAction returns the command of an action on the operation in its
-// only argument. The request of such an action has no request_id.
+// only argument. Its request carries the request ID of --request-id only:
+// the server does not serve one for resume and abandon yet, so the ID made up
+// when the flag is not given is not sent, and a call that failed on the way
+// is not repeated.
 func (o Options) operationAction(name, usage string, abandoning bool, flags []cli.Flag,
 	call func(s *session, id string) invoke,
 ) *cli.Command {
@@ -230,10 +233,6 @@ func (o Options) operationAction(name, usage string, abandoning bool, flags []cl
 		before: func(c *cli.Context) error {
 			if c.NArg() != 1 {
 				return usageErrorf("%s: expected an operation, got %d argument(s)", name, c.NArg())
-			}
-
-			if c.IsSet(flagRequestID) {
-				return usageErrorf("%s has no request_id: --%s is not for it", name, flagRequestID)
 			}
 
 			_, err := operationArg(c.Args().First())
@@ -250,8 +249,16 @@ func (o Options) operationAction(name, usage string, abandoning bool, flags []cl
 				return plan{}, err
 			}
 
+			invoke := call(s, id)
+			if !c.IsSet(flagRequestID) {
+				given := invoke
+				invoke = func(ctx context.Context, validateOnly bool, conf *dcctlv1.Confirmation, _ string) (*dcctlv1.Operation, error) {
+					return given(ctx, validateOnly, conf, "")
+				}
+			}
+
 			return plan{
-				invoke:        call(s, id),
+				invoke:        invoke,
 				describe:      fmt.Sprintf("%s operation %s (%s %s)", name, id, op.GetType(), op.GetState()),
 				guard:         shortName(op.GetTarget()),
 				fallbackGuard: id,
@@ -274,9 +281,9 @@ func (o Options) resumeCommand() *cli.Command {
 		Usage: "the old primary is isolated; it is sent only when the check shows it is needed, " +
 			"but with --yes it is sent as given and puts the operation in FORCED mode",
 	}}, func(s *session, id string) invoke {
-		return func(ctx context.Context, validateOnly bool, conf *dcctlv1.Confirmation, _ string) (*dcctlv1.Operation, error) {
+		return func(ctx context.Context, validateOnly bool, conf *dcctlv1.Confirmation, requestID string) (*dcctlv1.Operation, error) {
 			return s.operations.ResumeOperation(ctx, &dcctlv1.ResumeOperationRequest{
-				Name: "operations/" + id, Confirmation: conf, ValidateOnly: validateOnly,
+				Name: "operations/" + id, Confirmation: conf, ValidateOnly: validateOnly, RequestId: requestID,
 			})
 		}
 	})
@@ -284,9 +291,9 @@ func (o Options) resumeCommand() *cli.Command {
 
 func (o Options) abandonCommand() *cli.Command {
 	return o.operationAction("abandon", "Give up an interrupted operation", true, []cli.Flag{isolationFlag()}, func(s *session, id string) invoke {
-		return func(ctx context.Context, validateOnly bool, conf *dcctlv1.Confirmation, _ string) (*dcctlv1.Operation, error) {
+		return func(ctx context.Context, validateOnly bool, conf *dcctlv1.Confirmation, requestID string) (*dcctlv1.Operation, error) {
 			return s.operations.AbandonOperation(ctx, &dcctlv1.AbandonOperationRequest{
-				Name: "operations/" + id, Confirmation: conf, ValidateOnly: validateOnly,
+				Name: "operations/" + id, Confirmation: conf, ValidateOnly: validateOnly, RequestId: requestID,
 			})
 		}
 	})
