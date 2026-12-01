@@ -58,7 +58,7 @@ func (c *Coordinator) Initialize(ctx context.Context, s kv.State) (WriteResult, 
 	}
 
 	res := WriteResult{Mode: WriteQuorum, Majority: view.Majority}
-	res.Voters = c.execute(ctx, plans, func(held kv.State) bool { return samePayload(held, s) })
+	res.Voters = c.execute(ctx, plans, func(held kv.State) bool { return kv.SamePayload(held, s) })
 	res.Commitment = commitment(res.Voters, view, false)
 
 	c.logWrite(ctx, "state initialized", s, res)
@@ -83,7 +83,7 @@ func initPlans(view View, s kv.State) ([]voterPlan, error) {
 	for i, vs := range view.Voters {
 		switch {
 		case vs.Status == StatusPresent && holdsRecordOf(vs.State, s) && vs.Kind == KindKV:
-			if !samePayload(vs.State, s) {
+			if !kv.SamePayload(vs.State, s) {
 				return nil, fmt.Errorf("voter %s holds %s of the operation with another payload: %w", vs.Name, recordName(vs.State),
 					ErrBaseChanged)
 			}

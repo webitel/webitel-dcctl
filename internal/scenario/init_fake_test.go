@@ -32,7 +32,8 @@ func (f fakePreflight) installationChecks(ctx context.Context, req preflight.Req
 
 	dc := req.Params.Datacenter
 
-	//exhaustive:ignore // the other actions are decided elsewhere
+	// the other actions are decided elsewhere
+	//exhaustive:ignore
 	switch req.Action {
 	case preflight.AppsSync:
 		base := coord.Base(view, false)
@@ -90,6 +91,22 @@ func (f fakePreflight) installationChecks(ctx context.Context, req preflight.Req
 	}
 
 	return nil, nil
+}
+
+// recordChecks decides the choice of a payload and the reseed by the checks of their
+// record on the voters of the world; the engine refuses them while an operation is not
+// finished.
+func (f fakePreflight) recordChecks(ctx context.Context, req preflight.Request) ([]check.Check, error) {
+	view, err := f.view(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if req.Action == preflight.Reseed {
+		return preflight.ReseedChecks(view, req.Params.Datacenter), nil
+	}
+
+	return preflight.ChooseChecks(view, *req.Params.Record), nil
 }
 
 func blocking(id check.ID, pass bool) check.Check {

@@ -26,6 +26,12 @@ const (
 	Init          Action = "init"
 	ArbiterInit   Action = "arbiter_init"
 	AppsSync      Action = "apps_sync"
+	// Choose keeps one payload of a record whose voters hold different payloads of
+	// its revision.
+	Choose Action = "choose_state_record"
+	// Reseed copies the record every other voter holds to a Consul KV that answers
+	// without dcctl/state.
+	Reseed Action = "reseed_voter"
 	// Verify is GET /verify and the last step of a switch: it checks the result, not a
 	// precondition.
 	Verify Action = "verify"
@@ -33,9 +39,12 @@ const (
 
 // Params are the parameters of an action the checks depend on.
 type Params struct {
-	// Datacenter is the target of switch and failover, the datacenter demote, repoint
-	// and mark-recovered act on, the winner of resolve and the active datacenter of init.
+	// Datacenter is the target of switch and failover, the datacenter demote, repoint,
+	// mark-recovered and reseed act on, the winner of resolve and the active datacenter
+	// of init and of the payload a choice keeps.
 	Datacenter string
+	// Record is the payload a choice keeps; nil for the other actions.
+	Record *kv.State
 	// Operation is the ID of the operation resume and abandon act on.
 	Operation string
 	// ToForced is set for a resume that writes the generation forced, without a

@@ -19,6 +19,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/auth"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/errinfo"
+	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
@@ -59,6 +60,8 @@ type Planners struct {
 	Initialize        Planner[*dcctlv1.InitializeDatacentersRequest]
 	InitializeArbiter Planner[*dcctlv1.InitializeArbiterRequest]
 	SyncApps          Planner[*dcctlv1.SyncAppsRequest]
+	ChooseStateRecord Planner[*dcctlv1.ChooseStateRecordRequest]
+	ReseedVoter       Planner[*dcctlv1.ReseedVoterRequest]
 }
 
 // Actions is what the actions run on.
@@ -130,6 +133,8 @@ type action[R actionRequest] struct {
 	// datacenter is the datacenter the request names, by name; empty for
 	// INITIALIZE_ARBITER and SYNC_APPS.
 	datacenter string
+	// record is the payload CHOOSE_STATE_RECORD keeps; nil for the other actions.
+	record *kv.State
 }
 
 // preflight returns the preflight of the action, the same for the request
@@ -137,27 +142,23 @@ type action[R actionRequest] struct {
 func (a action[R]) preflight() preflight.Request {
 	return preflight.Request{
 		Action:        preflightAction[a.typ],
-		Params:        preflight.Params{Datacenter: a.datacenter},
-		Confirmations: confirmations(a.req.GetConfirmation()),
+		Params:        preflight.Params{Datacenter: a.datacenter, Record: a.record},
+		Confirmations: answer.ConfirmationsOf(a.req.GetConfirmation()),
 	}
 }
 
 var preflightAction = map[dcctlv1.Operation_Type]preflight.Action{
-	dcctlv1.Operation_SWITCH:             preflight.Switch,
-	dcctlv1.Operation_FAILOVER:           preflight.Failover,
-	dcctlv1.Operation_DEMOTE:             preflight.Demote,
-	dcctlv1.Operation_REPOINT:            preflight.Repoint,
-	dcctlv1.Operation_MARK_RECOVERED:     preflight.MarkRecovered,
-	dcctlv1.Operation_RESOLVE_CONFLICT:   preflight.Resolve,
-	dcctlv1.Operation_INITIALIZE:         preflight.Init,
-	dcctlv1.Operation_INITIALIZE_ARBITER: preflight.ArbiterInit,
-	dcctlv1.Operation_SYNC_APPS:          preflight.AppsSync,
-}
-
-func confirmations(c *dcctlv1.Confirmation) check.Confirmations {
-	return check.Confirmations{
-		Isolation: c.GetIsolation(), NotMaxLSN: c.GetNotMaxLsn(), MaxDiscardBytes: c.GetMaxDiscardBytes(),
-	}
+	dcctlv1.Operation_SWITCH:              preflight.Switch,
+	dcctlv1.Operation_FAILOVER:            preflight.Failover,
+	dcctlv1.Operation_DEMOTE:              preflight.Demote,
+	dcctlv1.Operation_REPOINT:             preflight.Repoint,
+	dcctlv1.Operation_MARK_RECOVERED:      preflight.MarkRecovered,
+	dcctlv1.Operation_RESOLVE_CONFLICT:    preflight.Resolve,
+	dcctlv1.Operation_INITIALIZE:          preflight.Init,
+	dcctlv1.Operation_INITIALIZE_ARBITER:  preflight.ArbiterInit,
+	dcctlv1.Operation_SYNC_APPS:           preflight.AppsSync,
+	dcctlv1.Operation_CHOOSE_STATE_RECORD: preflight.Choose,
+	dcctlv1.Operation_RESEED_VOTER:        preflight.Reseed,
 }
 
 // runAction answers a call of a.

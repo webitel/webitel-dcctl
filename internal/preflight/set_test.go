@@ -251,6 +251,27 @@ func TestChecks_sets(t *testing.T) {
 			},
 		},
 		{
+			name: "choose", snap: warm, action: Choose, params: Params{Datacenter: dcA, Record: new(state(5, dcA))},
+			want: []item{
+				{check.CoordNoOperation, "", b},
+				{check.CoordLockFree, "", b},
+				{check.CoordQuorum, "", b},
+				{check.ChooseRecordSplit, dcA, b},
+				{check.ChooseDiscardedRecords, dcA, c},
+			},
+		},
+		{
+			name: "reseed", snap: warm, action: Reseed, params: Params{Datacenter: dcB},
+			want: []item{
+				{check.CoordProfile, "", b},
+				{check.CoordNoOperation, "", b},
+				{check.CoordLockFree, "", b},
+				{check.ReseedStateAbsent, dcB, b},
+				{check.ReseedRecordSettled, "", b},
+				{check.ReseedRecord, dcB, c},
+			},
+		},
+		{
 			name: "apps_sync", snap: warm, action: AppsSync,
 			want: cat(common(), []item{
 				{check.PatroniActivePrimary, dcA, b},
@@ -657,6 +678,25 @@ func TestResume_resolve(t *testing.T) {
 	assert.Equal(t, check.CoordIsolation, v.Unconfirmed[0].ID)
 
 	v = verdict(t, in, check.Confirmations{Isolation: true})
+	assert.Equal(t, check.Allowed, v.Outcome, "failed: %v", v.Failed)
+}
+
+// A choice within a side of a conflict resumes over the conflict, which does not refuse
+// it, and needs no confirmation anew: the step judges the payloads the operation records.
+func TestResume_choice(t *testing.T) {
+	op := operation("op-c", dcctlv1.Operation_INTERRUPTED, dcB, dcA)
+	op.Type = dcctlv1.Operation_CHOOSE_STATE_RECORD
+	op.Steps = []*dcctlv1.Operation_Step{{Type: dcctlv1.Operation_Step_GENERATION, State: dcctlv1.Operation_Step_FAILED}}
+
+	s := warm()
+	conflict(s)
+	setOp(t, s, op)
+
+	in := newInput(s, Resume, Params{Operation: "op-c"})
+
+	assert.Equal(t, check.Skip, in.noConflict().Result)
+
+	v := verdict(t, in, check.Confirmations{})
 	assert.Equal(t, check.Allowed, v.Outcome, "failed: %v", v.Failed)
 }
 

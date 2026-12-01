@@ -26,7 +26,7 @@ func Payloads(v View, r Record) []Payload {
 			continue
 		}
 
-		i := slices.IndexFunc(out, func(p Payload) bool { return samePayload(p.State, vs.State) })
+		i := slices.IndexFunc(out, func(p Payload) bool { return kv.SamePayload(p.State, vs.State) })
 		if i < 0 {
 			out = append(out, Payload{State: vs.State})
 			i = len(out) - 1

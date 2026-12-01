@@ -69,6 +69,8 @@ type world struct {
 	resolve  *scenario.Resolve
 	init     *scenario.Initialize
 	arbiter  *scenario.InitializeArbiter
+	choose   *scenario.ChooseStateRecord
+	reseed   *scenario.ReseedVoter
 	// kvs are the Consul KVs that take dcctl/lock and dcctl/op; opKV is the one op reads.
 	kvs  []string
 	opKV string
@@ -172,6 +174,12 @@ func (w *world) useVoters(voters ...coord.Voter) {
 
 	w.arbiter, err = scenario.NewInitializeArbiter(d)
 	require.NoError(w.t, err)
+
+	w.choose, err = scenario.NewChooseStateRecord(d)
+	require.NoError(w.t, err)
+
+	w.reseed, err = scenario.NewReseedVoter(d)
+	require.NoError(w.t, err)
 }
 
 // engine returns an engine of this instance on w that resumes switches and failovers.
@@ -187,7 +195,8 @@ func (w *world) engine() *operation.Engine {
 		dcctlv1.Operation_SWITCH: w.sw, dcctlv1.Operation_FAILOVER: w.fo,
 		dcctlv1.Operation_DEMOTE: w.demote, dcctlv1.Operation_REPOINT: w.repoint, dcctlv1.Operation_MARK_RECOVERED: w.mark,
 		dcctlv1.Operation_SYNC_APPS: w.sync, dcctlv1.Operation_RESOLVE_CONFLICT: w.resolve, dcctlv1.Operation_INITIALIZE: w.init,
-		dcctlv1.Operation_INITIALIZE_ARBITER: w.arbiter,
+		dcctlv1.Operation_INITIALIZE_ARBITER: w.arbiter, dcctlv1.Operation_CHOOSE_STATE_RECORD: w.choose,
+		dcctlv1.Operation_RESEED_VOTER: w.reseed,
 	}
 	if w.stretch {
 		resumers = map[dcctlv1.Operation_Type]operation.Resumer{
@@ -759,6 +768,22 @@ func (f *fakeJournal) Append(_ context.Context, e *dcctlv1.JournalEntry) (journa
 	return journal.Appended{Entry: e, Writes: []journal.Write{{DC: dcA, Outcome: journal.Written}}}, nil
 }
 
+// revertedCommitted reports whether the abandon of op journaled its new generation as
+// committed, kept rather than reverted.
+func (f *fakeJournal) revertedCommitted(op string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	for _, e := range f.entries {
+		params := e.GetParams().AsMap()
+		if e.GetOperation() == op && params["event"] == "revert" && params["committed"] == true {
+			return true
+		}
+	}
+
+	return false
+}
+
 // fakePreflight decides the confirmations as the sets of warm_standby do, on the
 // infrastructure of w: a failover always needs the isolation confirmed, and not_max_lsn
 // when a standby other than dc_a, the datacenter the tests fail over from, received
@@ -839,6 +864,13 @@ func (f fakePreflight) Run(ctx context.Context, req preflight.Request) (check.Ve
 		}
 
 		cs = append(cs, preflight.GenerationDetermined(f.op(), view))
+	case preflight.Choose, preflight.Reseed:
+		more, err := f.recordChecks(ctx, req)
+		if err != nil {
+			return check.Verdict{}, err
+		}
+
+		cs = append(cs, more...)
 	case preflight.Verify:
 		return check.Verdict{}, fmt.Errorf("unexpected action %s", req.Action)
 	}

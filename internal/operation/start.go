@@ -127,11 +127,11 @@ func (e *Engine) Start(ctx context.Context, p Plan) (*dcctlv1.Operation, error) 
 
 // checkBase checks under the lock that the voters still hold the record p
 // starts from, see [coord.Base], or for a resolve the conflict it was
-// planned on, and refuses with coord.base_unchanged otherwise. The preflight
-// ran before the lock was taken, so another operation may have changed the
-// state since.
+// planned on, or what [Plan.BaseChecks] of p check, and refuses with their
+// refusal otherwise. The preflight ran before the lock was taken, so another
+// operation may have changed the state since.
 func (e *Engine) checkBase(ctx context.Context, p Plan) error {
-	if p.PreviousGeneration == 0 && p.PreviousActive == "" {
+	if p.BaseChecks == nil && p.PreviousGeneration == 0 && p.PreviousActive == "" {
 		return nil
 	}
 
@@ -140,12 +140,20 @@ func (e *Engine) checkBase(ctx context.Context, p Plan) error {
 		return err
 	}
 
-	c := preflight.BaseUnchanged(view, p.Type == dcctlv1.Operation_FAILOVER, p.PreviousGeneration, p.PreviousActive)
-	if p.Type == dcctlv1.Operation_RESOLVE_CONFLICT {
-		c = preflight.ConflictUnchanged(view, p.PreviousGeneration, p.Target)
+	var v check.Verdict
+
+	switch {
+	case p.BaseChecks != nil:
+		v = check.Decide(p.BaseChecks(view), p.Preflight.Confirmations)
+	case p.Type == dcctlv1.Operation_RESOLVE_CONFLICT:
+		v = check.Decide([]check.Check{preflight.ConflictUnchanged(view, p.PreviousGeneration, p.Target)}, check.Confirmations{})
+	default:
+		v = check.Decide([]check.Check{
+			preflight.BaseUnchanged(view, p.Type == dcctlv1.Operation_FAILOVER, p.PreviousGeneration, p.PreviousActive),
+		}, check.Confirmations{})
 	}
 
-	if refused := answer.Refusal(check.Decide([]check.Check{c}, check.Confirmations{}), p.Pending(), p.Mode); refused != nil {
+	if refused := answer.Refusal(v, p.Pending(), p.Mode); refused != nil {
 		return fmt.Errorf("%w: %w", ErrStateChanged, refused)
 	}
 

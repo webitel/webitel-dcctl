@@ -52,11 +52,38 @@ func Checks(cs []check.Check) ([]*dcctlv1.Check, error) {
 
 // Confirmation returns the confirmations an operation records, nil when there are none.
 func Confirmation(c check.Confirmations) *dcctlv1.Confirmation {
-	if c == (check.Confirmations{}) {
+	if c.IsZero() {
 		return nil
 	}
 
-	return &dcctlv1.Confirmation{Isolation: c.Isolation, NotMaxLsn: c.NotMaxLSN, MaxDiscardBytes: c.MaxDiscardBytes}
+	out := &dcctlv1.Confirmation{Isolation: c.Isolation, NotMaxLsn: c.NotMaxLSN, MaxDiscardBytes: c.MaxDiscardBytes}
+
+	for _, s := range c.DiscardedRecords {
+		out.DiscardedRecords = append(out.DiscardedRecords, StateRecord(s))
+	}
+
+	if c.ReseedRecord != nil {
+		out.ReseedRecord = StateRecord(*c.ReseedRecord)
+	}
+
+	return out
+}
+
+// ConfirmationsOf returns the confirmations c gives, as a request or an operation
+// holds them.
+func ConfirmationsOf(c *dcctlv1.Confirmation) check.Confirmations {
+	out := check.Confirmations{Isolation: c.GetIsolation(), NotMaxLSN: c.GetNotMaxLsn(), MaxDiscardBytes: c.GetMaxDiscardBytes()}
+
+	for _, r := range c.GetDiscardedRecords() {
+		out.DiscardedRecords = append(out.DiscardedRecords, StateOf(r))
+	}
+
+	if r := c.GetReseedRecord(); r != nil {
+		s := StateOf(r)
+		out.ReseedRecord = &s
+	}
+
+	return out
 }
 
 func resultOf(r check.Result) dcctlv1.Check_Result {

@@ -10,6 +10,7 @@ import (
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
+	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 )
 
@@ -112,4 +113,26 @@ func TestConfirmation(t *testing.T) {
 	got := answer.Confirmation(check.Confirmations{Isolation: true, MaxDiscardBytes: 1024})
 	want := &dcctlv1.Confirmation{Isolation: true, MaxDiscardBytes: 1024}
 	assert.True(t, proto.Equal(want, got), "Confirmation() = %v; want %v", got, want)
+}
+
+// The records of a confirmation go both ways, by name in the API and by ID in dcctl.
+func TestConfirmationsOf(t *testing.T) {
+	x := kv.State{Generation: 5, Revision: 1, ActiveDatacenter: "dc_a", OpID: "op5", PatroniTimeline: 6, NeedsRecovery: []string{"dc_b"}}
+	y := kv.State{Generation: 5, Revision: 1, ActiveDatacenter: "dc_a", OpID: "op5", Forced: true}
+	api := &dcctlv1.Confirmation{
+		Isolation: true,
+		DiscardedRecords: []*dcctlv1.StateRecord{{
+			Generation: 5, Revision: 1, ActiveDatacenter: "datacenters/dc_a", Operation: "operations/op5", PatroniTimeline: 6,
+			NeedsRecoveryDatacenters: []string{"datacenters/dc_b"},
+		}},
+		ReseedRecord: &dcctlv1.StateRecord{Generation: 5, Revision: 1, ActiveDatacenter: "datacenters/dc_a", Operation: "operations/op5", Forced: true},
+	}
+
+	got := answer.ConfirmationsOf(api)
+	assert.Equal(t, check.Confirmations{Isolation: true, DiscardedRecords: []kv.State{x}, ReseedRecord: &y}, got)
+
+	back := answer.Confirmation(got)
+	assert.True(t, proto.Equal(api, back), "Confirmation() = %v; want %v", back, api)
+
+	assert.Equal(t, check.Confirmations{}, answer.ConfirmationsOf(nil))
 }

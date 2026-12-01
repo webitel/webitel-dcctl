@@ -104,7 +104,7 @@ func (c *Coordinator) update(ctx context.Context, rec RecordKey, change func(*kv
 		res.Mode = WriteForced
 	}
 
-	res.Voters = c.execute(ctx, plans, func(s kv.State) bool { return samePayload(s, next) })
+	res.Voters = c.execute(ctx, plans, func(s kv.State) bool { return kv.SamePayload(s, next) })
 	res.Commitment = commitment(res.Voters, view, next.Forced)
 
 	c.logWrite(ctx, "record updated", next, res)

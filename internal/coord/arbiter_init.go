@@ -112,7 +112,7 @@ func arbiterSeed(view View) (VoterState, error) {
 			return VoterState{}, fmt.Errorf("%s of %s is %s: %w", kv.StateKey, vs.Name, vs.Status, ErrStatesDiffer)
 		case seed == nil:
 			seed = &view.Voters[i]
-		case !samePayload(seed.State, vs.State):
+		case !kv.SamePayload(seed.State, vs.State):
 			return VoterState{}, fmt.Errorf("%s holds %s revision %d, %s holds %s revision %d: %w", seed.Name, recordName(seed.State),
 				seed.State.Revision, vs.Name, recordName(vs.State), vs.State.Revision, ErrStatesDiffer)
 		}
@@ -155,7 +155,7 @@ func arbiterHolds(vs VoterState, s kv.State) (bool, error) {
 	case StatusUninitialized, StatusAbsent:
 		return false, nil
 	case StatusPresent:
-		if samePayload(vs.State, s) {
+		if kv.SamePayload(vs.State, s) {
 			return true, nil
 		}
 

@@ -12,6 +12,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
@@ -120,6 +121,24 @@ func actionCases() []actionCase {
 			},
 		},
 		{
+			name: "choose_state_record", typ: dcctlv1.Operation_CHOOSE_STATE_RECORD, action: preflight.Choose, target: "dc_a",
+			req: func(v bool, id string, iso bool) actionRequest {
+				return &dcctlv1.ChooseStateRecordRequest{Record: chosenRecord(), ValidateOnly: v, RequestId: id, Confirmation: conf(iso)}
+			},
+			call: func(ctx context.Context, s *DatacenterServer, r actionRequest) (*dcctlv1.Operation, error) {
+				return s.ChooseStateRecord(ctx, r.(*dcctlv1.ChooseStateRecordRequest))
+			},
+		},
+		{
+			name: "reseed_voter", typ: dcctlv1.Operation_RESEED_VOTER, action: preflight.Reseed, target: "dc_b",
+			req: func(v bool, id string, iso bool) actionRequest {
+				return &dcctlv1.ReseedVoterRequest{Name: "datacenters/dc_b", ValidateOnly: v, RequestId: id, Confirmation: conf(iso)}
+			},
+			call: func(ctx context.Context, s *DatacenterServer, r actionRequest) (*dcctlv1.Operation, error) {
+				return s.ReseedVoter(ctx, r.(*dcctlv1.ReseedVoterRequest))
+			},
+		},
+		{
 			name: "sync_apps", typ: dcctlv1.Operation_SYNC_APPS, action: preflight.AppsSync,
 			req: func(v bool, id string, iso bool) actionRequest {
 				return &dcctlv1.SyncAppsRequest{ValidateOnly: v, RequestId: id, Confirmation: conf(iso)}
@@ -129,6 +148,42 @@ func actionCases() []actionCase {
 			},
 		},
 	}
+}
+
+// chosenRecord is a payload of a split as the status shows it.
+func chosenRecord() *dcctlv1.StateRecord {
+	return &dcctlv1.StateRecord{
+		Generation: 5, Revision: 1, ActiveDatacenter: "datacenters/dc_a", Operation: "operations/op5", PatroniTimeline: 6,
+		UpdateTime: timestamppb.Now(),
+		Voters:     []*dcctlv1.VoterRef{{Type: dcctlv1.VoterRef_DATACENTER, Datacenter: "datacenters/dc_a"}},
+	}
+}
+
+// The payload a choice keeps and the records of its confirmation reach the preflight as
+// the voters hold them, without what only the status shows.
+func TestChooseStateRecordPreflight(t *testing.T) {
+	env := newActionEnv()
+	dcs, _ := env.servers(t)
+
+	discarded := chosenRecord()
+	discarded.PatroniTimeline = 7
+
+	_, err := dcs.ChooseStateRecord(aliceCtx(t), &dcctlv1.ChooseStateRecordRequest{
+		Record: chosenRecord(), Confirmation: &dcctlv1.Confirmation{DiscardedRecords: []*dcctlv1.StateRecord{discarded}},
+		ValidateOnly: true,
+	})
+	require.NoError(t, err)
+
+	runs := env.preflight.requests()
+	require.Len(t, runs, 1)
+
+	want := kv.State{Generation: 5, Revision: 1, ActiveDatacenter: "dc_a", OpID: "op5", PatroniTimeline: 6}
+
+	require.NotNil(t, runs[0].Params.Record)
+	assert.Equal(t, want, *runs[0].Params.Record)
+
+	want.PatroniTimeline = 7
+	assert.Equal(t, []kv.State{want}, runs[0].Confirmations.DiscardedRecords)
 }
 
 func TestActionValidateOnly(t *testing.T) {

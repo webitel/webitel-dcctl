@@ -186,3 +186,23 @@ func TestReseedOtherThanConfirmed(t *testing.T) {
 		})
 	}
 }
+
+func TestReseedRecord(t *testing.T) {
+	a := newFake("dc_a", coord.KindKV, raw(t, 8, "dc_a", false))
+	b := newFake("dc_b", coord.KindKV, nil)
+	arb := newFake(coord.ArbiterName, coord.KindArbiter, nil)
+	arb.uninitialized = true
+
+	view, err := newCoordinator(t, time.Second, a, b, arb).Read(t.Context())
+	require.NoError(t, err)
+
+	rec, err := coord.ReseedRecord(view, "dc_b")
+	require.NoError(t, err)
+	assert.Equal(t, coord.RecordKey{Generation: 8, ActiveDatacenter: "dc_a"}, coord.KeyOf(rec.State))
+	assert.Equal(t, []string{"dc_a"}, rec.Voters)
+
+	for _, voter := range []string{"dc_a", coord.ArbiterName, "dc_x"} {
+		_, err := coord.ReseedRecord(view, voter)
+		require.ErrorIs(t, err, coord.ErrReseedRefused, voter)
+	}
+}

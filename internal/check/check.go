@@ -3,6 +3,8 @@
 // It maps one to one to webitel.dcctl.v1.Check.
 package check
 
+import "github.com/webitel/webitel-dcctl/internal/kv"
+
 // ID is the stable identifier of a check.
 type ID string
 
@@ -46,6 +48,12 @@ const (
 	// ConfirmMaxDiscardBytes bounds the WAL the operator agrees to discard; the amount a
 	// check needs covered is its [Check.DiscardBytes].
 	ConfirmMaxDiscardBytes Confirmation = "max_discard_bytes"
+	// ConfirmDiscardedRecords lists the payloads a choice of one payload of a split
+	// discards; they must be the [Check.Records] of the check, exactly.
+	ConfirmDiscardedRecords Confirmation = "discarded_records"
+	// ConfirmReseedRecord names the record a reseed copies; it must be the only one of
+	// [Check.Records] of the check.
+	ConfirmReseedRecord Confirmation = "reseed_record"
 )
 
 // Check is the result of one check. It maps one to one to the API message.
@@ -64,4 +72,8 @@ type Check struct {
 	// DiscardBytes is the WAL a failed [ConfirmMaxDiscardBytes] check would discard; nil
 	// when the amount is not known, which no bound covers. The facts show it too.
 	DiscardBytes *int64
+	// Records are the payloads a failed [ConfirmDiscardedRecords] or [ConfirmReseedRecord]
+	// check needs confirmed, compared by [kv.SamePayload]; such a check without them
+	// cannot be confirmed. The facts show them too.
+	Records []kv.State
 }

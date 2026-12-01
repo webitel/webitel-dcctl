@@ -1,11 +1,24 @@
 package check
 
+import "github.com/webitel/webitel-dcctl/internal/kv"
+
 // Confirmations are the confirmations a request gives.
 type Confirmations struct {
 	Isolation bool
 	NotMaxLSN bool
 	// MaxDiscardBytes is the upper bound of WAL the operator agrees to discard.
 	MaxDiscardBytes int64
+	// DiscardedRecords are the payloads the operator agrees that a choice of one
+	// payload of a split discards.
+	DiscardedRecords []kv.State
+	// ReseedRecord is the record the operator agrees that a reseed copies; nil when
+	// not given.
+	ReseedRecord *kv.State
+}
+
+// IsZero reports whether c confirms nothing.
+func (c Confirmations) IsZero() bool {
+	return !c.Isolation && !c.NotMaxLSN && c.MaxDiscardBytes == 0 && len(c.DiscardedRecords) == 0 && c.ReseedRecord == nil
 }
 
 // Outcome is what the checks allow.
@@ -41,9 +54,10 @@ type Verdict struct {
 // Decide tells what checks allow with the given confirmations. It fails closed: a
 // check with a result it does not know blocks, and so does a failed check unless its
 // effect is [Confirm] with a known confirmation. A [ConfirmMaxDiscardBytes] check that
-// does not know the amount blocks as well, since no bound can cover it; otherwise a
-// confirm check is covered by its confirmation, a discard one when the bound is not
-// smaller than the amount.
+// does not know the amount blocks as well, since no bound can cover it, and so does a
+// record check without its records; otherwise a confirm check is covered by its
+// confirmation, a discard one when the bound is not smaller than the amount, a record
+// one when the confirmation lists exactly its records.
 func Decide(checks []Check, given Confirmations) Verdict {
 	v := Verdict{Checks: checks}
 
@@ -87,6 +101,10 @@ func confirmable(c Check) bool {
 		return true
 	case ConfirmMaxDiscardBytes:
 		return c.DiscardBytes != nil
+	case ConfirmDiscardedRecords:
+		return len(c.Records) > 0
+	case ConfirmReseedRecord:
+		return len(c.Records) == 1
 	}
 
 	return false
@@ -109,6 +127,22 @@ func covered(c Check, given Confirmations, used *Confirmations) bool {
 		}
 
 		used.MaxDiscardBytes = given.MaxDiscardBytes
+
+		return true
+	case ConfirmDiscardedRecords:
+		if !kv.SamePayloads(given.DiscardedRecords, c.Records) {
+			return false
+		}
+
+		used.DiscardedRecords = given.DiscardedRecords
+
+		return true
+	case ConfirmReseedRecord:
+		if given.ReseedRecord == nil || !kv.SamePayload(*given.ReseedRecord, c.Records[0]) {
+			return false
+		}
+
+		used.ReseedRecord = given.ReseedRecord
 
 		return true
 	}

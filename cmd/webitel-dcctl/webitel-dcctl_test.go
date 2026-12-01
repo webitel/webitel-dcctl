@@ -105,9 +105,9 @@ func TestCLICommandsAreRegistered(t *testing.T) {
 }
 
 // Serve plans and resumes the switch, the failover and the initialization of its
-// profile, and apps sync in both. Demote, repoint, mark-recovered, resolve and the
-// arbiter initialization are planned in both, for their preflight or plan to refuse them
-// in stretch, and resumed in warm_standby only.
+// profile, and apps sync in both. Demote, repoint, mark-recovered, resolve, the arbiter
+// initialization, the choice of a payload and the reseed are planned in both, for their
+// preflight or plan to refuse them in stretch, and resumed in warm_standby only.
 func TestNewScenariosByProfile(t *testing.T) {
 	tests := []struct {
 		profile  config.Profile
@@ -120,7 +120,8 @@ func TestNewScenariosByProfile(t *testing.T) {
 			resumed: []dcctlv1.Operation_Type{
 				dcctlv1.Operation_SWITCH, dcctlv1.Operation_FAILOVER, dcctlv1.Operation_DEMOTE, dcctlv1.Operation_REPOINT,
 				dcctlv1.Operation_MARK_RECOVERED, dcctlv1.Operation_SYNC_APPS, dcctlv1.Operation_RESOLVE_CONFLICT,
-				dcctlv1.Operation_INITIALIZE, dcctlv1.Operation_INITIALIZE_ARBITER,
+				dcctlv1.Operation_INITIALIZE, dcctlv1.Operation_INITIALIZE_ARBITER, dcctlv1.Operation_CHOOSE_STATE_RECORD,
+				dcctlv1.Operation_RESEED_VOTER,
 			},
 		},
 		{
@@ -169,6 +170,8 @@ func TestNewScenariosByProfile(t *testing.T) {
 			assert.IsType(t, &scenario.Resolve{}, planners.ResolveConflict)
 			assert.IsType(t, &scenario.Initialize{}, planners.Initialize)
 			assert.IsType(t, &scenario.InitializeArbiter{}, planners.InitializeArbiter)
+			assert.IsType(t, &scenario.ChooseStateRecord{}, planners.ChooseStateRecord)
+			assert.IsType(t, &scenario.ReseedVoter{}, planners.ReseedVoter)
 			assert.ElementsMatch(t, tt.resumed, slices.Collect(maps.Keys(resumers)))
 			assert.Same(t, planners.Switch, resumers[dcctlv1.Operation_SWITCH])
 		})

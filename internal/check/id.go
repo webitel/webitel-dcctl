@@ -92,16 +92,30 @@ const (
 	OpPointOfNoReturn      ID = "op.point_of_no_return"
 	ResolveConflict        ID = "resolve.conflict"
 	ResolveWinner          ID = "resolve.winner"
-	InitStateAbsent        ID = "init.state_absent"
-	InitAllReachable       ID = "init.all_reachable"
-	InitActiveValid        ID = "init.active_valid"
-	InitActiveHasPrimary   ID = "init.active_has_primary"
-	ArbiterReachable       ID = "arbiter.reachable"
-	ArbiterEmpty           ID = "arbiter.empty"
-	ArbiterStatesEqual     ID = "arbiter.states_equal"
-	VerifyPatroni          ID = "verify.patroni"
-	VerifyJobs             ID = "verify.jobs"
-	VerifyState            ID = "verify.state"
+	// ChooseRecordSplit fails unless the payload to keep is one of a record whose voters
+	// hold different payloads of its revision, none of them on a majority.
+	ChooseRecordSplit ID = "choose.record_split"
+	// ChooseDiscardedRecords always needs [ConfirmDiscardedRecords]: the payloads the
+	// choice discards, which its facts list.
+	ChooseDiscardedRecords ID = "choose.discarded_records"
+	// ReseedStateAbsent fails unless the Consul KV to reseed answers without dcctl/state.
+	ReseedStateAbsent ID = "reseed.state_absent"
+	// ReseedRecordSettled fails unless every other voter answers and those that hold
+	// dcctl/state hold one record with a settled payload.
+	ReseedRecordSettled ID = "reseed.record_settled"
+	// ReseedRecord always needs [ConfirmReseedRecord]: the record the reseed copies,
+	// which its facts show.
+	ReseedRecord         ID = "reseed.record"
+	InitStateAbsent      ID = "init.state_absent"
+	InitAllReachable     ID = "init.all_reachable"
+	InitActiveValid      ID = "init.active_valid"
+	InitActiveHasPrimary ID = "init.active_has_primary"
+	ArbiterReachable     ID = "arbiter.reachable"
+	ArbiterEmpty         ID = "arbiter.empty"
+	ArbiterStatesEqual   ID = "arbiter.states_equal"
+	VerifyPatroni        ID = "verify.patroni"
+	VerifyJobs           ID = "verify.jobs"
+	VerifyState          ID = "verify.state"
 )
 
 // Informational checks. They affect neither state, health, alarms nor preflight.

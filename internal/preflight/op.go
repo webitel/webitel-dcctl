@@ -11,6 +11,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/kv"
+	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 	"github.com/webitel/webitel-dcctl/internal/status"
 )
 
@@ -57,7 +58,8 @@ func failoverRouteOf(op *dcctlv1.Operation) (failoverRoute, bool) {
 	for _, st := range op.GetSteps() {
 		dc := datacenterID(st.GetDatacenter())
 
-		//exhaustive:ignore // the other steps do not tell the route
+		// the other steps do not tell the route
+		//exhaustive:ignore
 		switch st.GetType() {
 		case dcctlv1.Operation_Step_PATRONI_DEMOTE, dcctlv1.Operation_Step_APPS_STOP:
 			r.source = dc
@@ -424,21 +426,35 @@ func NotRolledBack(op *dcctlv1.Operation) check.Check {
 		map[string]any{"rolled_back": rolled})
 }
 
+// NeverReverted reports whether an abandon of an operation of type t leaves what it
+// wrote, see [Abandonable]: a resolve, an initialization, a choice of a payload and a
+// reseed.
+func NeverReverted(t dcctlv1.Operation_Type) bool {
+	// the other operations revert their new generation
+	//exhaustive:ignore
+	switch t {
+	case dcctlv1.Operation_RESOLVE_CONFLICT, dcctlv1.Operation_INITIALIZE, dcctlv1.Operation_CHOOSE_STATE_RECORD,
+		dcctlv1.Operation_RESEED_VOTER:
+		return true
+	}
+
+	return false
+}
+
 // GenerationDetermined is op.generation_determined of op on view: abandoning op
 // reverts its new generation, which needs [check.ConfirmIsolation] when voters that
 // do not answer may hold it. The revert decides it again under the lock.
 //
-// The record of a resolve or of an initialization is never reverted, see
-// [Abandonable].
+// What the operations of [NeverReverted] wrote is never reverted, see [Abandonable].
 func GenerationDetermined(op *dcctlv1.Operation, view coord.View) check.Check {
 	c := confirm(check.OpGenerationDetermined, check.ConfirmIsolation, "")
 
-	if op.GetNewGeneration() <= 0 || op.GetTarget() == "" {
-		return c.skip("the operation writes no generation")
+	if NeverReverted(op.GetType()) {
+		return Abandonable(op, view)
 	}
 
-	if t := op.GetType(); t == dcctlv1.Operation_RESOLVE_CONFLICT || t == dcctlv1.Operation_INITIALIZE {
-		return Abandonable(op, view)
+	if op.GetNewGeneration() <= 0 || op.GetTarget() == "" {
+		return c.skip("the operation writes no generation")
 	}
 
 	to := writtenBy(op)
@@ -461,8 +477,10 @@ func writtenBy(op *dcctlv1.Operation) kv.State {
 	}
 }
 
-// Abandonable is op.generation_determined of a resolve or an initialization op on
-// view, whose record an abandon never reverts.
+// Abandonable is op.generation_determined of op on view, an operation of
+// [NeverReverted] whose record an abandon never reverts. A choice of a payload and a
+// reseed have rules of their own, see choiceAbandonable and reseedAbandonable; the rules
+// of a resolve and an initialization follow.
 //
 // A resolve reverted on some voters would give the conflict back with the record of
 // the other side on them, which may then be the only valid one: it is abandoned only
@@ -475,6 +493,15 @@ func writtenBy(op *dcctlv1.Operation) kv.State {
 // taken it and lost it since. While there is one, the operation is resumed, or
 // abandoned once every voter answers.
 func Abandonable(op *dcctlv1.Operation, view coord.View) check.Check {
+	// a resolve and an initialization are decided below
+	//exhaustive:ignore
+	switch op.GetType() {
+	case dcctlv1.Operation_CHOOSE_STATE_RECORD:
+		return choiceAbandonable(op, view)
+	case dcctlv1.Operation_RESEED_VOTER:
+		return reseedAbandonable(op, view)
+	}
+
 	c := block(check.OpGenerationDetermined, "")
 	to := writtenBy(op)
 	facts := map[string]any{"generation": to.Generation, "active_datacenter": to.ActiveDatacenter}
@@ -517,6 +544,78 @@ func Abandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 	return c.fail(fmt.Sprintf("generation %d of %s is held by %s without a majority and there is no record to revert to: "+
 		"resume the operation, or delete the key by hand on each of them with consul kv delete -cas -modify-index=<index> "+
 		"dcctl/state, the index as facts show it", to.Generation, to.ActiveDatacenter, strings.Join(holders, ", ")), facts)
+}
+
+// choiceAbandonable is op.generation_determined of a choice op on view. The payload it
+// keeps, written one revision above the split, ends the split on every voter that holds
+// it and is never reverted. A voter that does not answer, or whose record cannot be
+// read, may hold it and bring it back over whatever the record holds then: while there
+// is one, the choice is resumed, or abandoned once every voter answers. Otherwise a
+// choice the resume can no longer write, as the record moved on, is abandoned, and one
+// it can write is resumed while a voter holds that payload.
+func choiceAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
+	c := block(check.OpGenerationDetermined, "")
+	chosen := answer.StateOf(op.GetChooseStateRecord().GetRecord())
+	discarded := answer.ConfirmationsOf(op.GetConfirmation()).DiscardedRecords
+	next := coord.ChosenPayload(chosen, discarded)
+
+	var holders, unknown []string
+
+	for _, vs := range view.Voters {
+		switch {
+		case vs.Status == coord.StatusPresent && kv.SamePayload(vs.State, next):
+			holders = append(holders, vs.Name)
+		case vs.Status.Unknown():
+			unknown = append(unknown, vs.Name)
+		}
+	}
+
+	what := fmt.Sprintf("revision %d of generation %d of %s, the payload the choice keeps", next.Revision, next.Generation,
+		next.ActiveDatacenter)
+	facts := map[string]any{
+		"generation": next.Generation, "revision": next.Revision, "active_datacenter": next.ActiveDatacenter,
+		"held_by": strs(holders), "unknown": strs(unknown),
+	}
+	resumable := coord.ChoiceWritable(view, chosen, discarded)
+
+	switch {
+	case len(unknown) > 0:
+		return c.fail(fmt.Sprintf("%s may hold %s and bring it back over the record: resume, or abandon once every voter "+
+			"answers", strings.Join(unknown, ", "), what), facts)
+	case !resumable:
+		return c.pass(fmt.Sprintf("the resume can no longer write %s; nothing is reverted", what), facts)
+	case len(holders) > 0:
+		return c.fail(fmt.Sprintf("%s, is held by %s; a choice is never reverted: resume the operation", what,
+			strings.Join(holders, ", ")), facts)
+	}
+
+	return c.pass(fmt.Sprintf("no voter holds %s; nothing is reverted", what), facts)
+}
+
+// reseedAbandonable is op.generation_determined of a reseed op on view. The record it
+// copies to the Consul KV of its target is never deleted: the reseed is abandoned only
+// while that KV does not hold the record, and resumed otherwise; while the KV does not
+// answer, it is resumed, or abandoned once the KV answers.
+func reseedAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
+	dc := datacenterID(op.GetTarget())
+	c := block(check.OpGenerationDetermined, dc)
+	copied := answer.StateOf(op.GetConfirmation().GetReseedRecord())
+	facts := map[string]any{"generation": copied.Generation, "active_datacenter": copied.ActiveDatacenter, "voters": voterFacts(view)}
+
+	i := slices.IndexFunc(view.Voters, func(vs coord.VoterState) bool { return vs.Name == dc && vs.Kind == coord.KindKV })
+
+	switch {
+	case i < 0:
+		return c.pass(fmt.Sprintf("%q has no Consul KV among the voters; nothing is reverted", dc), facts)
+	case view.Voters[i].Status == coord.StatusPresent && kv.SamePayload(view.Voters[i].State, copied):
+		return c.fail(fmt.Sprintf("Consul KV of %s holds generation %d of %s that the reseed copies; a reseed is never "+
+			"reverted: resume the operation", dc, copied.Generation, copied.ActiveDatacenter), facts)
+	case view.Voters[i].Status.Unknown():
+		return c.fail(fmt.Sprintf("Consul KV of %s is %s and may hold the record the reseed copies: resume, or abandon "+
+			"once it answers", dc, view.Voters[i].Status), facts)
+	}
+
+	return c.pass(fmt.Sprintf("Consul KV of %s does not hold the record the reseed copies; nothing is reverted", dc), facts)
 }
 
 func (in *Input) opStepsKnown() check.Check {

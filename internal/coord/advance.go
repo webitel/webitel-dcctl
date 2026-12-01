@@ -236,7 +236,7 @@ func advanceSteps(view View, from, to kv.State) ([]advanceStep, error) {
 		return nil, fmt.Errorf("%s is neither effective nor undetermined: %w", recordName(from), ErrBaseNotFound)
 	case !base.Settled:
 		return nil, fmt.Errorf("%s: %w", recordName(from), ErrUnsettled)
-	case !samePayload(base.State, from):
+	case !kv.SamePayload(base.State, from):
 		return nil, fmt.Errorf("%s is at revision %d: %w", recordName(from), base.State.Revision, ErrBaseChanged)
 	}
 
@@ -304,7 +304,7 @@ func holdsRecordOf(s, to kv.State) bool {
 func sameTarget(s, to kv.State) bool {
 	s.Forced = to.Forced
 
-	return samePayload(s, to)
+	return kv.SamePayload(s, to)
 }
 
 // holdsTarget reports whether s holds what [Coordinator.Advance] writes for

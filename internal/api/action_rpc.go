@@ -88,6 +88,25 @@ func (s *DatacenterServer) InitializeArbiter(ctx context.Context, req *dcctlv1.I
 	})
 }
 
+// ChooseStateRecord keeps the payload of the request out of a payload split.
+func (s *DatacenterServer) ChooseStateRecord(ctx context.Context, req *dcctlv1.ChooseStateRecordRequest) (*dcctlv1.Operation, error) {
+	chosen := answer.StateOf(req.GetRecord())
+
+	return runAction(ctx, s.actions, action[*dcctlv1.ChooseStateRecordRequest]{
+		typ: dcctlv1.Operation_CHOOSE_STATE_RECORD, method: dcctlv1.DatacenterService_ChooseStateRecord_FullMethodName,
+		req: req, planner: s.planners().ChooseStateRecord, datacenter: chosen.ActiveDatacenter, record: &chosen,
+	})
+}
+
+// ReseedVoter copies the record the other voters hold to the Consul KV of the
+// datacenter of the request.
+func (s *DatacenterServer) ReseedVoter(ctx context.Context, req *dcctlv1.ReseedVoterRequest) (*dcctlv1.Operation, error) {
+	return runAction(ctx, s.actions, action[*dcctlv1.ReseedVoterRequest]{
+		typ: dcctlv1.Operation_RESEED_VOTER, method: dcctlv1.DatacenterService_ReseedVoter_FullMethodName,
+		req: req, planner: s.planners().ReseedVoter, datacenter: datacenterID(req.GetName()),
+	})
+}
+
 func (s *DatacenterServer) planners() Planners {
 	if s.actions == nil {
 		return Planners{}
@@ -123,7 +142,7 @@ func (s *OperationServer) ResumeOperation(ctx context.Context, req *dcctlv1.Resu
 	}
 
 	id := operationID(req.GetName())
-	conf := confirmations(req.GetConfirmation())
+	conf := answer.ConfirmationsOf(req.GetConfirmation())
 	toForced := conf.Isolation
 
 	if req.GetValidateOnly() {
@@ -165,7 +184,7 @@ func (s *OperationServer) AbandonOperation(ctx context.Context, req *dcctlv1.Aba
 	}
 
 	id := operationID(req.GetName())
-	conf := confirmations(req.GetConfirmation())
+	conf := answer.ConfirmationsOf(req.GetConfirmation())
 
 	if req.GetValidateOnly() {
 		return a.dryRunOf(ctx, preflight.Request{

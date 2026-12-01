@@ -7,6 +7,7 @@ import (
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
+	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/status"
 )
 
@@ -85,6 +86,16 @@ func Checks(in *Input) ([]check.Check, error) {
 		return []check.Check{
 			in.noOperation(), in.initAllReachable(), in.arbiterReachable(), in.arbiterEmpty(), in.arbiterStatesEqual(),
 		}, nil
+	case Choose:
+		return concat(
+			[]check.Check{in.noOperation(), in.lockFree(), in.quorum(check.Block)},
+			ChooseChecks(in.Status.View, in.chosen()),
+		), nil
+	case Reseed:
+		return concat(
+			[]check.Check{in.profileSupported(), in.noOperation(), in.lockFree()},
+			ReseedChecks(in.Status.View, dc),
+		), nil
 	case AppsSync:
 		return concat(in.common(""), []check.Check{
 			in.activePrimary(), in.nomadReachable(a), in.stagesValid(a), in.activePlan(),
@@ -105,7 +116,8 @@ func Checks(in *Input) ([]check.Check, error) {
 func (in *Input) resumeAnew(op *dcctlv1.Operation) []check.Check {
 	target := datacenterID(op.GetTarget())
 
-	//exhaustive:ignore // the other operations decide nothing more on resume
+	// the other operations decide nothing more on resume
+	//exhaustive:ignore
 	switch op.GetType() {
 	case dcctlv1.Operation_SWITCH, dcctlv1.Operation_FAILOVER:
 		if Unfinished(op, dcctlv1.Operation_Step_GENERATION) {
@@ -145,6 +157,16 @@ func (in *Input) resumeAnew(op *dcctlv1.Operation) []check.Check {
 	}
 
 	return nil
+}
+
+// chosen returns the payload a choice keeps, the zero record when the request names
+// none.
+func (in *Input) chosen() kv.State {
+	if in.Params.Record == nil {
+		return kv.State{}
+	}
+
+	return *in.Params.Record
 }
 
 // standbyOf reports whether the leader of dc is a standby leader of a.
@@ -278,7 +300,7 @@ func (in *Input) planJobs() map[string][]string {
 		dc, keep = in.Params.Datacenter, func(status.Job) bool { return true }
 	case AppsSync:
 		dc, keep = in.activeName(), func(j status.Job) bool { return j.State == status.JobStopped }
-	case Demote, Repoint, MarkRecovered, Resume, Abandon, Resolve, Init, ArbiterInit, Verify:
+	case Demote, Repoint, MarkRecovered, Resume, Abandon, Resolve, Init, ArbiterInit, Choose, Reseed, Verify:
 		return nil
 	}
 

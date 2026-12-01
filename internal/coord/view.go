@@ -324,7 +324,7 @@ func (v *View) record(g *group) Record {
 		count := 0
 
 		for _, j := range g.members {
-			if samePayload(s, v.Voters[j].State) {
+			if kv.SamePayload(s, v.Voters[j].State) {
 				count++
 			}
 		}
@@ -360,7 +360,7 @@ func (v *View) holding(s kv.State) int {
 	n := 0
 
 	for _, vs := range v.Voters {
-		if vs.Status == StatusPresent && samePayload(vs.State, s) {
+		if vs.Status == StatusPresent && kv.SamePayload(vs.State, s) {
 			n++
 		}
 	}
@@ -407,7 +407,7 @@ func (o overwrite) lowerRevision(s kv.State) bool {
 // while the effective payload is on a majority.
 func (o overwrite) lostRace(s kv.State) bool {
 	return o.payloadOnMajority && sameRecord(s, o.effective) && s.Revision == o.effective.Revision &&
-		!samePayload(s, o.effective)
+		!kv.SamePayload(s, o.effective)
 }
 
 // lostRecord reports whether s is another record of the effective generation,
@@ -420,16 +420,4 @@ func (o overwrite) lostRecord(s kv.State) bool {
 // generation and active datacenter.
 func sameRecord(a, b kv.State) bool {
 	return KeyOf(a) == KeyOf(b)
-}
-
-// samePayload compares the fields that decisions are based on; UpdatedAt
-// is for display only.
-func samePayload(a, b kv.State) bool {
-	return a.Generation == b.Generation &&
-		a.Revision == b.Revision &&
-		a.ActiveDatacenter == b.ActiveDatacenter &&
-		a.OpID == b.OpID &&
-		a.Forced == b.Forced &&
-		a.PatroniTimeline == b.PatroniTimeline &&
-		slices.Equal(a.NeedsRecovery, b.NeedsRecovery)
 }
