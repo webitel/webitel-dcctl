@@ -2,15 +2,18 @@ package runtime
 
 import (
 	"context"
+	"sync"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/protoadapt"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/auth"
 )
 
 // fakeStatus answers GetStatus, and VerifyStatus with PREFLIGHT_FAILED. With
@@ -79,4 +82,35 @@ func (fakeOperations) WatchOperation(req *dcctlv1.WatchOperationRequest, stream 
 	}
 
 	return st.Err()
+}
+
+// seenStatus records the identity and metadata GetStatus is called with.
+type seenStatus struct {
+	dcctlv1.UnimplementedStatusServiceServer
+
+	mu           sync.Mutex
+	user         string
+	initiator    string
+	hasInitiator bool
+	md           metadata.MD
+}
+
+func (s *seenStatus) GetStatus(ctx context.Context, _ *dcctlv1.GetStatusRequest) (*dcctlv1.Status, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.user, _ = auth.UserFromContext(ctx)
+	s.initiator, s.hasInitiator = auth.InitiatorFromContext(ctx)
+	s.md, _ = metadata.FromIncomingContext(ctx)
+
+	return &dcctlv1.Status{Name: "status"}, nil
+}
+
+// staticCatalog lists the same webitel-dcctl addresses in dc_a.
+type staticCatalog []string
+
+func (staticCatalog) Datacenters() []string { return []string{"dc_a"} }
+
+func (c staticCatalog) RegisteredAddrs(context.Context, string, string) ([]string, error) {
+	return c, nil
 }
