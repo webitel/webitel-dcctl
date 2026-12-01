@@ -86,8 +86,9 @@ func (c *ChooseStateRecord) steps(dc string) []operation.Step {
 
 // write writes the payload the operation keeps over the split, with the payloads the
 // operation records as confirmed discarded. The voters are read right before the write:
-// a split that changed is refused, and the record of an earlier run is finished. A
-// refusal after an earlier run may have written some voters interrupts the operation.
+// a split that changed is refused, and the record of an earlier run is finished. A write
+// that some voters took and others did not, or a refusal after an earlier run may have
+// written some voters, interrupts the operation, for the resume to finish it.
 func (c *ChooseStateRecord) write(ctx context.Context, x *operation.Exec) error {
 	op := x.Operation()
 	chosen := answer.StateOf(op.GetChooseStateRecord().GetRecord())
@@ -96,11 +97,11 @@ func (c *ChooseStateRecord) write(ctx context.Context, x *operation.Exec) error 
 	x.Progress(fmt.Sprintf("keeping a payload of revision %d of generation %d of %s, %d other payloads are lost, at revision %d",
 		chosen.Revision, chosen.Generation, chosen.ActiveDatacenter, len(discarded), chosen.Revision+1))
 
-	_, err := x.Write(ctx, "choose payload", func(ctx context.Context) (coord.WriteResult, error) {
+	res, err := x.Write(ctx, "choose payload", func(ctx context.Context) (coord.WriteResult, error) {
 		return c.d.Coordinator.ChoosePayload(ctx, chosen, discarded)
 	})
 
-	if err != nil && x.Resumed() {
+	if err != nil && (x.Resumed() || len(res.Accepted()) > 0) {
 		return interrupt(err)
 	}
 

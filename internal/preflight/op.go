@@ -545,14 +545,15 @@ func Abandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 
 // choiceAbandonable is op.generation_determined of a choice op on view. The payload it
 // keeps, written one revision above the split, ends the split on every voter that holds
-// it and is never reverted: the choice is abandoned only while no voter holds it, and
-// resumed otherwise, as the resume finishes it. A voter that does not answer, or whose
-// record cannot be read, may hold it; while there is one, the choice is resumed, or
-// abandoned once every voter answers.
+// it and is never reverted: while the resume can still finish the choice, it is resumed
+// when a voter holds that payload, and also while a voter that does not answer, or whose
+// record cannot be read, may hold it, until every voter answers. A choice the resume can
+// no longer write, as the record moved on, is abandoned.
 func choiceAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 	c := block(check.OpGenerationDetermined, "")
-	next := answer.StateOf(op.GetChooseStateRecord().GetRecord())
-	next.Revision++
+	chosen := answer.StateOf(op.GetChooseStateRecord().GetRecord())
+	discarded := answer.ConfirmationsOf(op.GetConfirmation()).DiscardedRecords
+	next := coord.ChosenPayload(chosen, discarded)
 
 	var holders, unknown []string
 
@@ -571,8 +572,11 @@ func choiceAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 		"generation": next.Generation, "revision": next.Revision, "active_datacenter": next.ActiveDatacenter,
 		"held_by": strs(holders), "unknown": strs(unknown),
 	}
+	resumable := coord.ChoiceWritable(view, chosen, discarded)
 
 	switch {
+	case !resumable:
+		return c.pass(fmt.Sprintf("the resume can no longer write %s; nothing is reverted", what), facts)
 	case len(holders) > 0:
 		return c.fail(fmt.Sprintf("%s, is held by %s; a choice is never reverted: resume the operation", what,
 			strings.Join(holders, ", ")), facts)

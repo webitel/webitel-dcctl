@@ -261,7 +261,9 @@ func TestAbandonable_choiceAndReseed(t *testing.T) {
 		Name: "operations/op-c", Type: dcctlv1.Operation_CHOOSE_STATE_RECORD, Target: "datacenters/" + dcA,
 		PreviousGeneration: 5,
 		Request:            &dcctlv1.Operation_ChooseStateRecord{ChooseStateRecord: &dcctlv1.ChooseStateRecordRequest{Record: answer.StateRecord(x)}},
+		Confirmation:       &dcctlv1.Confirmation{DiscardedRecords: []*dcctlv1.StateRecord{answer.StateRecord(y)}},
 	}
+	later := state(6, dcA)
 
 	held := state(5, dcA)
 	reseed := &dcctlv1.Operation{
@@ -278,6 +280,10 @@ func TestAbandonable_choiceAndReseed(t *testing.T) {
 		{name: "choice_not_written", op: choice, voters: []coord.VoterState{present(dcA, x), present(dcC, y)}, want: check.Pass},
 		{name: "choice_written_in_part", op: choice, voters: []coord.VoterState{present(dcA, kept), present(dcC, y)}, want: check.Fail},
 		{name: "choice_may_be_held", op: choice, voters: []coord.VoterState{present(dcA, x), present(dcC, y), down(dcB)}, want: check.Fail},
+		{
+			name: "choice_record_moved_on", op: choice,
+			voters: []coord.VoterState{present(dcA, kept), present(dcC, later), present(dcB, later)}, want: check.Pass,
+		},
 		{name: "reseed_not_written", op: reseed, voters: []coord.VoterState{present(dcA, held), absent(dcB)}, want: check.Pass},
 		{name: "reseed_written", op: reseed, voters: []coord.VoterState{present(dcA, held), present(dcB, held)}, want: check.Fail},
 		{name: "reseed_may_be_held", op: reseed, voters: []coord.VoterState{present(dcA, held), down(dcB)}, want: check.Fail},

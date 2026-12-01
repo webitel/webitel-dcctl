@@ -4,14 +4,21 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/webitel/webitel-dcctl/internal/kv"
 )
 
-// ErrNotSplit means the voters agree on the payload of the record: there is nothing to
-// choose. Nothing is written.
-var ErrNotSplit = errors.New("payload of the record is not split")
+var (
+	// ErrNotSplit means the voters agree on the payload of the record: there is nothing
+	// to choose. Nothing is written.
+	ErrNotSplit = errors.New("payload of the record is not split")
+	// ErrChoiceUnfinished means a voter of the record that answered did not take the
+	// chosen payload; the voters that took it hold the record settled on it.
+	ErrChoiceUnfinished = errors.New("chosen payload is not on every voter of the record")
+)
 
 // Choice is a payload of a split record and what keeping it discards.
 type Choice struct {
@@ -72,24 +79,46 @@ func ChoiceOf(view View, chosen kv.State) (Choice, error) {
 	return c, nil
 }
 
+// ChosenPayload returns the payload a choice of chosen over discarded writes: chosen one
+// revision above, forced when chosen or a discarded payload is, as an update within a
+// generation keeps the record forced. A choice does not change whether its record is
+// valid.
+func ChosenPayload(chosen kv.State, discarded []kv.State) kv.State {
+	next := chosen
+	next.Revision++
+	next.UpdatedAt = time.Time{}
+	next.Forced = chosen.Forced || slices.ContainsFunc(discarded, func(s kv.State) bool { return s.Forced })
+
+	return next
+}
+
+// ChoiceWritable reports whether [Coordinator.ChoosePayload] of chosen over discarded
+// would write on view: to end the split, or to finish an earlier choice.
+func ChoiceWritable(view View, chosen kv.State, discarded []kv.State) bool {
+	_, _, _, err := choiceWrite(view, chosen, discarded)
+
+	return err == nil
+}
+
 // ChoosePayload ends a payload split, see [ChoiceOf]: chosen is the payload the operator
 // keeps, and discarded the other payloads of its revision, as the operator confirmed
 // them: without them the result is [ErrConfirmationRequired], and when the voters hold
 // other payloads besides chosen, [ErrConfirmedRecordChanged]. Nothing picks a payload by
 // itself.
 //
-// chosen is written one revision above, so that it orders above every payload of the
-// split, with the fields this dcctl does not know kept from a voter that holds it. The
-// voters that hold the record at any revision are written, each by a CAS at the version
-// just read; so are the stale ones, but only for the effective record: the record of a
-// conflict side or an undetermined one is not what they are aligned to. A record that
-// holds chosen one revision above already, settled, as after an earlier call, is
-// finished on the voters of the record that do not hold it yet; the voters that do
-// count as accepted.
+// The payload of [ChosenPayload] is written, so that it orders above every payload of
+// the split, with the fields this dcctl does not know kept from a voter that holds
+// chosen. The voters that hold the record at any revision are written, each by a CAS at
+// the version just read; so are the stale ones, but only for the effective record: the
+// record of a conflict side or an undetermined one is not what they are aligned to. A
+// record that holds that payload already, settled, as after an earlier call, is
+// finished on the voters of the record that do not hold it yet, also when it is not
+// committed any more; the voters that do count as accepted.
 //
-// The choice needs a majority of voters to be committed, also on a forced record: it
-// decides which payload is lost. The result comes with [ErrUncommitted] or
-// [ErrUndetermined] otherwise.
+// The choice is done once every voter it writes holds the payload: one voter that holds
+// it settles the record already, and the choice changes neither the generation nor the
+// active datacenter, so it needs no majority. A write whose outcome is not known comes
+// with [ErrOutcomeUnknown], one that a voter did not take with [ErrChoiceUnfinished].
 func (c *Coordinator) ChoosePayload(ctx context.Context, chosen kv.State, discarded []kv.State) (WriteResult, error) {
 	if len(discarded) == 0 {
 		return WriteResult{}, fmt.Errorf("choosing a payload of %s needs the discarded payloads confirmed: %w",
@@ -129,7 +158,7 @@ func (c *Coordinator) ChoosePayload(ctx context.Context, chosen kv.State, discar
 	}
 
 	res.Voters = c.execute(ctx, plans, holds)
-	res.Commitment = commitment(res.Voters, view, false)
+	res.Commitment = commitment(res.Voters, view, next.Forced)
 
 	c.logWrite(ctx, "payload chosen", next, res)
 
@@ -137,17 +166,43 @@ func (c *Coordinator) ChoosePayload(ctx context.Context, chosen kv.State, discar
 		return res, fmt.Errorf("choose payload of %s: %w", recordName(next), err)
 	}
 
-	return res, resultError(res, fmt.Sprintf("%s revision %d", recordName(next), next.Revision))
+	return res, choiceError(res, plans, next)
+}
+
+// choiceError returns the error of a choice of next that ended with res, nil when every
+// voter plans wrote holds next.
+func choiceError(res WriteResult, plans []voterPlan, next kv.State) error {
+	var unknown, missed []string
+
+	for i, w := range res.Voters {
+		switch {
+		case plans[i].value == nil && !plans[i].held, w.Outcome == WriteAccepted:
+		case w.Outcome == WriteUnknown:
+			unknown = append(unknown, w.Voter)
+		default:
+			missed = append(missed, w.Voter)
+		}
+	}
+
+	record := fmt.Sprintf("%s revision %d", recordName(next), next.Revision)
+
+	switch {
+	case len(unknown) > 0:
+		return fmt.Errorf("%s may not be held by %s: %w", record, strings.Join(unknown, ", "), ErrOutcomeUnknown)
+	case len(missed) > 0:
+		return fmt.Errorf("%s is not taken by %s: %w", record, strings.Join(missed, ", "), ErrChoiceUnfinished)
+	}
+
+	return nil
 }
 
 // choiceWrite returns the record of view chosen is a payload of, the payload
 // [Coordinator.ChoosePayload] writes over it and its value, or why nothing is written.
 func choiceWrite(view View, chosen kv.State, discarded []kv.State) (*Record, kv.State, []byte, error) {
-	next := chosen
-	next.Revision++
+	target := ChosenPayload(chosen, discarded)
 
-	if rec := findRecord(next, effectiveList(view), view.Conflict, view.Undetermined); rec != nil && rec.Settled &&
-		kv.SamePayload(rec.State, next) {
+	if rec := findRecord(target, effectiveList(view), view.Conflict, view.Undetermined, view.Uncommitted); rec != nil &&
+		rec.Settled && kv.SamePayload(rec.State, target) {
 		return rec, rec.State, rec.Raw, nil
 	}
 
@@ -162,8 +217,9 @@ func choiceWrite(view View, chosen kv.State, discarded []kv.State) (*Record, kv.
 	}
 
 	holder := view.Voters[choice.Kept.Members[0]]
-	next = holder.State
+	next := holder.State
 	next.Revision++
+	next.Forced = target.Forced
 	next.UpdatedAt = time.Now().UTC()
 
 	value, err := kv.EncodeState(next, holder.Raw)

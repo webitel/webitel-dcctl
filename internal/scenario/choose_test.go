@@ -346,6 +346,100 @@ func splitStates(view coord.View) []kv.State {
 	return out
 }
 
+// newFiveVoterWorld is newWorld with the KVs of dc_c and dc_d as voters too, in that
+// order after the arbiter, holding what each of states gives, in the order of the voters.
+func newFiveVoterWorld(t *testing.T, states ...kv.State) *world {
+	t.Helper()
+
+	w := newWorld(t)
+	w.voters = append(w.voters, newVoter(t, dcC, coord.KindKV, states[3]), newVoter(t, "dc_d", coord.KindKV, states[4]))
+
+	voters := make([]coord.Voter, 0, len(w.voters))
+	for i, v := range w.voters {
+		v.setState(t, states[i])
+		voters = append(voters, v)
+	}
+
+	w.useVoters(voters...)
+
+	return w
+}
+
+// A choice within a side of a conflict that a minority of 5 voters holds ends once that
+// side holds it, and the conflict stays for the resolve.
+func TestChooseStateRecord_minoritySide(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		x := kv.State{Generation: 5, Revision: 1, ActiveDatacenter: dcA, OpID: "fa", Forced: true, PatroniTimeline: 6}
+		y := x
+		y.NeedsRecovery = []string{dcC}
+		other := kv.State{Generation: 5, ActiveDatacenter: dcB, OpID: "fb", Forced: true}
+		older := kv.State{Generation: 4, ActiveDatacenter: dcA, OpID: "old"}
+
+		w := newFiveVoterWorld(t, x, other, older, y, other)
+
+		op, err := w.startPlan(w.choosePlan(y, x))
+		require.NoError(t, err)
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
+
+		kept := y
+		kept.Revision = 2
+		assert.Equal(t, []kv.State{kept, other, older, kept, other}, withoutTimes(w.voterStates()))
+
+		view, err := w.coord.Read(t.Context())
+		require.NoError(t, err)
+		assert.Len(t, view.Conflict, 2)
+	})
+}
+
+// A choice within an undetermined record, interrupted half way, is finished by the
+// resume also once the record turned out not committed: the voter that may have held it
+// answered without it.
+func TestChooseStateRecord_resumeOnceUncommitted(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		x := kv.State{Generation: 6, Revision: 1, ActiveDatacenter: dcB, OpID: "op6", PatroniTimeline: 6}
+		y := x
+		y.PatroniTimeline = 7
+		forced := kv.State{Generation: 5, ActiveDatacenter: dcA, OpID: "fa", Forced: true}
+
+		w := newFiveVoterWorld(t, x, x, y, forced, forced)
+		w.voters[1].set(func(v *fakeVoter) {
+			delete(v.entries, coord.KeyState)
+			v.getErr = unreachable()
+		})
+		w.voters[4].set(func(v *fakeVoter) { delete(v.entries, coord.KeyState) })
+
+		view, err := w.coord.Read(t.Context())
+		require.NoError(t, err)
+		require.Len(t, view.Undetermined, 1, "dc_b may hold generation 6")
+
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		id := w.interruptChoice(e, w.choosePlan(x, y), 2)
+
+		w.voters[1].set(func(v *fakeVoter) { v.getErr = nil })
+
+		view, err = w.coord.Read(t.Context())
+		require.NoError(t, err)
+		require.Len(t, view.Uncommitted, 1, "dc_b answers without the key")
+
+		_, err = e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+		require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "dc_a holds the choice: %v", err)
+
+		op := w.resume(e, id, operation.ResumeRequest{})
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
+
+		kept := x
+		kept.Revision = 2
+		assert.Equal(t, kept, withoutTime(w.voters[0].state(t)))
+		assert.Equal(t, kept, withoutTime(w.voters[2].state(t)))
+	})
+}
+
 func TestChooseStateRecordPlan_cannotPlan(t *testing.T) {
 	w := newSplitWorld(t)
 	x := payloadX
