@@ -41,9 +41,14 @@ func Replay(view coord.OpView, id string, req proto.Message) (*dcctlv1.Operation
 	return nil, nil //nolint:nilnil // no operation has the id
 }
 
+// stateRecord is the descriptor of webitel.dcctl.v1.StateRecord.
+var stateRecord = (&dcctlv1.StateRecord{}).ProtoReflect().Descriptor()
+
 // StoredRequest returns req as an operation stores it: without validate_only,
-// without a confirmation that confirms nothing, and without unknown fields,
-// which dcctl/op does not keep.
+// without a confirmation that confirms nothing, without the update time and the
+// voters of every StateRecord in it, which only show what the status said and are
+// not part of a payload, and without unknown fields, which dcctl/op does not keep.
+// A request repeated after the voters of a record changed is then the same request.
 func StoredRequest(req proto.Message) proto.Message {
 	if req == nil {
 		return nil
@@ -53,7 +58,14 @@ func StoredRequest(req proto.Message) proto.Message {
 	m := out.ProtoReflect()
 	fields := m.Descriptor().Fields()
 
-	discardUnknown(m)
+	walk(m, func(m protoreflect.Message) {
+		m.SetUnknown(nil)
+
+		if m.Descriptor().FullName() == stateRecord.FullName() {
+			m.Clear(stateRecord.Fields().ByName("update_time"))
+			m.Clear(stateRecord.Fields().ByName("voters"))
+		}
+	})
 
 	if f := fields.ByName("validate_only"); f != nil {
 		m.Clear(f)
@@ -66,26 +78,26 @@ func StoredRequest(req proto.Message) proto.Message {
 	return out
 }
 
-// discardUnknown clears the unknown fields of m and of the messages in it.
-func discardUnknown(m protoreflect.Message) {
-	m.SetUnknown(nil)
+// walk calls fn with m, then with every message in it, before going into it.
+func walk(m protoreflect.Message, fn func(protoreflect.Message)) {
+	fn(m)
 	m.Range(func(f protoreflect.FieldDescriptor, v protoreflect.Value) bool {
 		switch {
 		case f.Message() == nil:
 		case f.IsList():
 			for i := range v.List().Len() {
-				discardUnknown(v.List().Get(i).Message())
+				walk(v.List().Get(i).Message(), fn)
 			}
 		case f.IsMap():
 			if f.MapValue().Message() != nil {
 				v.Map().Range(func(_ protoreflect.MapKey, e protoreflect.Value) bool {
-					discardUnknown(e.Message())
+					walk(e.Message(), fn)
 
 					return true
 				})
 			}
 		default:
-			discardUnknown(v.Message())
+			walk(v.Message(), fn)
 		}
 
 		return true

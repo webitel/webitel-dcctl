@@ -1,6 +1,7 @@
 package operation
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -204,7 +205,7 @@ func (e *Engine) resumable(ctx context.Context, name string, lk *coord.Lock, req
 		}
 	}
 
-	given := mergeConfirmations(confirmationsOf(op.GetConfirmation()), req.Confirmations)
+	given := mergeConfirmations(answer.ConfirmationsOf(op.GetConfirmation()), req.Confirmations)
 
 	return &run{e: e, rec: e.newRecord(op), lock: lk, steps: steps, given: given, resumed: resumed}, from, nil
 }
@@ -294,22 +295,26 @@ func matchSteps(recorded []*dcctlv1.Operation_Step, steps []Step) error {
 	return validateSteps(steps)
 }
 
-func confirmationsOf(c *dcctlv1.Confirmation) check.Confirmations {
-	return check.Confirmations{
-		Isolation: c.GetIsolation(), NotMaxLSN: c.GetNotMaxLsn(), MaxDiscardBytes: c.GetMaxDiscardBytes(),
-	}
-}
-
+// mergeConfirmations returns the confirmations of a and b: the records of b replace
+// those of a when b gives them.
 func mergeConfirmations(a, b check.Confirmations) check.Confirmations {
-	return check.Confirmations{
-		Isolation:       a.Isolation || b.Isolation,
-		NotMaxLSN:       a.NotMaxLSN || b.NotMaxLSN,
-		MaxDiscardBytes: max(a.MaxDiscardBytes, b.MaxDiscardBytes),
+	out := check.Confirmations{
+		Isolation:        a.Isolation || b.Isolation,
+		NotMaxLSN:        a.NotMaxLSN || b.NotMaxLSN,
+		MaxDiscardBytes:  max(a.MaxDiscardBytes, b.MaxDiscardBytes),
+		DiscardedRecords: a.DiscardedRecords,
+		ReseedRecord:     cmp.Or(b.ReseedRecord, a.ReseedRecord),
 	}
+
+	if len(b.DiscardedRecords) > 0 {
+		out.DiscardedRecords = b.DiscardedRecords
+	}
+
+	return out
 }
 
 // mergeConfirmation adds the confirmations a resume took to those the
 // operation records.
 func mergeConfirmation(c *dcctlv1.Confirmation, taken check.Confirmations) *dcctlv1.Confirmation {
-	return answer.Confirmation(mergeConfirmations(confirmationsOf(c), taken))
+	return answer.Confirmation(mergeConfirmations(answer.ConfirmationsOf(c), taken))
 }

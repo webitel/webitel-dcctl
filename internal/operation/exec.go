@@ -9,6 +9,7 @@ import (
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/kv"
 )
 
 // Exec is what a running step, or its rollback, works with. Its methods are
@@ -115,6 +116,25 @@ func (x *Exec) Write(ctx context.Context, action string, fn func(ctx context.Con
 	x.journal(ctx, eventWrite, action+": "+string(res.Commitment), err, extra)
 
 	return res, err
+}
+
+// Reseed copies confirmed, the record the operator confirmed, to voter, a Consul KV
+// that answers without dcctl/state, see [coord.Coordinator.Reseed], after checking
+// that the lock is held, and journals the result.
+func (x *Exec) Reseed(ctx context.Context, voter string, confirmed kv.State) (coord.Alignment, error) {
+	if err := x.Guard(ctx); err != nil {
+		return coord.Alignment{}, fmt.Errorf("reseed %s: %w", voter, err)
+	}
+
+	a, err := x.r.e.cfg.Coordinator.Reseed(ctx, voter, confirmed)
+	extra := map[string]any{
+		"write": "reseed voter", "voter": voter, "outcome": string(a.Outcome),
+		"generation": confirmed.Generation, "active_datacenter": confirmed.ActiveDatacenter, "revision": confirmed.Revision,
+	}
+
+	x.journal(ctx, eventWrite, "reseed voter: "+string(a.Outcome), err, extra)
+
+	return a, err
 }
 
 // AcquireLease takes the lease of h, as the operation that makes h active

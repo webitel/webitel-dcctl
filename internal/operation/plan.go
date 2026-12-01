@@ -9,6 +9,7 @@ import (
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
+	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
 )
 
@@ -66,7 +67,12 @@ type Plan struct {
 	// starts only when the voters still hold that record, as the preflight saw
 	// it.
 	PreviousActive string
-	Steps          []Step
+	// BaseChecks, when set, returns the checks of the state the plan was built on,
+	// evaluated on view. The engine decides them under the lock with the
+	// confirmations of Preflight, in place of the check of PreviousGeneration and
+	// PreviousActive.
+	BaseChecks func(view coord.View) []check.Check
+	Steps      []Step
 }
 
 func (p Plan) validate() error {
@@ -145,6 +151,12 @@ func setRequest(op *dcctlv1.Operation, req proto.Message) error {
 		want, set = dcctlv1.Operation_INITIALIZE_ARBITER, func() { op.Request = &dcctlv1.Operation_InitializeArbiter{InitializeArbiter: r} }
 	case *dcctlv1.SyncAppsRequest:
 		want, set = dcctlv1.Operation_SYNC_APPS, func() { op.Request = &dcctlv1.Operation_SyncApps{SyncApps: r} }
+	case *dcctlv1.ChooseStateRecordRequest:
+		want, set = dcctlv1.Operation_CHOOSE_STATE_RECORD, func() {
+			op.Request = &dcctlv1.Operation_ChooseStateRecord{ChooseStateRecord: r}
+		}
+	case *dcctlv1.ReseedVoterRequest:
+		want, set = dcctlv1.Operation_RESEED_VOTER, func() { op.Request = &dcctlv1.Operation_ReseedVoter{ReseedVoter: r} }
 	default:
 		return fmt.Errorf("request %T is not an action request", req)
 	}

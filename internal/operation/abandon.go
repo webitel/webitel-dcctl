@@ -1,6 +1,7 @@
 package operation
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -42,9 +43,9 @@ type AbandonRequest struct {
 // confirmed, otherwise the refusal of op.generation_determined, as the
 // preflight gives it. A committed generation stays. A revert that does not
 // finish fails Abandon and leaves the operation INTERRUPTED. Every revert is
-// journaled as it ends. The record of a resolve or an initialization is never
-// reverted: one that voters hold refuses the abandon instead, see
-// [preflight.Abandonable].
+// journaled as it ends. What a resolve, an initialization, a choice of a payload or
+// a reseed wrote is never reverted: one that voters hold refuses the abandon
+// instead, see [preflight.Abandonable].
 func (e *Engine) Abandon(ctx context.Context, req AbandonRequest) (*dcctlv1.Operation, error) {
 	if _, err := e.enter(); err != nil {
 		return nil, err
@@ -79,12 +80,12 @@ func (e *Engine) Abandon(ctx context.Context, req AbandonRequest) (*dcctlv1.Oper
 
 	var reverted map[string]any
 
-	switch t := op.GetType(); {
-	case op.GetNewGeneration() <= 0 || op.GetTarget() == "":
-	case t == dcctlv1.Operation_RESOLVE_CONFLICT || t == dcctlv1.Operation_INITIALIZE:
+	switch {
+	case preflight.NeverReverted(op.GetType()):
 		if reverted, err = e.keep(ctx, op, req); err != nil {
 			return nil, err
 		}
+	case op.GetNewGeneration() <= 0 || op.GetTarget() == "":
 	default:
 		if reverted, err = e.revert(ctx, op, req); err != nil {
 			return nil, err
@@ -115,9 +116,8 @@ func (e *Engine) Abandon(ctx context.Context, req AbandonRequest) (*dcctlv1.Oper
 	return abandoned, nil
 }
 
-// keep decides again under the lock that op, a resolve or an initialization whose
-// record is never reverted, may be abandoned, see [preflight.Abandonable], and returns
-// what it found.
+// keep decides again under the lock that op, whose record is never reverted, may be
+// abandoned, see [preflight.Abandonable], and returns what it found.
 func (e *Engine) keep(ctx context.Context, op *dcctlv1.Operation, req AbandonRequest) (map[string]any, error) {
 	view, err := e.cfg.Coordinator.Read(ctx)
 	if err != nil {
@@ -129,7 +129,10 @@ func (e *Engine) keep(ctx context.Context, op *dcctlv1.Operation, req AbandonReq
 		return nil, fmt.Errorf("abandon %s: %w", op.GetName(), refused)
 	}
 
-	return map[string]any{"generation": op.GetNewGeneration(), "reverted": false, "detail": c.Detail}, nil
+	// A choice and a reseed keep the generation they start from.
+	generation := cmp.Or(op.GetNewGeneration(), op.GetPreviousGeneration())
+
+	return map[string]any{"generation": generation, "reverted": false, "detail": c.Detail}, nil
 }
 
 // revert reverts the new generation of op to the one before, when voters hold
