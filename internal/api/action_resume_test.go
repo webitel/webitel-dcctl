@@ -104,6 +104,30 @@ func TestAbandonValidateOnlyAndStart(t *testing.T) {
 	assert.Empty(t, env.forwarder.forwarded(), "any instance abandons")
 }
 
+func TestResumeAbandonRequestIDUnserved(t *testing.T) {
+	const id = "6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40"
+
+	env := newActionEnv()
+	env.ops.put(interrupted("node-a", "dc_a", "dc_a"))
+	_, ops := env.servers(t)
+
+	_, err := ops.ResumeOperation(aliceCtx(t), &dcctlv1.ResumeOperationRequest{Name: "operations/op7", RequestId: id})
+	assertCode(t, codes.Unimplemented, err)
+
+	_, err = ops.AbandonOperation(aliceCtx(t), &dcctlv1.AbandonOperationRequest{Name: "operations/op7", RequestId: id})
+	assertCode(t, codes.Unimplemented, err)
+
+	assert.Empty(t, env.engine.resumes)
+	assert.Empty(t, env.engine.abandons)
+	assert.Empty(t, env.forwarder.forwarded())
+
+	_, err = ops.ResumeOperation(aliceCtx(t), &dcctlv1.ResumeOperationRequest{Name: "operations/op7", RequestId: id, ValidateOnly: true})
+	require.NoError(t, err, "validate_only starts nothing")
+
+	_, err = ops.AbandonOperation(aliceCtx(t), &dcctlv1.AbandonOperationRequest{Name: "operations/op7", RequestId: id, ValidateOnly: true})
+	require.NoError(t, err, "validate_only starts nothing")
+}
+
 func TestResumeAbandonEngineErrors(t *testing.T) {
 	tests := []struct {
 		name   string

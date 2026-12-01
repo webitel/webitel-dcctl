@@ -14,15 +14,17 @@ import (
 )
 
 var operationTypes = map[dcctlv1.Operation_Type]string{
-	dcctlv1.Operation_SWITCH:             "switch",
-	dcctlv1.Operation_FAILOVER:           "failover",
-	dcctlv1.Operation_DEMOTE:             "demote",
-	dcctlv1.Operation_REPOINT:            "repoint",
-	dcctlv1.Operation_MARK_RECOVERED:     "mark_recovered",
-	dcctlv1.Operation_RESOLVE_CONFLICT:   "resolve_conflict",
-	dcctlv1.Operation_INITIALIZE:         "initialize",
-	dcctlv1.Operation_INITIALIZE_ARBITER: "initialize_arbiter",
-	dcctlv1.Operation_SYNC_APPS:          "sync_apps",
+	dcctlv1.Operation_SWITCH:              "switch",
+	dcctlv1.Operation_FAILOVER:            "failover",
+	dcctlv1.Operation_DEMOTE:              "demote",
+	dcctlv1.Operation_REPOINT:             "repoint",
+	dcctlv1.Operation_MARK_RECOVERED:      "mark_recovered",
+	dcctlv1.Operation_RESOLVE_CONFLICT:    "resolve_conflict",
+	dcctlv1.Operation_INITIALIZE:          "initialize",
+	dcctlv1.Operation_INITIALIZE_ARBITER:  "initialize_arbiter",
+	dcctlv1.Operation_SYNC_APPS:           "sync_apps",
+	dcctlv1.Operation_CHOOSE_STATE_RECORD: "choose_state_record",
+	dcctlv1.Operation_RESEED_VOTER:        "reseed_voter",
 }
 
 // operationStates are the end states an operation duration is recorded in.

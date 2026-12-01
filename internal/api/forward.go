@@ -190,11 +190,12 @@ type leader struct {
 
 // leaderOf returns the leader of an action of typ on the datacenter dc, by
 // name. switch, failover, demote, repoint, mark-recovered and resolve are led
-// by an instance of dc, apps sync by one of the active datacenter, init and
-// the arbiter init by this instance.
+// by an instance of dc, apps sync by one of the active datacenter, init, the
+// arbiter init, the choice of a state record and a reseed by this instance.
 func (s *actionServer) leaderOf(typ dcctlv1.Operation_Type, dc string) leader {
 	switch typ {
-	case dcctlv1.Operation_INITIALIZE, dcctlv1.Operation_INITIALIZE_ARBITER:
+	case dcctlv1.Operation_INITIALIZE, dcctlv1.Operation_INITIALIZE_ARBITER, dcctlv1.Operation_CHOOSE_STATE_RECORD,
+		dcctlv1.Operation_RESEED_VOTER:
 		return leader{local: true}
 	case dcctlv1.Operation_SYNC_APPS:
 		// An active datacenter that is not known leaves the call here, its

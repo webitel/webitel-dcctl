@@ -119,7 +119,24 @@ func TestActionGatewayUnimplemented(t *testing.T) {
 	env.planners.Switch = nil
 	a := startInstance(t, testpki.New(t, "test ca"), nodeA, env, &peerSet{})
 
-	res := a.post(t, "/api/v1/datacenters/dc_a:switch", `{}`)
-	assert.Equal(t, http.StatusNotImplemented, res.code, res.body)
-	assert.Empty(t, decodeError(t, res).ID)
+	tests := []struct {
+		name, path, body string
+	}{
+		{"no_planner", "/api/v1/datacenters/dc_a:switch", `{}`},
+		{
+			"choose_state_record", "/api/v1/datacenters:chooseStateRecord",
+			`{"record": {"generation": "9", "active_datacenter": "datacenters/dc_a"}}`,
+		},
+		{"reseed_voter", "/api/v1/datacenters:reseedVoter", `{"voter": "dc_b"}`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			res := a.post(t, tt.path, tt.body)
+			assert.Equal(t, http.StatusNotImplemented, res.code, res.body)
+			assert.Empty(t, decodeError(t, res).ID)
+		})
+	}
+
+	assert.Empty(t, env.engine.started())
 }
