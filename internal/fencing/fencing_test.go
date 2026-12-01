@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/attribute"
+	"go.uber.org/goleak"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/collect"
@@ -457,4 +458,8 @@ func assertErrorType(t *testing.T, want string, set attribute.Set) {
 	dc, ok := set.Value("webitel.datacenter.name")
 	require.True(t, ok)
 	assert.Equal(t, dcB, dc.AsString())
+}
+
+func TestMain(m *testing.M) {
+	goleak.VerifyTestMain(m)
 }

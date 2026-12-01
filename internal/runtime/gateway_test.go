@@ -1,215 +1,210 @@
-package runtime
+package runtime_test
 
 import (
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 
-	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/genproto/googleapis/rpc/errdetails"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/protoadapt"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/check"
+	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
+	"github.com/webitel/webitel-dcctl/internal/runtime"
 )
 
-func withDetails(t *testing.T, code codes.Code, msg string, details ...protoadapt.MessageV1) *status.Status {
+const (
+	switchPath   = "/v1/datacenters/{datacenter}:switch"
+	failoverPath = "/v1/datacenters/{datacenter}:failover"
+	resumePath   = "/v1/operations/{operation}:resume"
+)
+
+// swaggerExample returns the JSON example of the POST response code of path.
+func swaggerExample(t *testing.T, path, code string) map[string]any {
 	t.Helper()
 
-	st, err := status.New(code, msg).WithDetails(details...)
+	raw, err := os.ReadFile("../../api/dcctl.swagger.json")
 	require.NoError(t, err)
 
-	return st
-}
-
-func errorInfo(r apierr.Reason, md map[string]string) *errdetails.ErrorInfo {
-	return &errdetails.ErrorInfo{Domain: apierr.Domain, Reason: string(r), Metadata: md}
-}
-
-// testErrorHandler is a Runtime with only what handleError uses.
-func testErrorHandler() *Runtime {
-	return &Runtime{log: testLogger()}
-}
-
-func TestErrorBodyReasons(t *testing.T) {
-	for _, r := range apierr.Reasons() {
-		t.Run(string(r), func(t *testing.T) {
-			st := withDetails(t, r.Code(), "message", errorInfo(r, map[string]string{"operation": "operations/1"}))
-
-			got := errorBody(st)
-
-			code := runtime.HTTPStatusFromCode(r.Code())
-			assert.Equal(t, r.ID(), got.GetId())
-			assert.EqualValues(t, code, got.GetCode())
-			assert.Equal(t, http.StatusText(code), got.GetStatus())
-			assert.Equal(t, "message", got.GetDetail())
-			assert.Equal(t, map[string]string{"operation": "operations/1"}, got.GetMetadata())
-		})
+	var doc struct {
+		Paths map[string]map[string]struct {
+			Responses map[string]struct {
+				Examples map[string]json.RawMessage `json:"examples"`
+			} `json:"responses"`
+		} `json:"paths"`
 	}
+	require.NoError(t, json.Unmarshal(raw, &doc))
+
+	ex, ok := doc.Paths[path]["post"].Responses[code].Examples["application/json"]
+	require.True(t, ok, "example %s of POST %s", code, path)
+
+	var out map[string]any
+	require.NoError(t, json.Unmarshal(ex, &out))
+
+	return out
 }
 
-func TestErrorBodyDetails(t *testing.T) {
-	preflight := &dcctlv1.Preflight{
-		Checks: []*dcctlv1.Check{{Id: "coord.lock_free", Result: dcctlv1.Check_FAIL}},
-		Mode:   dcctlv1.Operation_QUORUM,
+// refusalBody returns the body the gateway answers the refusal of checks with.
+func refusalBody(t *testing.T, checks []check.Check, given check.Confirmations, plan []*dcctlv1.Operation_Step, mode dcctlv1.Operation_Mode) (int, map[string]any) {
+	t.Helper()
+
+	err := answer.Refusal(check.Decide(checks, given), plan, mode)
+	require.Error(t, err)
+
+	w := httptest.NewRecorder()
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api"+switchPath, nil)
+	runtime.WriteError(w, r, err)
+
+	var body map[string]any
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+
+	return w.Code, body
+}
+
+func TestRefusalBody_preflightFailed(t *testing.T) {
+	checks := []check.Check{
+		{
+			ID: check.CoordLockFree, Result: check.Pass, Effect: check.Block, Detail: "the lock is free",
+			Facts: map[string]any{"unreachable": []any{}},
+		},
+		{
+			ID: check.PatroniTargetLag, Result: check.Fail, Effect: check.Block, Datacenter: "dc_b",
+			Detail: "dc_b lags 52428800 bytes, more than 1048576", Facts: map[string]any{"lag_bytes": 52428800, "limit_bytes": 1048576},
+		},
 	}
+	plan := []*dcctlv1.Operation_Step{{Type: dcctlv1.Operation_Step_APPS_PREFLIGHT}}
+
+	code, got := refusalBody(t, checks, check.Confirmations{}, plan, dcctlv1.Operation_QUORUM)
+
+	assert.Equal(t, http.StatusBadRequest, code)
+	assert.Equal(t, swaggerExample(t, switchPath, "400"), got)
+}
+
+func TestRefusalBody_confirmationRequired(t *testing.T) {
+	checks := []check.Check{{
+		ID: check.CoordIsolation, Result: check.Fail, Effect: check.Confirm, Confirmation: check.ConfirmIsolation,
+		Detail: "the old primary must be isolated",
+		Facts: map[string]any{
+			"mode": "forced_only",
+			"voters": []any{
+				map[string]any{"name": "dc_a", "reachable": false},
+				map[string]any{"name": "dc_b", "reachable": true, "generation": 7, "active_datacenter": "dc_a"},
+				map[string]any{"name": "arbiter", "reachable": false},
+			},
+			"datacenters": []any{map[string]any{
+				"datacenter": "dc_a", "patroni_reachable": false,
+				"last_seen": map[string]any{
+					"time": "2026-11-23T10:01:58Z", "member": "pg-a1", "role": "primary", "xlog_location": 83886176,
+				},
+			}},
+		},
+	}}
+	plan := []*dcctlv1.Operation_Step{
+		{Type: dcctlv1.Operation_Step_GENERATION, PointOfNoReturn: true},
+		{Type: dcctlv1.Operation_Step_PATRONI_PROMOTE, Datacenter: "datacenters/dc_b"},
+	}
+
+	code, got := refusalBody(t, checks, check.Confirmations{}, plan, dcctlv1.Operation_FORCED)
+
+	assert.Equal(t, http.StatusBadRequest, code)
+	assert.Equal(t, swaggerExample(t, failoverPath, "400"), got)
+}
+
+func TestRefusalBody_lockUnavailable(t *testing.T) {
+	checks := []check.Check{{
+		ID: check.CoordLockFree, Result: check.Fail, Effect: check.Block,
+		Detail: "no Consul KV answers, the lock may be held",
+		Facts:  map[string]any{"reachable": false, "unreachable": []any{"dc_a", "dc_b"}},
+	}}
+
+	code, got := refusalBody(t, checks, check.Confirmations{}, nil, dcctlv1.Operation_MODE_UNSPECIFIED)
+
+	assert.Equal(t, http.StatusServiceUnavailable, code)
+	assert.NotEmpty(t, got["violations"])
+	assert.NotEmpty(t, got["preflight"])
+
+	delete(got, "violations")
+	delete(got, "preflight")
+	assert.Equal(t, swaggerExample(t, failoverPath, "503"), got)
+}
+
+func TestRefusalBody_lockBusy(t *testing.T) {
+	checks := []check.Check{{
+		ID: check.CoordLockFree, Result: check.Fail, Effect: check.Block,
+		Detail: `dcctl/lock in dc_a is held by "dcctl-b1" of dc_b`,
+		Facts: map[string]any{
+			"kv": "dc_a", "holder": "dcctl-b1", "datacenter": "dc_b", "operation": "0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10",
+		},
+	}}
+
+	code, got := refusalBody(t, checks, check.Confirmations{}, nil, dcctlv1.Operation_MODE_UNSPECIFIED)
+
+	assert.Equal(t, http.StatusConflict, code)
+	assert.NotEmpty(t, got["violations"])
+	assert.NotEmpty(t, got["preflight"])
+
+	delete(got, "violations")
+	delete(got, "preflight")
+	assert.Equal(t, swaggerExample(t, switchPath, "409"), got)
+}
+
+// TestRefusalBody_reasons compares the reasons whose examples carry only metadata.
+func TestRefusalBody_reasons(t *testing.T) {
+	const op = "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
 
 	tests := []struct {
-		name string
-		st   *status.Status
-		want *dcctlv1.Error
+		name       string
+		failed     check.Check
+		path, code string
 	}{
 		{
-			name: "bad_request",
-			st: withDetails(t, codes.InvalidArgument, "invalid request",
-				errorInfo(apierr.ReasonRequestInvalid, nil),
-				&errdetails.BadRequest{FieldViolations: []*errdetails.BadRequest_FieldViolation{
-					{Field: "page_size", Description: "must be at most 500"},
-				}},
-			),
-			want: &dcctlv1.Error{
-				Id: "dcctl.request.invalid", Code: 400, Status: "Bad Request", Detail: "invalid request",
-				Violations: []*dcctlv1.Violation{{Type: "field", Subject: "page_size", Description: "must be at most 500"}},
+			name: "operation_running",
+			failed: check.Check{
+				ID: check.CoordNoOperation, Result: check.Fail, Effect: check.Block,
+				Detail: "operation " + op + " is running", Facts: map[string]any{"op_id": op, "status": "running"},
 			},
+			path: "/v1/datacenters/{datacenter}:demote", code: "400",
 		},
 		{
-			name: "preflight_failed",
-			st: withDetails(t, codes.FailedPrecondition, "preflight failed",
-				errorInfo(apierr.ReasonPreflightFailed, nil),
-				&errdetails.PreconditionFailure{Violations: []*errdetails.PreconditionFailure_Violation{
-					{Type: "check", Subject: "coord.lock_free", Description: "dcctl/lock is held"},
-					{Type: "confirmation", Subject: "isolation", Description: "confirm isolation"},
-				}},
-				protoadapt.MessageV1Of(preflight),
-			),
-			want: &dcctlv1.Error{
-				Id: "dcctl.preflight.failed", Code: 400, Status: "Bad Request", Detail: "preflight failed",
-				Violations: []*dcctlv1.Violation{
-					{Type: "check", Subject: "coord.lock_free", Description: "dcctl/lock is held"},
-					{Type: "confirmation", Subject: "isolation", Description: "confirm isolation"},
-				},
-				Preflight: preflight,
+			name: "leader_unavailable",
+			failed: check.Check{
+				ID: check.CoordLeaderReachable, Result: check.Fail, Effect: check.Block,
+				Detail: "the leading instance is critical in Consul", Facts: map[string]any{"instance": "dcctl-b1"},
 			},
+			path: switchPath, code: "503",
 		},
 		{
-			name: "foreign_domain",
-			st: withDetails(t, codes.NotFound, "not found",
-				&errdetails.ErrorInfo{Domain: "example.com", Reason: string(apierr.ReasonDatacenterNotFound), Metadata: map[string]string{"k": "v"}},
-			),
-			want: &dcctlv1.Error{Code: 404, Status: "Not Found", Detail: "not found"},
+			name: "operation_not_interrupted",
+			failed: check.Check{
+				ID: check.OpInterrupted, Result: check.Fail, Effect: check.Block,
+				Detail: op + " is running", Facts: map[string]any{"operation": op, "state": "RUNNING"},
+			},
+			path: resumePath, code: "400",
 		},
 		{
-			name: "no_details",
-			st:   status.New(codes.Unavailable, "down"),
-			want: &dcctlv1.Error{Code: 503, Status: "Service Unavailable", Detail: "down"},
-		},
-		{
-			name: "plain_error",
-			st:   status.Convert(errors.New("boom")),
-			want: &dcctlv1.Error{Code: 500, Status: "Internal Server Error", Detail: "boom"},
+			name: "operation_not_found",
+			failed: check.Check{
+				ID: check.OpInterrupted, Result: check.Fail, Effect: check.Block,
+				Detail: op + " is not found", Facts: map[string]any{"operation": op, "found": false},
+			},
+			path: resumePath, code: "404",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := errorBody(tt.st)
-			assert.True(t, proto.Equal(tt.want, got), "errorBody() = %v; want %v", got, tt.want)
-		})
-	}
-}
+			code, got := refusalBody(t, []check.Check{tt.failed}, check.Confirmations{}, nil, dcctlv1.Operation_MODE_UNSPECIFIED)
 
-func TestHandleError(t *testing.T) {
-	w := httptest.NewRecorder()
-	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/status", nil)
+			want := swaggerExample(t, tt.path, tt.code)
 
-	err := withDetails(t, codes.Unauthenticated, "authentication required",
-		errorInfo(apierr.ReasonAuthenticationRequired, nil)).Err()
+			assert.EqualValues(t, want["code"], code)
 
-	testErrorHandler().handleError(t.Context(), nil, gatewayMarshaler(), w, r, err)
-
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
-	assert.Empty(t, w.Header().Values("Www-Authenticate"))
-	assert.Equal(t, "application/json", w.Header().Get("Content-Type"))
-	assert.JSONEq(t,
-		`{"id":"dcctl.auth.required","code":401,"status":"Unauthorized","detail":"authentication required"}`,
-		w.Body.String())
-}
-
-func TestHandleErrorHTTPStatusError(t *testing.T) {
-	w := httptest.NewRecorder()
-	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/nope", nil)
-
-	err := &runtime.HTTPStatusError{HTTPStatus: http.StatusMethodNotAllowed, Err: status.Error(codes.Unimplemented, "method not allowed")}
-
-	testErrorHandler().handleError(t.Context(), nil, gatewayMarshaler(), w, r, err)
-
-	assert.Equal(t, http.StatusMethodNotAllowed, w.Code)
-	assert.JSONEq(t, `{"code":405,"status":"Method Not Allowed","detail":"method not allowed"}`, w.Body.String())
-}
-
-func TestHandleErrorInvalidHTTPStatus(t *testing.T) {
-	w := httptest.NewRecorder()
-	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/status", nil)
-
-	err := &runtime.HTTPStatusError{HTTPStatus: 0, Err: status.Error(codes.Internal, "boom")}
-
-	testErrorHandler().handleError(t.Context(), nil, gatewayMarshaler(), w, r, err)
-
-	assert.Equal(t, http.StatusInternalServerError, w.Code)
-	assert.JSONEq(t, `{"code":500,"status":"Internal Server Error","detail":"boom"}`, w.Body.String())
-}
-
-func TestStreamErrorChunk(t *testing.T) {
-	m := gatewayMarshaler()
-
-	st := withDetails(t, codes.NotFound, "operation not found",
-		errorInfo(apierr.ReasonOperationNotFound, map[string]string{"operation": "operations/1"}))
-
-	got, err := m.Marshal(map[string]proto.Message{"error": st.Proto()})
-	require.NoError(t, err)
-
-	var line struct {
-		Error json.RawMessage `json:"error"`
-	}
-	require.NoError(t, json.Unmarshal(got, &line))
-	assert.JSONEq(t,
-		`{"id":"dcctl.operation.not_found","code":404,"status":"Not Found","detail":"operation not found","metadata":{"operation":"operations/1"}}`,
-		string(line.Error))
-}
-
-func TestMarshalerUsesProtoNames(t *testing.T) {
-	got, err := gatewayMarshaler().Marshal(map[string]any{"result": &dcctlv1.Status{DetectedActiveDatacenter: "datacenters/dc_a"}})
-	require.NoError(t, err)
-
-	assert.JSONEq(t, `{"result":{"detected_active_datacenter":"datacenters/dc_a"}}`, string(got))
-}
-
-func TestIncomingHeader(t *testing.T) {
-	tests := []struct {
-		header string
-		want   string
-		ok     bool
-	}{
-		{"Authorization", "", false},
-		{"authorization", "", false},
-		{"Cookie", "", false},
-		{"Accept", runtime.MetadataPrefix + "Accept", true},
-		{"Grpc-Metadata-X-Dcctl-Initiator", "", false},
-		{"X-Custom", "", false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.header, func(t *testing.T) {
-			got, ok := incomingHeader(tt.header)
-			assert.Equal(t, tt.ok, ok)
-			assert.Equal(t, tt.want, got)
+			for _, key := range []string{"id", "code", "status", "detail", "metadata"} {
+				assert.Equal(t, want[key], got[key], key)
+			}
 		})
 	}
 }

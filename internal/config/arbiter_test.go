@@ -95,3 +95,10 @@ func TestArbiterValidate_invalid(t *testing.T) {
 		})
 	}
 }
+
+func TestExampleArbiter(t *testing.T) {
+	got, err := LoadArbiter("../../examples/arbiter.yaml")
+	require.NoError(t, err)
+
+	assert.Equal(t, defaultArbiter().DataDir, got.DataDir)
+}

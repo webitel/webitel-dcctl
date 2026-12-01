@@ -1,6 +1,9 @@
 package config
 
 import (
+	"io/fs"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -156,4 +159,55 @@ func TestParseServe_errors(t *testing.T) {
 			assert.ErrorContains(t, err, tt.want)
 		})
 	}
+}
+
+func TestExampleServe(t *testing.T) {
+	got, err := LoadServe("../../examples/config.yaml")
+	require.NoError(t, err)
+
+	want := defaultServe()
+	assert.Equal(t, want.Patroni.PlannedMaxLagBytes, got.Patroni.PlannedMaxLagBytes)
+	assert.Equal(t, want.Patroni.Timeouts, got.Patroni.Timeouts)
+	assert.Equal(t, want.Coordination, got.Coordination)
+	assert.Equal(t, want.Apps, got.Apps)
+	assert.Equal(t, want.Status, got.Status)
+	assert.Equal(t, want.Journal, got.Journal)
+}
+
+func TestStatusRabbitMQServiceFor(t *testing.T) {
+	tests := []struct {
+		service    string
+		datacenter string
+		want       string
+	}{
+		{"rabbitmq", "dc_b", "rabbitmq"},
+		{"rabbitmq-{datacenter}", "dc_b", "rabbitmq-dc_b"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.service, func(t *testing.T) {
+			s := Status{RabbitMQService: tt.service}
+			assert.Equal(t, tt.want, s.RabbitMQServiceFor(tt.datacenter))
+		})
+	}
+}
+
+func TestLoadServe(t *testing.T) {
+	dir := t.TempDir()
+
+	valid := filepath.Join(dir, "valid.yaml")
+	require.NoError(t, os.WriteFile(valid, []byte(renderedServe), 0o600))
+
+	cfg, err := LoadServe(valid)
+	require.NoError(t, err)
+	assert.Equal(t, "dc_a", cfg.Datacenter)
+
+	invalid := filepath.Join(dir, "invalid.yaml")
+	require.NoError(t, os.WriteFile(invalid, []byte(renderedServe+"journal:\n  max_entries: 0\n"), 0o600))
+
+	_, err = LoadServe(invalid)
+	assert.ErrorContains(t, err, invalid)
+	assert.ErrorContains(t, err, "journal.max_entries")
+
+	_, err = LoadServe(filepath.Join(dir, "missing.yaml"))
+	assert.ErrorIs(t, err, fs.ErrNotExist)
 }

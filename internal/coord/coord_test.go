@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/goleak"
 
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 	"github.com/webitel/webitel-go-kit/pkg/logging/logtest"
@@ -760,4 +761,47 @@ func TestAlignArbiterUninitializedOnReread(t *testing.T) {
 
 	_, calls := arb.state()
 	assert.Empty(t, calls)
+}
+
+func TestMain(m *testing.M) {
+	goleak.VerifyTestMain(m)
+}
+
+func TestPresentState(t *testing.T) {
+	value := `{"generation":4,"active_datacenter":"dc_a"}`
+
+	vs := coord.PresentState("dc_a", coord.KindKV, []byte(value), 7)
+
+	require.NoError(t, vs.Err)
+	assert.Equal(t, "dc_a", vs.Name)
+	assert.Equal(t, coord.KindKV, vs.Kind)
+	assert.Equal(t, coord.StatusPresent, vs.Status)
+	assert.Equal(t, coord.Version(7), vs.Version)
+	assert.Equal(t, value, string(vs.Raw))
+	assert.Equal(t, int64(4), vs.State.Generation)
+	assert.Equal(t, "dc_a", vs.State.ActiveDatacenter)
+}
+
+func TestPresentState_invalid(t *testing.T) {
+	tests := []struct {
+		name  string
+		value string
+	}{
+		{"not_json", `{`},
+		{"no_active_datacenter", `{"generation":4}`},
+		{"negative_revision", `{"generation":4,"revision":-1,"active_datacenter":"dc_a"}`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			vs := coord.PresentState("dc_a", coord.KindArbiter, []byte(tt.value), 7)
+
+			require.Error(t, vs.Err)
+			assert.Equal(t, coord.StatusInvalid, vs.Status)
+			assert.Equal(t, source.ReasonInvalid, vs.Reason)
+			assert.Equal(t, coord.KindArbiter, vs.Kind)
+			assert.Equal(t, coord.Version(7), vs.Version)
+			assert.Equal(t, tt.value, string(vs.Raw))
+		})
+	}
 }

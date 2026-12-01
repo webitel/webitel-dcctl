@@ -9,6 +9,7 @@ import (
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/collect"
+	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/source/patroni"
 )
@@ -308,4 +309,152 @@ func TestVerifyState(t *testing.T) {
 		}), action: Verify, want: check.Fail},
 		{name: "no_effective_state", snap: snap(conflict), action: Verify, want: check.Fail},
 	})
+}
+
+// The record of a resolve or an initialization is never reverted by an abandon: the
+// abandon is refused while voters hold it, unless an initialization committed it.
+func TestAbandonable(t *testing.T) {
+	present := func(name string, s kv.State) coord.VoterState {
+		return coord.PresentState(name, coord.KindKV, entry(kv.StateKey, s).Value, 42)
+	}
+	absent := func(name string) coord.VoterState {
+		return coord.VoterState{Name: name, Kind: coord.KindKV, Status: coord.StatusAbsent}
+	}
+	down := func(name string) coord.VoterState {
+		return coord.VoterState{Name: name, Kind: coord.KindKV, Status: coord.StatusUnreachable, Err: errDown}
+	}
+
+	a, b := state(6, dcA), state(6, dcB)
+	a.Forced, b.Forced = true, true
+	resolved := kv.State{Generation: 7, ActiveDatacenter: dcB, OpID: "op-r"}
+	first := kv.State{Generation: 1, ActiveDatacenter: dcA, OpID: "op-i"}
+
+	resolve := &dcctlv1.Operation{
+		Name: "operations/op-r", Type: dcctlv1.Operation_RESOLVE_CONFLICT, Target: "datacenters/" + dcB,
+		PreviousGeneration: 6, NewGeneration: 7,
+	}
+	initialize := &dcctlv1.Operation{
+		Name: "operations/op-i", Type: dcctlv1.Operation_INITIALIZE, Target: "datacenters/" + dcA,
+		NewGeneration: 1,
+	}
+
+	tests := []struct {
+		name   string
+		op     *dcctlv1.Operation
+		voters []coord.VoterState
+		want   check.Result
+	}{
+		{name: "resolve not written", op: resolve, voters: []coord.VoterState{present(dcA, a), present(dcB, b)}, want: check.Pass},
+		{name: "resolve written in part", op: resolve, voters: []coord.VoterState{present(dcA, a), present(dcB, resolved)}, want: check.Fail},
+		{name: "init not written", op: initialize, voters: []coord.VoterState{absent(dcA), absent(dcB)}, want: check.Pass},
+		{name: "init written in part", op: initialize, voters: []coord.VoterState{present(dcA, first), absent(dcB)}, want: check.Fail},
+		{name: "init committed", op: initialize, voters: []coord.VoterState{present(dcA, first), present(dcB, first)}, want: check.Pass},
+		{name: "resolve may be held where not read", op: resolve, voters: []coord.VoterState{present(dcA, a), present(dcB, b), down(dcC)}, want: check.Fail},
+		{name: "resolve may be held where the key is lost", op: resolve, voters: []coord.VoterState{present(dcA, a), present(dcB, b), absent(dcC)}, want: check.Fail},
+		{name: "init may be held where not read", op: initialize, voters: []coord.VoterState{absent(dcA), down(dcB)}, want: check.Fail},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := GenerationDetermined(tt.op, coord.Evaluate(tt.voters))
+			assert.Equal(t, tt.want, c.Result, c.Detail)
+			assert.Equal(t, check.Block, c.Effect, "no confirmation reverts it")
+		})
+	}
+
+	c := GenerationDetermined(initialize, coord.Evaluate([]coord.VoterState{present(dcA, first), absent(dcB)}))
+	assert.Contains(t, c.Detail, "consul kv delete -cas")
+	assert.Equal(t, map[string]any{dcA: uint64(42)}, c.Facts["modify_index"])
+
+	c = GenerationDetermined(resolve, coord.Evaluate([]coord.VoterState{present(dcA, a), present(dcB, b), down(dcC)}))
+	assert.Contains(t, c.Detail, "abandon once every voter answers")
+}
+
+func TestOpStepsKnown(t *testing.T) {
+	p := Params{Operation: "op-2"}
+	known := opWithSteps(dcctlv1.Operation_INTERRUPTED,
+		step(dcctlv1.Operation_Step_PATRONI_DEMOTE, dcctlv1.Operation_Step_SUCCEEDED, false),
+		step(dcctlv1.Operation_Step_PATRONI_PROMOTE, dcctlv1.Operation_Step_PENDING, true))
+	unknown := opWithSteps(dcctlv1.Operation_INTERRUPTED,
+		step(dcctlv1.Operation_Step_PATRONI_DEMOTE, dcctlv1.Operation_Step_SUCCEEDED, false),
+		step(99, dcctlv1.Operation_Step_PENDING, true))
+	unspecified := opWithSteps(dcctlv1.Operation_INTERRUPTED,
+		step(dcctlv1.Operation_Step_TYPE_UNSPECIFIED, dcctlv1.Operation_Step_PENDING, false))
+
+	runCases(t, (*Input).opStepsKnown, []caseOf{
+		{name: "known", snap: withOp(known, nil), action: Resume, params: p, want: check.Pass},
+		{name: "unknown_number", snap: withOp(unknown, nil), action: Resume, params: p, want: check.Fail},
+		{name: "unspecified", snap: withOp(unspecified, nil), action: Resume, params: p, want: check.Fail},
+		{name: "not_found", snap: snap(nil), action: Resume, params: p, want: check.Skip},
+	})
+
+	c := StepsKnown(unknown)
+	assert.Contains(t, c.Detail, "step 1")
+	assert.Contains(t, c.Detail, "dev")
+	assert.Equal(t, []any{map[string]any{"index": 1, "type": int32(99)}}, c.Facts["steps"])
+}
+
+func TestOpNotRolledBack(t *testing.T) {
+	p := Params{Operation: "op-2"}
+	stop := func(rollback dcctlv1.Operation_Step_Rollback) *dcctlv1.Operation_Step {
+		st := step(dcctlv1.Operation_Step_APPS_STOP, dcctlv1.Operation_Step_SUCCEEDED, false)
+		st.Rollback = rollback
+
+		return st
+	}
+	failed := step(dcctlv1.Operation_Step_PATRONI_CATCHUP, dcctlv1.Operation_Step_FAILED, false)
+
+	runCases(t, (*Input).opNotRolledBack, []caseOf{
+		{
+			name:   "not_rolled_back",
+			snap:   withOp(opWithSteps(dcctlv1.Operation_INTERRUPTED, stop(dcctlv1.Operation_Step_ROLLBACK_UNSPECIFIED), failed), nil),
+			action: Resume, params: p, want: check.Pass,
+		},
+		{
+			name:   "rolled_back",
+			snap:   withOp(opWithSteps(dcctlv1.Operation_INTERRUPTED, stop(dcctlv1.Operation_Step_ROLLBACK_DONE), failed), nil),
+			action: Resume, params: p, want: check.Fail,
+		},
+		{
+			name:   "rollback_failed",
+			snap:   withOp(opWithSteps(dcctlv1.Operation_INTERRUPTED, stop(dcctlv1.Operation_Step_ROLLBACK_FAILED), failed), nil),
+			action: Resume, params: p, want: check.Fail,
+		},
+		{name: "not_found", snap: snap(nil), action: Resume, params: p, want: check.Skip},
+	})
+
+	c := NotRolledBack(opWithSteps(dcctlv1.Operation_INTERRUPTED, stop(dcctlv1.Operation_Step_ROLLBACK_DONE), failed))
+	assert.Contains(t, c.Detail, "abandon")
+}
+
+func TestOpGenerationDetermined(t *testing.T) {
+	p := Params{Operation: "op-2"}
+	op := operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB)
+	op.PreviousGeneration, op.NewGeneration = 5, 6
+
+	taken := state(6, dcB)
+	taken.OpID = "op-2"
+
+	runCases(t, (*Input).opGenerationDetermined, []caseOf{
+		{name: "not_written", snap: withOp(op, nil), action: Abandon, params: p, want: check.Pass},
+		{name: "uncommitted", snap: withOp(op, func(s *collect.Snapshot) {
+			s.Voters[1].KV.Data.State = entry(kv.StateKey, taken)
+		}), action: Abandon, params: p, want: check.Pass},
+		{name: "undetermined", snap: withOp(op, func(s *collect.Snapshot) {
+			s.Voters[1].KV.Data.State = entry(kv.StateKey, taken)
+			s.Voters[0].KV = down[collect.KV]()
+		}), action: Abandon, params: p, want: check.Fail},
+		{
+			name: "no_generation", snap: withOp(operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB), nil),
+			action: Abandon, params: p, want: check.Skip,
+		},
+	})
+
+	c := newInput(withOp(op, func(s *collect.Snapshot) {
+		s.Voters[1].KV.Data.State = entry(kv.StateKey, taken)
+		s.Voters[0].KV = down[collect.KV]()
+	})(t), Abandon, p).opGenerationDetermined()
+	assert.Equal(t, check.Confirm, c.Effect)
+	assert.Equal(t, check.ConfirmIsolation, c.Confirmation)
+	assert.Equal(t, check.Allowed, check.Decide([]check.Check{c}, check.Confirmations{Isolation: true}).Outcome)
 }

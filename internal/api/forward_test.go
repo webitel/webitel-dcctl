@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
@@ -15,6 +17,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/auth"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
+	"github.com/webitel/webitel-dcctl/internal/testpki"
 )
 
 func TestActionForwardsToTargetDatacenter(t *testing.T) {
@@ -236,4 +239,33 @@ func TestLeaderAnswer(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestPeerListenerAdmission calls the peer listener of an instance directly.
+func TestPeerListenerAdmission(t *testing.T) {
+	ca := testpki.New(t, "test ca")
+	env := newActionEnv()
+	b := startInstance(t, ca, nodeB, env, &peerSet{})
+	req := &dcctlv1.SwitchDatacenterRequest{Name: "datacenters/dc_b"}
+	method := dcctlv1.DatacenterService_SwitchDatacenter_FullMethodName
+
+	registered, err := NewPeerClient(ca.Files(t, "127.0.0.1"), 5*time.Second, time.Second)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = registered.Close() })
+
+	err = registered.Forward(callCtx(t), b.peerAddr, method, req, &dcctlv1.Operation{})
+	assert.Equal(t, codes.Unauthenticated, status.Code(err), "no initiator: %v", err)
+
+	ctx := metadata.AppendToOutgoingContext(callCtx(t), "authorization", basicHeader())
+	err = registered.Forward(ctx, b.peerAddr, method, req, &dcctlv1.Operation{})
+	assert.Equal(t, codes.Unauthenticated, status.Code(err), "basic auth on listen.peer: %v", err)
+
+	unregistered, err := NewPeerClient(ca.Files(t, "10.9.9.9"), 5*time.Second, time.Second)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = unregistered.Close() })
+
+	ctx = metadata.AppendToOutgoingContext(callCtx(t), auth.InitiatorKey, otherInitiator(t))
+	err = unregistered.Forward(ctx, b.peerAddr, method, req, &dcctlv1.Operation{})
+	assert.Equal(t, codes.PermissionDenied, status.Code(err), "certificate of an IP not registered: %v", err)
+	assert.Empty(t, env.engine.started())
 }
