@@ -1,5 +1,5 @@
 import { isCancel } from 'axios';
-import { computed, onScopeDispose, ref } from 'vue';
+import { computed, onScopeDispose, ref, watch } from 'vue';
 
 import { type ActionTarget, callAction } from '@/api/client/action';
 import {
@@ -7,7 +7,11 @@ import {
 	getApiError,
 	isUnauthorized,
 } from '@/api/client/apiError';
-import type { WebitelDcctlV1Operation as Operation } from '@/api/gen/_models';
+import type {
+	WebitelDcctlV1Operation as Operation,
+	WebitelDcctlV1StateRecord as StateRecord,
+} from '@/api/gen/_models';
+import { useStatusStore } from '@/stores/status';
 import { isAlwaysTyped } from '@/utils/actionAvailability';
 import {
 	blockingChecks,
@@ -18,11 +22,13 @@ import {
 	type Preview,
 	previewOfOperation,
 	previewOfPreflight,
+	RECORD_FIELDS,
 	requiredConfirmations,
 } from '@/utils/actionPreview';
+import { resourceId } from '@/utils/datacenterSummary';
 
 /**
- * `choosing`: `resolve` waits for a winner. `checking`: the dry run runs.
+ * `choosing`: `resolve` waits for a winner, `chooseRecord` for a payload. `checking`: the dry run runs.
  * `ready`: the dry run answered (see `outcome`). `submitting`: the real call runs.
  * `done`: the operation exists (`result`).
  */
@@ -53,9 +59,24 @@ const newRequestId = () => crypto.randomUUID();
  * given the confirmations and typed the name, the real call. `targetName` is the
  * name to type for `resume`: the datacenter the operation targets.
  */
-export const useActionDialog = (base: ActionTarget, targetName?: string) => {
+export const useActionDialog = (
+	base: ActionTarget,
+	targetName?: string,
+	/**
+	 * `chooseRecord` and `reseed`: the record confirmation as the status shows
+	 * it now, for the chosen payload; `null` when there is none (the payload
+	 * is gone, there is nothing to copy).
+	 */
+	recordNeed: (
+		chosen: StateRecord | undefined,
+	) => ConfirmationNeed | null = () => null,
+) => {
+	const statusStore = useStatusStore();
+	const isRecordKind = base.kind === 'chooseRecord' || base.kind === 'reseed';
 	const phase = ref<DialogPhase>(
-		base.kind === 'resolve' ? 'choosing' : 'checking',
+		base.kind === 'resolve' || base.kind === 'chooseRecord'
+			? 'choosing'
+			: 'checking',
 	);
 	const preview = ref<Preview | null>(null);
 	const outcome = ref<DryRunOutcome | null>(null);
@@ -63,6 +84,7 @@ export const useActionDialog = (base: ActionTarget, targetName?: string) => {
 	const accepted = ref<ConfirmationField[]>([]);
 	const typed = ref('');
 	const winner = ref('');
+	const chosen = ref<StateRecord>();
 	/** The real call found more to confirm than the dry run showed. */
 	const factsChanged = ref(false);
 	const result = ref<Operation | null>(null);
@@ -72,14 +94,33 @@ export const useActionDialog = (base: ActionTarget, targetName?: string) => {
 	let sequence = 0;
 	let controller: AbortController | undefined;
 
-	const target = (): ActionTarget =>
-		base.kind === 'resolve' ? { ...base, winner: winner.value } : base;
+	const target = (): ActionTarget => {
+		if (base.kind === 'resolve') return { ...base, winner: winner.value };
+		if (base.kind === 'chooseRecord') return { ...base, record: chosen.value };
+		return base;
+	};
 
-	const needs = computed<ConfirmationNeed[]>(() =>
-		outcome.value === 'confirm' && preview.value
-			? requiredConfirmations(preview.value.checks)
-			: [],
+	/** The record confirmation of the status now; what the operator accepts. */
+	const liveRecordNeed = computed(() =>
+		isRecordKind ? recordNeed(chosen.value) : null,
 	);
+	/** The record the action works on is no longer in the status. */
+	const recordMissing = computed(
+		() => isRecordKind && phase.value !== 'choosing' && !liveRecordNeed.value,
+	);
+
+	const needs = computed<ConfirmationNeed[]>(() => {
+		if (!preview.value) return [];
+		const confirmable = outcome.value === 'confirm' || outcome.value === 'ok';
+		if (!confirmable) return [];
+		const fromChecks =
+			outcome.value === 'confirm'
+				? requiredConfirmations(preview.value.checks)
+				: [];
+		return liveRecordNeed.value
+			? [...fromChecks, liveRecordNeed.value]
+			: fromChecks;
+	});
 	/** `blocked`: confirmations that will be asked once the blocking checks pass. Information only. */
 	const pendingConfirmations = computed(() =>
 		outcome.value === 'blocked' && preview.value
@@ -90,11 +131,14 @@ export const useActionDialog = (base: ActionTarget, targetName?: string) => {
 		preview.value ? blockingChecks(preview.value.checks) : [],
 	);
 
-	const expectedName = computed(() =>
-		base.kind === 'resolve'
-			? winner.value
-			: (base.datacenter ?? targetName ?? ''),
-	);
+	const expectedName = computed(() => {
+		if (base.kind === 'resolve') return winner.value;
+		// The choice is typed against the datacenter the kept record makes active.
+		if (base.kind === 'chooseRecord') {
+			return resourceId(chosen.value?.active_datacenter);
+		}
+		return base.datacenter ?? targetName ?? '';
+	});
 	const typedNameRequired = computed(() => {
 		if (isAlwaysTyped(base.kind)) return true;
 		if (base.kind === 'repoint') {
@@ -122,6 +166,7 @@ export const useActionDialog = (base: ActionTarget, targetName?: string) => {
 			phase.value === 'ready' &&
 			(outcome.value === 'ok' || outcome.value === 'confirm') &&
 			blockers.value.length === 0 &&
+			!recordMissing.value &&
 			allAccepted.value &&
 			typedNameOk.value,
 	);
@@ -159,10 +204,12 @@ export const useActionDialog = (base: ActionTarget, targetName?: string) => {
 		const afterSignature = new Map(
 			after.map((need) => [need.field, needSignature(need)]),
 		);
+		// A record confirmation is not in the checks: its facts are watched on their own.
 		const kept = accepted.value.filter(
 			(field) =>
-				afterSignature.has(field) &&
-				afterSignature.get(field) === acceptedSignature.get(field),
+				RECORD_FIELDS.includes(field) ||
+				(afterSignature.has(field) &&
+					afterSignature.get(field) === acceptedSignature.get(field)),
 		);
 		for (const field of accepted.value) {
 			if (!kept.includes(field)) acceptedSignature.delete(field);
@@ -175,7 +222,7 @@ export const useActionDialog = (base: ActionTarget, targetName?: string) => {
 					return !was || needSignature(was) !== needSignature(need);
 				}));
 		accepted.value = kept;
-		factsChanged.value = changed;
+		factsChanged.value = changed || factsChanged.value;
 		preview.value = next;
 		if (outcome.value === 'ok' || outcome.value === 'confirm') {
 			const blocked = blockingChecks(next.checks).some(
@@ -186,12 +233,30 @@ export const useActionDialog = (base: ActionTarget, targetName?: string) => {
 		}
 	};
 
-	const refuse = (error: unknown) => {
+	/**
+	 * `sent`: the confirmation fields the refused real call carried. Only a record
+	 * confirmation that was sent and refused means the records changed under the
+	 * operator; a dry run carries none and is told what to confirm.
+	 */
+	const refuse = (error: unknown, sent: ReadonlySet<string> = new Set()) => {
 		const api = getApiError(error);
 		const fromPreflight = previewOfPreflight(api?.preflight);
 		if (api?.id === 'dcctl.confirmation.required' && fromPreflight) {
 			outcome.value = 'confirm';
 			replacePreview(fromPreflight, true);
+			// The server does not hold the records the operator accepted: show the new status and ask again.
+			const refused = fromPreflight.checks
+				.filter((item) => item.result === 'FAIL' && item.effect === 'CONFIRM')
+				.map((item) => item.confirmation as ConfirmationField)
+				.filter((field) => RECORD_FIELDS.includes(field) && sent.has(field));
+			if (refused.length) {
+				for (const field of refused) acceptedSignature.delete(field);
+				accepted.value = accepted.value.filter(
+					(field) => !refused.includes(field),
+				);
+				factsChanged.value = true;
+				void statusStore.refresh();
+			}
 		} else if (api?.id === 'dcctl.preflight.failed') {
 			outcome.value = 'blocked';
 			if (fromPreflight) replacePreview(fromPreflight);
@@ -214,6 +279,7 @@ export const useActionDialog = (base: ActionTarget, targetName?: string) => {
 
 	const check = async () => {
 		const { id, signal } = begin('checking');
+		factsChanged.value = false;
 		try {
 			const operation = await callAction(
 				target(),
@@ -222,7 +288,7 @@ export const useActionDialog = (base: ActionTarget, targetName?: string) => {
 			);
 			if (id !== sequence) return;
 			outcome.value = 'ok';
-			replacePreview(previewOfOperation(operation));
+			replacePreview(previewOfOperation(operation), isRecordKind);
 			phase.value = 'ready';
 		} catch (error) {
 			if (id !== sequence || isCancel(error)) return;
@@ -236,12 +302,17 @@ export const useActionDialog = (base: ActionTarget, targetName?: string) => {
 	const submit = async () => {
 		if (!canSubmit.value) return;
 		const { id, signal } = begin('submitting');
+		const confirmation = buildConfirmation(
+			needs.value,
+			new Set(accepted.value),
+		);
+		const sent = new Set(Object.keys(confirmation ?? {}));
 		try {
 			const operation = await callAction(
 				target(),
 				{
 					validate_only: false,
-					confirmation: buildConfirmation(needs.value, new Set(accepted.value)),
+					confirmation,
 					request_id: requestId,
 				},
 				signal,
@@ -252,7 +323,7 @@ export const useActionDialog = (base: ActionTarget, targetName?: string) => {
 		} catch (error) {
 			if (id !== sequence || isCancel(error)) return;
 			if (isUnauthorized(error)) return;
-			refuse(error);
+			refuse(error, sent);
 		}
 	};
 
@@ -267,6 +338,32 @@ export const useActionDialog = (base: ActionTarget, targetName?: string) => {
 		requestId = newRequestId();
 		return check();
 	};
+
+	/** `chooseRecord`: the payload is part of the request, so the dry run starts over for it. */
+	const chooseRecord = (record: StateRecord) => {
+		chosen.value = record;
+		typed.value = '';
+		accepted.value = [];
+		acceptedSignature.clear();
+		preview.value = null;
+		factsChanged.value = false;
+		requestId = newRequestId();
+		return check();
+	};
+
+	// The status is polled: what was accepted holds only while the records are the same.
+	watch(
+		() => (liveRecordNeed.value ? needSignature(liveRecordNeed.value) : ''),
+		(signature) => {
+			for (const field of RECORD_FIELDS) {
+				if (!accepted.value.includes(field)) continue;
+				if (acceptedSignature.get(field) === signature) continue;
+				accepted.value = accepted.value.filter((item) => item !== field);
+				acceptedSignature.delete(field);
+				factsChanged.value = true;
+			}
+		},
+	);
 
 	const dispose = () => {
 		sequence += 1;
@@ -288,12 +385,15 @@ export const useActionDialog = (base: ActionTarget, targetName?: string) => {
 		typedNameRequired,
 		expectedName,
 		winner,
+		chosen,
+		recordMissing,
 		factsChanged,
 		result,
 		canSubmit,
 		check,
 		submit,
 		chooseWinner,
+		chooseRecord,
 		dispose,
 	};
 };

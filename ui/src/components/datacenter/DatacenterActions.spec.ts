@@ -138,6 +138,36 @@ describe('buttons on the page of the active datacenter', () => {
 	});
 });
 
+describe('reseed', () => {
+	it('is offered for a datacenter whose Consul KV lost the record', async () => {
+		const mounted = await mountActions(
+			standby(),
+			'dc_b',
+			buildStatus('voter-lost'),
+		);
+		await mounted.wrapper.find('[data-test="action-more"]').trigger('click');
+
+		expect(state(mounted, 'reseed')).toBe('on');
+	});
+
+	it('is off with its reason when there is nothing to copy', async () => {
+		const mounted = await mountActions(standby(), 'dc_b', {
+			...buildStatus('voter-lost'),
+			uncommitted_records: [],
+		});
+		await mounted.wrapper.find('[data-test="action-more"]').trigger('click');
+
+		expect(state(mounted, 'reseed')).toBe('reseedNoRecord');
+	});
+
+	it('is absent while the voter holds its record', async () => {
+		const mounted = await mountActions(standby(), 'dc_b');
+		await mounted.wrapper.find('[data-test="action-more"]').trigger('click');
+
+		expect(state(mounted, 'reseed')).toBe('absent');
+	});
+});
+
 describe('stretch profile', () => {
 	it('hides demote, repoint and mark recovered', async () => {
 		const mounted = await mountActions(

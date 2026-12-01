@@ -258,6 +258,8 @@ const en = {
 			syncApps: 'Sync apps',
 			resolve: 'Resolve',
 			initArbiter: 'Initialize the arbiter',
+			chooseRecord: 'Choose a payload',
+			reseed: 'Reseed the voter',
 			resume: 'Resume',
 			abandon: 'Abandon',
 			more: 'More actions',
@@ -271,6 +273,8 @@ const en = {
 			syncApps: 'Sync apps of {target}',
 			resolve: 'Resolve the conflict',
 			initArbiter: 'Initialize the arbiter',
+			chooseRecord: 'Choose the state record payload',
+			reseed: 'Reseed the voter of {target}',
 			resume: 'Resume the operation',
 			abandon: 'Abandon the operation',
 		},
@@ -288,9 +292,31 @@ const en = {
 			notNeedsRecovery: 'The datacenter does not need recovery',
 			notActive: 'Only the active datacenter has apps to sync',
 			notInterrupted: 'The operation is not interrupted',
+			reseedNoRecord:
+				'There is no record to copy: no effective record and no uncommitted record',
+			reseedSeveralRecords:
+				'There is no effective record and several uncommitted records: it is not known which one to copy',
 		},
 		dialog: {
 			checking: 'Checking the action…',
+			choosePayload:
+				'The voters hold different payloads of one record. Choose the one to keep. The others are lost.',
+			payloadNone: 'There is no payload split',
+			payloadGroup: {
+				effective: 'Effective record, active datacenter {datacenter}',
+				conflict: 'Side of the conflict, active datacenter {datacenter}',
+				undetermined: 'Undetermined record, active datacenter {datacenter}',
+			},
+			recordGone: {
+				chooseRecord:
+					'The payload is no longer in the status. Close the dialog and look at the records again.',
+				reseed:
+					'There is no record to copy any more, or the voter holds its record again. Close the dialog and look at the records again.',
+			},
+			records: {
+				discarded_records: 'These payloads are lost:',
+				reseed_record: 'This record is copied to the voter:',
+			},
 			chooseWinner:
 				'Choose the datacenter whose record wins. The other record is dropped.',
 			winnerNone: 'No datacenter record is known',
@@ -343,6 +369,10 @@ const en = {
 			not_max_lsn:
 				'The target does not have the most WAL. I accept losing the difference.',
 			max_discard_bytes: 'I accept discarding {bytes} of data.',
+			discarded_records:
+				'I accept losing the payloads below. The voters that hold them are overwritten.',
+			reseed_record:
+				'I confirm that every voter that holds a state record holds exactly this one.',
 		},
 		refusal: {
 			preflightFailed: 'A check of the action fails.',
@@ -359,6 +389,7 @@ const en = {
 			requestIdMismatch:
 				'This request id was used with another request. Close the dialog and start again.',
 			unknown: 'The server refused the action.',
+			notImplemented: 'The server does not support this action yet.',
 			meta: {
 				operation: 'Operation',
 				holder: 'Held by',
@@ -368,6 +399,33 @@ const en = {
 				state: 'State',
 			},
 			network: 'The server does not answer.',
+		},
+	},
+	record: {
+		effective: 'Effective record',
+		generation: 'Generation',
+		revisionValue: 'revision {revision}',
+		activeDatacenter: 'Active datacenter',
+		operation: 'Operation',
+		timeline: 'Patroni timeline',
+		needsRecovery: 'Needs recovery',
+		updateTime: 'Written',
+		voters: 'Held by',
+		clusterConsul: 'cluster Consul',
+		none: 'none',
+		conflict: {
+			title: 'Conflict: voters hold different generations',
+			blocks:
+				'Actions that change the record are refused until the conflict is resolved.',
+		},
+		split: {
+			title: 'Payload split: voters hold different payloads of one record',
+			blocks:
+				'Actions that change the record are refused until one payload is chosen.',
+		},
+		uncommitted: {
+			title: 'Uncommitted records',
+			hint: 'These records are not on a majority of voters.',
 		},
 	},
 	checkEffect: {
@@ -899,6 +957,8 @@ const uk: typeof en = {
 			syncApps: 'Синхронізувати застосунки',
 			resolve: 'Розв’язати',
 			initArbiter: 'Ініціалізувати арбітра',
+			chooseRecord: 'Обрати payload',
+			reseed: 'Відновити запис voter',
 			resume: 'Продовжити',
 			abandon: 'Відмовитися',
 			more: 'Інші дії',
@@ -912,6 +972,8 @@ const uk: typeof en = {
 			syncApps: 'Синхронізація застосунків {target}',
 			resolve: 'Розв’язання конфлікту',
 			initArbiter: 'Ініціалізація арбітра',
+			chooseRecord: 'Вибір payload запису стану',
+			reseed: 'Відновлення запису voter {target}',
 			resume: 'Продовження операції',
 			abandon: 'Відмова від операції',
 		},
@@ -929,9 +991,31 @@ const uk: typeof en = {
 			notNeedsRecovery: 'Датацентр не потребує відновлення',
 			notActive: 'Синхронізувати застосунки можна лише в активному датацентрі',
 			notInterrupted: 'Операція не перервана',
+			reseedNoRecord:
+				'Немає запису для копіювання: ні ефективного, ні незавершеного',
+			reseedSeveralRecords:
+				'Ефективного запису немає, а незавершених кілька: не відомо, який копіювати',
 		},
 		dialog: {
 			checking: 'Перевірка дії…',
+			choosePayload:
+				'Voter-и тримають різні payload одного запису. Оберіть той, що лишити. Решту буде втрачено.',
+			payloadNone: 'Розколу payload немає',
+			payloadGroup: {
+				effective: 'Ефективний запис, активний датацентр {datacenter}',
+				conflict: 'Сторона конфлікту, активний датацентр {datacenter}',
+				undetermined: 'Невизначений запис, активний датацентр {datacenter}',
+			},
+			recordGone: {
+				chooseRecord:
+					'Payload більше немає в статусі. Закрийте діалог і подивіться записи ще раз.',
+				reseed:
+					'Запису для копіювання більше немає, або voter знову тримає свій запис. Закрийте діалог і подивіться записи ще раз.',
+			},
+			records: {
+				discarded_records: 'Ці payload буде втрачено:',
+				reseed_record: 'Цей запис буде скопійовано у voter:',
+			},
 			chooseWinner:
 				'Оберіть датацентр, чий запис перемагає. Інший запис буде відкинуто.',
 			winnerNone: 'Записів датацентрів не відомо',
@@ -982,6 +1066,10 @@ const uk: typeof en = {
 			isolation: 'Старий primary ізольований і не приймає запису. Підтверджую.',
 			not_max_lsn: 'Ціль не має найбільшого WAL. Погоджуюся втратити різницю.',
 			max_discard_bytes: 'Погоджуюся відкинути {bytes} даних.',
+			discarded_records:
+				'Погоджуюся втратити payload нижче. Voter-и, що їх тримають, буде перезаписано.',
+			reseed_record:
+				'Підтверджую: кожен voter, що має запис стану, тримає саме цей запис.',
 		},
 		refusal: {
 			preflightFailed: 'Перевірка дії не пройдена.',
@@ -998,6 +1086,7 @@ const uk: typeof en = {
 			requestIdMismatch:
 				'Цей ідентифікатор запиту вже використано з іншим запитом. Закрийте діалог і почніть знову.',
 			unknown: 'Сервер відхилив дію.',
+			notImplemented: 'Сервер ще не підтримує цю дію.',
 			meta: {
 				operation: 'Операція',
 				holder: 'Тримає',
@@ -1007,6 +1096,33 @@ const uk: typeof en = {
 				state: 'Стан',
 			},
 			network: 'Сервер не відповідає.',
+		},
+	},
+	record: {
+		effective: 'Ефективний запис',
+		generation: 'Покоління',
+		revisionValue: 'ревізія {revision}',
+		activeDatacenter: 'Активний датацентр',
+		operation: 'Операція',
+		timeline: 'Timeline Patroni',
+		needsRecovery: 'Потребують відновлення',
+		updateTime: 'Записано',
+		voters: 'Тримають',
+		clusterConsul: 'Consul кластера',
+		none: 'немає',
+		conflict: {
+			title: 'Конфлікт: voter-и тримають різні покоління',
+			blocks:
+				'Дії, що змінюють запис, відхиляються, доки конфлікт не розв’язано.',
+		},
+		split: {
+			title: 'Розкол payload: voter-и тримають різні payload одного запису',
+			blocks:
+				'Дії, що змінюють запис, відхиляються, доки не обрано один payload.',
+		},
+		uncommitted: {
+			title: 'Незавершені записи',
+			hint: 'Ці записи не мають більшості voter-ів.',
 		},
 	},
 	checkEffect: {

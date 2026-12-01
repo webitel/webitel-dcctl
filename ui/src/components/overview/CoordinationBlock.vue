@@ -59,6 +59,84 @@
       @close="initializing = false"
     />
 
+    <section
+      v-if="status?.conflict_records?.length"
+      class="coordination__records"
+      data-test="conflict-records"
+    >
+      <wt-message color="error">
+        <strong>{{ $t('dcctl.record.conflict.title') }}</strong>
+        <div>{{ $t('dcctl.record.conflict.blocks') }}</div>
+      </wt-message>
+      <div
+        v-for="(record, index) in status.conflict_records"
+        :key="index"
+        class="coordination__record coordination__record--bad"
+      >
+        <state-record-view :record="record" />
+      </div>
+    </section>
+
+    <section
+      v-if="status?.payload_split_records?.length"
+      class="coordination__records"
+      data-test="payload-split-records"
+    >
+      <wt-message color="error">
+        <strong>{{ $t('dcctl.record.split.title') }}</strong>
+        <div>{{ $t('dcctl.record.split.blocks') }}</div>
+      </wt-message>
+      <div
+        v-for="(record, index) in status.payload_split_records"
+        :key="index"
+        class="coordination__record coordination__record--bad"
+      >
+        <state-record-view :record="record" />
+      </div>
+      <div class="coordination__actions">
+        <action-button
+          kind="chooseRecord"
+          :availability="chooseAvailability"
+          color="primary"
+          @click="choosing = true"
+        />
+      </div>
+    </section>
+    <action-dialog
+      v-if="choosing"
+      kind="chooseRecord"
+      @close="choosing = false"
+    />
+
+    <section
+      v-if="status?.effective_record"
+      class="coordination__records"
+      data-test="effective-record"
+    >
+      <h3 class="typo-heading-4">{{ $t('dcctl.record.effective') }}</h3>
+      <div class="coordination__record">
+        <state-record-view :record="status.effective_record" />
+      </div>
+    </section>
+
+    <section
+      v-if="status?.uncommitted_records?.length"
+      class="coordination__records"
+      data-test="uncommitted-records"
+    >
+      <wt-message color="warn">
+        <strong>{{ $t('dcctl.record.uncommitted.title') }}</strong>
+        <div>{{ $t('dcctl.record.uncommitted.hint') }}</div>
+      </wt-message>
+      <div
+        v-for="(record, index) in status.uncommitted_records"
+        :key="index"
+        class="coordination__record coordination__record--warn"
+      >
+        <state-record-view :record="record" />
+      </div>
+    </section>
+
     <h3 class="typo-heading-4">{{ $t('dcctl.overview.coordination.voters') }}</h3>
     <wt-table
       :headers="voterHeaders"
@@ -86,8 +164,10 @@ import { useI18n } from 'vue-i18n';
 
 import ActionButton from '@/components/action/ActionButton.vue';
 import ActionDialog from '@/components/action/ActionDialog.vue';
+import StateRecordView from '@/components/status/StateRecordView.vue';
 import { useAgeText } from '@/composables/useAgeText';
 import { useEnumLabel } from '@/composables/useEnumLabel';
+import { useVoterText } from '@/composables/useVoterText';
 import { useStatusStore } from '@/stores/status';
 import { actionAvailability } from '@/utils/actionAvailability';
 import { durationSeconds } from '@/utils/dataAge';
@@ -98,12 +178,18 @@ const store = useStatusStore();
 const { t } = useI18n();
 const enumLabel = useEnumLabel();
 const ageText = useAgeText();
+const voterText = useVoterText();
 
 const status = computed(() => store.status);
 
 const initializing = ref(false);
 const initAvailability = computed(() =>
 	actionAvailability('initArbiter', { status: status.value }),
+);
+
+const choosing = ref(false);
+const chooseAvailability = computed(() =>
+	actionAvailability('chooseRecord', { status: status.value }),
 );
 
 /** No majority, or only a forced write possible, is an emergency. */
@@ -150,10 +236,7 @@ const voterHeaders = computed(() => [
 const voters = computed(() =>
 	(status.value?.voters ?? []).map((voter, index) => ({
 		id: index,
-		name:
-			voter.type === 'ARBITER'
-				? t('dcctl.overview.alarms.arbiter')
-				: resourceId(voter.datacenter),
+		name: voterText(voter),
 		reachable: voter.reachable,
 		generation: voter.generation,
 		active: resourceId(voter.active_datacenter),
@@ -177,6 +260,27 @@ const voters = computed(() =>
 
 .coordination__actions {
   display: flex;
+}
+
+.coordination__records {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.coordination__record {
+  padding: var(--spacing-xs);
+  border: 1px solid color-mix(in srgb, currentcolor 25%, transparent);
+  border-radius: var(--border-radius);
+}
+
+.coordination__record--bad {
+  border-color: var(--error-color);
+  border-width: 2px;
+}
+
+.coordination__record--warn {
+  border-color: var(--warning-color);
 }
 
 .coordination__facts dd {

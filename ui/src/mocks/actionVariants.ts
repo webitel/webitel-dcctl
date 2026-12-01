@@ -28,6 +28,10 @@ export const ACTION_VARIANTS = [
 	'operation-running',
 	'unavailable',
 	'invalid',
+	'not-implemented',
+	'not-implemented-empty',
+	'record-confirmation-required',
+	'record-confirmation-dry-run',
 ] as const;
 
 export type ActionVariant = (typeof ACTION_VARIANTS)[number];
@@ -107,7 +111,12 @@ const passing: Check[] = [
 ];
 
 const BYTES_KINDS: readonly ActionKind[] = ['failover', 'demote', 'repoint'];
-const NO_ISOLATION_KINDS: readonly ActionKind[] = ['demote', 'repoint'];
+const NO_ISOLATION_KINDS: readonly ActionKind[] = [
+	'demote',
+	'repoint',
+	'chooseRecord',
+	'reseed',
+];
 
 const isolationCheck: Check = {
 	id: 'coord.isolation',
@@ -195,6 +204,25 @@ const lockBusyPreflight = (kind: ActionKind, bytes: number) =>
 		facts: { holder: 'dcctl-b1' },
 	});
 
+const recordConfirmationRequired = (kind: ActionKind) => {
+	const field = kind === 'reseed' ? 'reseed_record' : 'discarded_records';
+	const failing: Check = {
+		id: 'coord.records_confirmed',
+		result: 'FAIL',
+		effect: 'CONFIRM',
+		confirmation: field,
+		detail: 'the voters hold other records than the confirmation lists',
+	};
+	return errorBody(400, 'Bad Request', {
+		id: 'dcctl.confirmation.required',
+		detail: 'the action needs confirmations',
+		preflight: preflight([...passing, failing], 'QUORUM'),
+		violations: [
+			{ type: 'confirmation', subject: field, description: failing.detail },
+		],
+	});
+};
+
 const preflightFailed = (kind: ActionKind) => {
 	const blocker: Check = {
 		id: 'patroni.target_lag',
@@ -276,6 +304,24 @@ const answer = async (
 	const operationId = params.operation ? String(params.operation) : undefined;
 
 	switch (selected) {
+		// The gateway answers Unimplemented without an `Error` body: no `id`.
+		case 'not-implemented':
+			return HttpResponse.json(
+				{ code: 12, message: 'method not implemented' },
+				{ status: 501 },
+			);
+		case 'not-implemented-empty':
+			return new HttpResponse(null, { status: 501 });
+		case 'record-confirmation-dry-run':
+			// The server builds the refusal before it looks at `validate_only`.
+			return validateOnly
+				? recordConfirmationRequired(kind)
+				: succeeded(kind, false, operationId, body.confirmation, 'QUORUM');
+		case 'record-confirmation-required':
+			// The records changed between the dry run and the real call.
+			return validateOnly
+				? succeeded(kind, true, operationId, undefined, 'QUORUM')
+				: recordConfirmationRequired(kind);
 		case 'preflight-failed':
 			return preflightFailed(kind);
 		case 'preflight-failed-real':
@@ -414,6 +460,8 @@ export const actionHandlers = [
 	http.post('*/v1/datacenters/:dc\\:markRecovered', handler('markRecovered')),
 	http.post('*/v1/datacenters\\:syncApps', handler('syncApps')),
 	http.post('*/v1/datacenters\\:resolveConflict', handler('resolve')),
+	http.post('*/v1/datacenters\\:chooseStateRecord', handler('chooseRecord')),
+	http.post('*/v1/datacenters/:dc\\:reseedVoter', handler('reseed')),
 	http.post('*/v1/arbiter\\:initialize', handler('initArbiter')),
 	http.post('*/v1/operations/:operation\\:resume', handler('resume')),
 	http.post('*/v1/operations/:operation\\:abandon', handler('abandon')),
