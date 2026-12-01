@@ -768,6 +768,22 @@ func (f *fakeJournal) Append(_ context.Context, e *dcctlv1.JournalEntry) (journa
 	return journal.Appended{Entry: e, Writes: []journal.Write{{DC: dcA, Outcome: journal.Written}}}, nil
 }
 
+// revertedCommitted reports whether the abandon of op journaled its new generation as
+// committed, kept rather than reverted.
+func (f *fakeJournal) revertedCommitted(op string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	for _, e := range f.entries {
+		params := e.GetParams().AsMap()
+		if e.GetOperation() == op && params["event"] == "revert" && params["committed"] == true {
+			return true
+		}
+	}
+
+	return false
+}
+
 // fakePreflight decides the confirmations as the sets of warm_standby do, on the
 // infrastructure of w: a failover always needs the isolation confirmed, and not_max_lsn
 // when a standby other than dc_a, the datacenter the tests fail over from, received

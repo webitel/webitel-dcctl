@@ -1,6 +1,7 @@
 package scenario_test
 
 import (
+	"context"
 	"testing"
 	"testing/synctest"
 
@@ -360,6 +361,78 @@ func TestChooseStateRecord_afterAbandonOfInterruptedWrite(t *testing.T) {
 		view, err = w.coord.Read(t.Context())
 		require.NoError(t, err)
 		assert.True(t, view.Effective.Settled)
+	})
+}
+
+// A switch whose new generation is committed but whose timeline update races another
+// writer is no dead end either: the abandon keeps the committed generation, and the
+// choice then ends the split of its revision.
+func TestChooseStateRecord_afterAbandonOfSplitSwitch(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		// Once generation 6 names dc_b, the timeline write reaches dc_a only: another
+		// writer puts its own revision 1 on the arbiter first, and dc_b fails the write.
+		w.infra.hook("promote dc_b", func(context.Context) error {
+			other := w.voters[2].state(t)
+			other.Revision, other.NeedsRecovery = 1, []string{dcC}
+
+			value, err := kv.EncodeState(other, nil)
+			if err != nil {
+				return err
+			}
+
+			w.voters[2].set(func(v *fakeVoter) {
+				v.beforeCAS = func(v *fakeVoter, _ []byte) {
+					v.store(coord.KeyState, value)
+					v.beforeCAS = nil
+				}
+			})
+			w.voters[1].set(func(v *fakeVoter) { v.casErr = unreachable() })
+
+			return nil
+		})
+
+		first, err := e.Start(t.Context(), w.plan())
+		require.NoError(t, err)
+
+		synctest.Wait()
+		require.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op().GetState(), w.op().GetError().GetDetail())
+		w.voters[1].set(func(v *fakeVoter) { v.casErr = nil })
+
+		x, y := withoutTime(w.voters[0].state(t)), withoutTime(w.voters[2].state(t))
+		require.Equal(t, coord.RecordKey{Generation: 6, ActiveDatacenter: dcB}, coord.KeyOf(x))
+
+		view, err := w.coord.Read(t.Context())
+		require.NoError(t, err)
+		require.NotNil(t, view.Effective)
+		require.Equal(t, coord.KeyOf(x), coord.KeyOf(view.Effective.State), "generation 6 is committed")
+		require.Equal(t, []kv.State{x, y}, splitStates(view))
+
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: operationID(first), Initiator: initiator})
+		require.NoError(t, err)
+		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+		assert.True(t, w.journal.revertedCommitted(op.GetName()), "the revert finds generation 6 committed and keeps it")
+		w.assertActive(6, dcB)
+
+		_, err = e.Start(t.Context(), w.choosePlan(x, y))
+		require.NoError(t, err)
+
+		synctest.Wait()
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, w.op().GetState(), w.op().GetError().GetDetail())
+
+		kept := x
+		kept.Revision = 2
+
+		for _, s := range w.voterStates() {
+			assert.Equal(t, kept, withoutTime(s))
+		}
 	})
 }
 
