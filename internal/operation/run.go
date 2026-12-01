@@ -317,9 +317,10 @@ func (r *run) rollback(ctx context.Context, i int, ran bool) error {
 				return
 			}
 
+			// The error goes first, so that truncating a long detail keeps it.
 			failed := detail
 			if d := st.GetDetail(); d != "" {
-				failed = d + "; " + detail
+				failed = detail + "; " + d
 			}
 
 			st.Rollback, st.Detail = dcctlv1.Operation_Step_ROLLBACK_FAILED, truncate(failed)

@@ -159,7 +159,7 @@ func TestStretchSwitch_failureBeforeGenerationRollsBack(t *testing.T) {
 				assert.Equal(t, dcctlv1.Operation_FAILED, op.GetState(), op.GetError().GetDetail())
 				assert.Equal(t, tt.calls, w.infra.allCalls())
 				assert.Equal(t, failed, stepOf(t, op, tt.step, tt.stage).GetState())
-				assert.True(t, kv.StepRolledBack(stepOf(t, op, dcctlv1.Operation_Step_APPS_STOP, 3)), "the apps of dc_a start again")
+				assert.Equal(t, dcctlv1.Operation_Step_ROLLBACK_DONE, stepOf(t, op, dcctlv1.Operation_Step_APPS_STOP, 3).GetRollback(), "the apps of dc_a start again")
 
 				assert.True(t, allRunning(w.infra.dc(dcA)))
 				assert.True(t, noneRunning(w.infra.dc(dcB)))
@@ -285,7 +285,7 @@ func TestStretchSwitch_interrupts(t *testing.T) {
 				assert.Equal(t, failed, stepOf(t, op, tt.step, tt.stage).GetState())
 
 				for _, st := range op.GetSteps() {
-					assert.False(t, kv.StepRolledBack(st), "%s stage %d", st.GetType(), st.GetStage())
+					assert.Equal(t, dcctlv1.Operation_Step_ROLLBACK_UNSPECIFIED, st.GetRollback(), "%s stage %d", st.GetType(), st.GetStage())
 				}
 
 				assert.True(t, noneRunning(w.infra.dc(dcA)), "the apps of dc_a stay stopped")
