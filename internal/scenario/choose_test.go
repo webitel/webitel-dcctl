@@ -1,0 +1,355 @@
+package scenario_test
+
+import (
+	"testing"
+	"testing/synctest"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
+	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
+	"github.com/webitel/webitel-dcctl/internal/kv"
+	"github.com/webitel/webitel-dcctl/internal/operation"
+	"github.com/webitel/webitel-dcctl/internal/preflight"
+	"github.com/webitel/webitel-dcctl/internal/scenario"
+)
+
+// The payloads of revision 1 of generation 5 that two writers that raced left: x, with
+// dc_c recovered, on the KV of dc_a, and y, with a new timeline, on the arbiter.
+var (
+	payloadX = recoveredState(1)
+	payloadY = kv.State{Generation: 5, Revision: 1, ActiveDatacenter: dcA, OpID: "old", PatroniTimeline: 6, NeedsRecovery: []string{dcC}}
+)
+
+// newSplitWorld is newRecoveringWorld after the race: the KV of dc_b, which answers, is
+// still at revision 0.
+func newSplitWorld(t *testing.T) *world {
+	t.Helper()
+
+	w := newRecoveringWorld(t)
+	w.voters[0].setState(t, payloadX)
+	w.voters[2].setState(t, payloadY)
+
+	return w
+}
+
+func chooseRequest(chosen kv.State, discarded ...kv.State) *dcctlv1.ChooseStateRecordRequest {
+	req := &dcctlv1.ChooseStateRecordRequest{Record: coord.StateRecord(chosen), RequestId: "8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f"}
+
+	if len(discarded) > 0 {
+		req.Confirmation = &dcctlv1.Confirmation{}
+
+		for _, s := range discarded {
+			req.Confirmation.DiscardedRecords = append(req.Confirmation.DiscardedRecords, coord.StateRecord(s))
+		}
+	}
+
+	return req
+}
+
+func (w *world) choosePlan(chosen kv.State, discarded ...kv.State) operation.Plan {
+	w.t.Helper()
+
+	p, err := w.choose.Plan(chooseRequest(chosen, discarded...), initiator, preflight.Result{Status: w.status()})
+	require.NoError(w.t, err)
+
+	return p
+}
+
+func TestChooseStateRecord_succeeds(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newSplitWorld(t)
+		p := w.choosePlan(payloadX, payloadY)
+
+		assert.Equal(t, dcA, p.Target)
+		assert.Equal(t, int64(5), p.PreviousGeneration)
+		assert.Zero(t, p.NewGeneration, "the generation stays")
+
+		op, err := w.startPlan(p)
+		require.NoError(t, err)
+
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
+		assert.Equal(t, dcctlv1.Operation_CHOOSE_STATE_RECORD, op.GetType())
+		assert.Equal(t, dcctlv1.Operation_QUORUM, op.GetMode())
+		assert.Equal(t, []kv.State{payloadY}, statesOf(op.GetConfirmation().GetDiscardedRecords()))
+		assert.Empty(t, w.infra.allCalls(), "a choice changes neither apps nor Patroni")
+
+		for _, s := range w.voterStates() {
+			assert.Equal(t, recoveredState(2), withoutTime(s), "the kept payload one revision above, also on dc_b")
+		}
+
+		assert.True(t, w.lockFree())
+	})
+}
+
+func statesOf(rs []*dcctlv1.StateRecord) []kv.State {
+	out := make([]kv.State, 0, len(rs))
+	for _, r := range rs {
+		out = append(out, coord.StateOf(r))
+	}
+
+	return out
+}
+
+// Without the discarded payloads confirmed exactly, the choice is refused before it
+// starts, and nothing is written.
+func TestChooseStateRecord_needsConfirmation(t *testing.T) {
+	other := payloadY
+	other.PatroniTimeline = 9
+
+	for name, discarded := range map[string][]kv.State{
+		"none":            nil,
+		"another_payload": {other},
+		"with_the_kept":   {payloadX, payloadY},
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				w := newSplitWorld(t)
+				before := w.voterStates()
+
+				_, err := w.startPlan(w.choosePlan(payloadX, discarded...))
+				require.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err), "%v", err)
+				assert.Equal(t, before, w.voterStates())
+			})
+		})
+	}
+}
+
+// A split that changed between the preflight and the lock is not chosen from: the
+// engine refuses it under the lock.
+func TestChooseStateRecord_refusedOnChangedSplit(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newSplitWorld(t)
+		p := w.choosePlan(payloadX, payloadY)
+
+		third := payloadY
+		third.PatroniTimeline = 7
+		value, err := kv.EncodeState(third, nil)
+		require.NoError(t, err)
+
+		// The preflight reads the voters before the lock is taken, the engine under it.
+		w.voters[1].set(func(v *fakeVoter) {
+			v.onGet = func(v *fakeVoter) {
+				if w.consuls[dcA].lockHolder() != "" {
+					v.store(coord.KeyState, value)
+					v.onGet = nil
+				}
+			}
+		})
+
+		_, err = w.startPlan(p)
+		require.ErrorIs(t, err, operation.ErrStateChanged)
+		assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err), "%v", err)
+	})
+}
+
+// A payload is chosen within one side of a conflict, which stays for the resolve.
+func TestChooseStateRecord_conflictSide(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		x := kv.State{Generation: 6, Revision: 1, ActiveDatacenter: dcA, OpID: "fa", Forced: true, PatroniTimeline: 6}
+		y := x
+		y.NeedsRecovery = []string{dcC}
+		other := kv.State{Generation: 6, ActiveDatacenter: dcB, OpID: "fb", Forced: true, PatroniTimeline: 7}
+
+		w.voters[0].setState(t, x)
+		w.voters[1].setState(t, other)
+		w.voters[2].setState(t, y)
+
+		op, err := w.startPlan(w.choosePlan(y, x))
+		require.NoError(t, err)
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
+
+		kept := y
+		kept.Revision = 2
+		assert.Equal(t, []kv.State{kept, other, kept}, withoutTimes(w.voterStates()))
+	})
+}
+
+func withoutTimes(ss []kv.State) []kv.State {
+	out := make([]kv.State, len(ss))
+	for i, s := range ss {
+		out[i] = withoutTime(s)
+	}
+
+	return out
+}
+
+// interruptChoice starts the choice p on e with the writes of the voters unknown lost,
+// and returns its ID once it is interrupted.
+func (w *world) interruptChoice(e *operation.Engine, p operation.Plan, unknown ...int) string {
+	w.t.Helper()
+
+	for _, i := range unknown {
+		w.voters[i].set(func(v *fakeVoter) { v.casErr = coord.ErrOutcomeUnknown })
+	}
+
+	first, err := e.Start(w.t.Context(), p)
+	require.NoError(w.t, err)
+
+	synctest.Wait()
+	require.Equal(w.t, dcctlv1.Operation_INTERRUPTED, w.op().GetState(), w.op().GetError().GetDetail())
+
+	for _, v := range w.voters {
+		v.set(func(v *fakeVoter) { v.casErr = nil })
+	}
+
+	return operationID(first)
+}
+
+// A choice that reached a voter is never abandoned: the abandon tells to resume it, and
+// the resume finishes the record the first run wrote. One that reached no voter is
+// abandoned and leaves the split.
+func TestChooseStateRecord_abandonAndResume(t *testing.T) {
+	t.Run("written_in_part", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			w := newSplitWorld(t)
+			e := w.engine()
+			stop := start(t, e)
+
+			defer stop()
+
+			synctest.Wait()
+
+			id := w.interruptChoice(e, w.choosePlan(payloadX, payloadY), 1, 2)
+			require.Equal(t, recoveredState(2), withoutTime(w.voters[0].state(t)))
+
+			held := w.voterStates()
+
+			_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+			require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
+
+			view, err := w.coord.Read(t.Context())
+			require.NoError(t, err)
+			assert.Contains(t, preflight.GenerationDetermined(w.op(), view).Detail, "resume the operation")
+			assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op().GetState())
+			assert.Equal(t, held, w.voterStates(), "nothing is reverted")
+
+			op := w.resume(e, id, operation.ResumeRequest{})
+			require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
+
+			for _, s := range w.voterStates() {
+				assert.Equal(t, recoveredState(2), withoutTime(s))
+			}
+		})
+	})
+
+	t.Run("not_written", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			w := newSplitWorld(t)
+			before := w.voterStates()
+			e := w.engine()
+			stop := start(t, e)
+
+			defer stop()
+
+			synctest.Wait()
+
+			id := w.interruptChoice(e, w.choosePlan(payloadX, payloadY), 0, 1, 2)
+
+			op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+			require.NoError(t, err)
+			assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+			assert.Equal(t, before, w.voterStates())
+		})
+	})
+}
+
+// interruptedRecovery runs mark-recovered of dc_c into a race: while it writes, another
+// writer puts payloadY on the arbiter first, and the KV of dc_b fails the write. The
+// write reaches dc_a only, the operation is interrupted, and the voters are left split
+// between payloadX and payloadY. It returns the ID of the operation.
+func (w *world) interruptedRecovery(e *operation.Engine) string {
+	w.t.Helper()
+
+	y, err := kv.EncodeState(payloadY, nil)
+	require.NoError(w.t, err)
+
+	w.voters[2].set(func(v *fakeVoter) {
+		v.beforeCAS = func(v *fakeVoter, _ []byte) {
+			v.store(coord.KeyState, y)
+			v.beforeCAS = nil
+		}
+	})
+	w.voters[1].set(func(v *fakeVoter) { v.casErr = unreachable() })
+
+	first, err := e.Start(w.t.Context(), w.markPlan())
+	require.NoError(w.t, err)
+
+	synctest.Wait()
+	require.Equal(w.t, dcctlv1.Operation_INTERRUPTED, w.op().GetState(), w.op().GetError().GetDetail())
+
+	w.voters[1].set(func(v *fakeVoter) { v.casErr = nil })
+
+	return operationID(first)
+}
+
+// An interrupted write that left a payload split is no dead end: the choice is refused
+// while the write is not finished, the write is abandoned, and the choice then ends the
+// split.
+func TestChooseStateRecord_afterAbandonOfInterruptedWrite(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newRecoveringWorld(t)
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		id := w.interruptedRecovery(e)
+		assert.Equal(t, []kv.State{payloadX, needingRecovery, payloadY}, withoutTimes(w.voterStates()))
+
+		view, err := w.coord.Read(t.Context())
+		require.NoError(t, err)
+		require.NotNil(t, view.Effective)
+		require.False(t, view.Effective.Settled, "the voters hold a payload split")
+		assert.Equal(t, []kv.State{payloadX, payloadY}, splitStates(view))
+
+		p := w.choosePlan(payloadX, payloadY)
+
+		_, err = e.Start(t.Context(), p)
+		require.Equal(t, errinfo.ReasonOperationRunning, errinfo.ReasonOf(err), "%v", err)
+
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+		require.NoError(t, err)
+		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+		assert.Equal(t, []kv.State{payloadX, needingRecovery, payloadY}, withoutTimes(w.voterStates()), "the abandon writes nothing")
+
+		_, err = e.Start(t.Context(), p)
+		require.NoError(t, err)
+
+		synctest.Wait()
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, w.op().GetState(), w.op().GetError().GetDetail())
+
+		for _, s := range w.voterStates() {
+			assert.Equal(t, recoveredState(2), withoutTime(s))
+		}
+
+		view, err = w.coord.Read(t.Context())
+		require.NoError(t, err)
+		assert.True(t, view.Effective.Settled)
+	})
+}
+
+func splitStates(view coord.View) []kv.State {
+	splits := coord.Splits(view)
+	out := make([]kv.State, 0, len(splits))
+
+	for _, p := range splits {
+		out = append(out, withoutTime(p.State))
+	}
+
+	return out
+}
+
+func TestChooseStateRecordPlan_cannotPlan(t *testing.T) {
+	w := newSplitWorld(t)
+	x := payloadX
+	x.ActiveDatacenter = "dc_x"
+
+	_, err := w.choose.Plan(chooseRequest(x, payloadY), initiator, preflight.Result{Status: w.status()})
+	require.ErrorIs(t, err, scenario.ErrCannotPlan)
+}

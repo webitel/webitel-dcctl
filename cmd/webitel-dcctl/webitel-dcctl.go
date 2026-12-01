@@ -404,8 +404,8 @@ func newEngine(cfg *config.Serve, d operationDeps) (*operation.Engine, *prefligh
 
 // newScenarios returns the planners of the actions and the resumers of their operations.
 // The switch, the failover and the initialization are those of the profile; apps sync
-// is the same in both. Demote, repoint, mark-recovered, resolve and the arbiter
-// initialization are scenarios of warm_standby: in stretch they plan nothing or their
+// is the same in both. Demote, repoint, mark-recovered, resolve, the arbiter
+// initialization, the choice of a payload and the reseed are scenarios of warm_standby: in stretch they plan nothing or their
 // preflight refuses them, and no operation of theirs is resumed. The scenarios change the
 // apps through the Nomad clients of the preflight, which read consistently, and Patroni
 // through clients that find the members in the Consul of their datacenter without stale
@@ -477,9 +477,20 @@ func newScenarios(cfg *config.Serve, d operationDeps, verifier *preflight.Runner
 		return api.Planners{}, nil, fmt.Errorf("arbiter init: %w", err)
 	}
 
+	choose, err := scenario.NewChooseStateRecord(deps)
+	if err != nil {
+		return api.Planners{}, nil, fmt.Errorf("choose state record: %w", err)
+	}
+
+	reseed, err := scenario.NewReseedVoter(deps)
+	if err != nil {
+		return api.Planners{}, nil, fmt.Errorf("reseed voter: %w", err)
+	}
+
 	planners := api.Planners{
 		Demote: demote, Repoint: repoint, MarkRecovered: mark,
 		ResolveConflict: resolve, Initialize: initialize, InitializeArbiter: arbiterInit, SyncApps: sync,
+		ChooseStateRecord: choose, ReseedVoter: reseed,
 	}
 
 	if cfg.Profile == config.ProfileStretch {
@@ -517,7 +528,8 @@ func newScenarios(cfg *config.Serve, d operationDeps, verifier *preflight.Runner
 		dcctlv1.Operation_SWITCH: sw, dcctlv1.Operation_FAILOVER: fo,
 		dcctlv1.Operation_DEMOTE: demote, dcctlv1.Operation_REPOINT: repoint, dcctlv1.Operation_MARK_RECOVERED: mark,
 		dcctlv1.Operation_SYNC_APPS: sync, dcctlv1.Operation_RESOLVE_CONFLICT: resolve, dcctlv1.Operation_INITIALIZE: initialize,
-		dcctlv1.Operation_INITIALIZE_ARBITER: arbiterInit,
+		dcctlv1.Operation_INITIALIZE_ARBITER: arbiterInit, dcctlv1.Operation_CHOOSE_STATE_RECORD: choose,
+		dcctlv1.Operation_RESEED_VOTER: reseed,
 	}, nil
 }
 

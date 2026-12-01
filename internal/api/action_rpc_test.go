@@ -411,6 +411,12 @@ func TestActionGateway(t *testing.T) {
 			`{"winner": "datacenters/dc_a", "validate_only": true}`, dcctlv1.Operation_RESOLVE_CONFLICT,
 		},
 		{"arbiter_verb", "/api/v1/arbiter:initialize", `{"validate_only": true}`, dcctlv1.Operation_INITIALIZE_ARBITER},
+		{
+			"choose_verb", "/api/v1/datacenters:chooseStateRecord",
+			`{"record": {"generation": "5", "revision": "1", "active_datacenter": "datacenters/dc_a"}, "validate_only": true}`,
+			dcctlv1.Operation_CHOOSE_STATE_RECORD,
+		},
+		{"reseed_verb", "/api/v1/datacenters/dc_b:reseedVoter", `{"validate_only": true}`, dcctlv1.Operation_RESEED_VOTER},
 		{"operation_verb", "/api/v1/operations/op7:resume", `{"validate_only": true}`, dcctlv1.Operation_TYPE_UNSPECIFIED},
 	}
 
@@ -480,7 +486,7 @@ func TestActionGatewayRefusal(t *testing.T) {
 
 func TestActionGatewayUnimplemented(t *testing.T) {
 	env := newActionEnv()
-	env.planners.Switch = nil
+	env.planners.Switch, env.planners.ChooseStateRecord, env.planners.ReseedVoter = nil, nil, nil
 	a := startInstance(t, testpki.New(t, "test ca"), nodeA, env, &peerSet{})
 
 	tests := []struct {

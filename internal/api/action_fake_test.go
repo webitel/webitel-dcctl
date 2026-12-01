@@ -200,6 +200,10 @@ func testPlanners() Planners {
 		}},
 		InitializeArbiter: fakePlanner[*dcctlv1.InitializeArbiterRequest]{},
 		SyncApps:          fakePlanner[*dcctlv1.SyncAppsRequest]{target: func(*dcctlv1.SyncAppsRequest) string { return "dc_a" }},
+		ChooseStateRecord: fakePlanner[*dcctlv1.ChooseStateRecordRequest]{target: func(r *dcctlv1.ChooseStateRecordRequest) string {
+			return datacenterID(r.GetRecord().GetActiveDatacenter())
+		}},
+		ReseedVoter: fakePlanner[*dcctlv1.ReseedVoterRequest]{target: byName[*dcctlv1.ReseedVoterRequest]},
 	}
 }
 
