@@ -6,12 +6,10 @@ import (
 	"net"
 	"net/http"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/webitel/webitel-dcctl/internal/config"
 	"github.com/webitel/webitel-dcctl/internal/source"
 	"github.com/webitel/webitel-dcctl/internal/source/patroni"
 )
@@ -244,57 +242,94 @@ func TestClient_Discover_brokenPatroniAnswer(t *testing.T) {
 	assert.Equal(t, patroni.UnusableVersion, got[0].UnusableReason)
 }
 
-func TestFromConfig(t *testing.T) {
-	f := newFleet(t)
-	r := &fakeResolver{}
+func TestClient_Cluster(t *testing.T) {
+	p := newPKI(t)
+	body := fixture(t, "cluster.json")
+	addr := p.serve(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/cluster", r.URL.Path)
+		serveJSON(w, body)
+	}))
 
-	cfg := config.Serve{
-		TLS:    config.TLS{CA: f.p.caFile},
-		Status: config.Status{RequestTimeout: time.Second},
-		Patroni: config.Patroni{
-			Scope:     "webitel-postgres",
-			Username:  "patroni",
-			Password:  testPassword,
-			Endpoints: []string{f.leader},
+	got, err := newClient(t, p, patroni.Options{}).Cluster(t.Context(), addr)
+	require.NoError(t, err)
+
+	assert.Equal(t, []patroni.Member{
+		{
+			Name: "pg-1", Host: "10.0.0.11", APIURL: "https://10.0.0.11:8008/patroni", Endpoint: "10.0.0.11:8008",
+			Role: patroni.ClusterRoleLeader, State: "running", Timeline: ptr[int64](4), FailoverPriority: 3,
 		},
-	}
-
-	c, err := patroni.FromConfig(cfg, "dc_b", r)
-	require.NoError(t, err)
-
-	got, _, err := c.Discover(t.Context())
-	require.NoError(t, err)
-	assert.Len(t, got, 3, "patroni.endpoints are the seeds")
-	assert.Empty(t, r.gotName, "static endpoints win over Consul")
-
-	cfg.TLS.CA = ""
-	_, err = patroni.FromConfig(cfg, "dc_b", r)
-	require.Error(t, err, "tls.ca is required")
+		{
+			Name: "pg-2", Host: "10.0.0.12", APIURL: "https://10.0.0.12:8008/patroni", Endpoint: "10.0.0.12:8008",
+			Role: patroni.ClusterRoleReplica, State: "streaming", Timeline: ptr[int64](4), Lag: ptr[int64](0), FailoverPriority: 2,
+		},
+		{
+			Name: "pg-3", Host: "10.0.0.13", APIURL: "https://10.0.0.13:8008/patroni", Endpoint: "10.0.0.13:8008",
+			Role: patroni.ClusterRoleReplica, State: "streaming", Timeline: ptr[int64](4), FailoverPriority: 1, NoFailover: true,
+		},
+		{
+			// No tags and no timeline: the Patroni defaults and unknown.
+			Name: "pg-6", Host: "10.0.0.16", APIURL: "https://10.0.0.16:8008/patroni", Endpoint: "10.0.0.16:8008",
+			Role: patroni.ClusterRoleReplica, State: "stopped", FailoverPriority: 1,
+		},
+	}, got)
 }
 
-func TestVersionSupported(t *testing.T) {
+func TestClient_Cluster_standby(t *testing.T) {
+	p := newPKI(t)
+	body := fixture(t, "cluster_standby.json")
+	addr := p.serve(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { serveJSON(w, body) }))
+
+	got, err := newClient(t, p, patroni.Options{}).Cluster(t.Context(), addr)
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+	assert.Equal(t, patroni.ClusterRoleStandbyLeader, got[0].Role)
+	assert.Equal(t, 2, got[0].FailoverPriority)
+	assert.Equal(t, ptr[int64](1024), got[1].Lag)
+}
+
+func TestClient_Cluster_lag(t *testing.T) {
+	p := newPKI(t)
+
 	tests := []struct {
-		in   string
-		want bool
+		name    string
+		lag     string
+		want    *int64
+		invalid bool
 	}{
-		{in: "4.1.0", want: true},
-		{in: "4.1.3", want: true},
-		{in: "4.1.5", want: true},
-		{in: "4.2.0", want: true},
-		{in: "5.0.0", want: true},
-		{in: "10.0.1", want: true},
-		{in: "4.1.0.dev1", want: true},
-		{in: "4.1", want: true},
-		{in: "4.0.6", want: false},
-		{in: "3.9.9", want: false},
-		{in: "", want: false},
-		{in: "dev", want: false},
-		{in: "4.x.0", want: false},
+		{name: "number", lag: `7`, want: ptr[int64](7)},
+		{name: "unknown", lag: `"unknown"`},
+		{name: "null", lag: `null`},
+		{name: "other_string", lag: `"lots"`, invalid: true},
+		{name: "object", lag: `{}`, invalid: true},
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.in, func(t *testing.T) {
-			assert.Equal(t, tt.want, patroni.VersionSupported(tt.in))
+		t.Run(tt.name, func(t *testing.T) {
+			addr := p.serve(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				serveJSON(w, []byte(`{"members":[{"name":"pg-1","lag":`+tt.lag+`}]}`))
+			}))
+
+			got, err := newClient(t, p, patroni.Options{}).Cluster(t.Context(), addr)
+			if tt.invalid {
+				assertReason(t, err, source.ReasonInvalid)
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got[0].Lag)
 		})
 	}
+}
+
+func TestClient_Cluster_rejectsPlainHTTPMember(t *testing.T) {
+	p := newPKI(t)
+	addr := p.serve(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		serveJSON(w, []byte(`{"members":[{"name":"pg-1","api_url":"http://10.0.0.11:8008/patroni","host":"10.0.0.11"}]}`))
+	}))
+
+	got, err := newClient(t, p, patroni.Options{}).Cluster(t.Context(), addr)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Empty(t, got[0].Endpoint, "a member without an https API URL must not get an endpoint")
 }

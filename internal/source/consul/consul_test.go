@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -364,4 +366,142 @@ func TestQueryMeta_endpointIsTheServerThatAnswered(t *testing.T) {
 			assert.Equal(t, ok.addr(), meta.Endpoint)
 		})
 	}
+}
+
+func TestReadConsistency(t *testing.T) {
+	ctx := t.Context()
+
+	serve := func(t *testing.T) (*fake, *[]string) {
+		t.Helper()
+
+		var (
+			mu    sync.Mutex
+			stale []string
+		)
+
+		f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+			mu.Lock()
+			if r.URL.Query().Has("stale") {
+				stale = append(stale, r.Method+" "+r.URL.Path)
+			}
+			mu.Unlock()
+
+			w.Header().Set("X-Consul-Knownleader", "false")
+			w.Header().Set("X-Consul-Lastcontact", "1500")
+
+			switch {
+			case strings.HasPrefix(r.URL.Path, "/v1/kv/") && r.Method == http.MethodGet:
+				_, _ = w.Write([]byte(`[{"Key":"dcctl/state","Value":"dg==","ModifyIndex":7}]`))
+			case strings.HasPrefix(r.URL.Path, "/v1/kv/"):
+				_, _ = w.Write([]byte("true"))
+			case strings.HasPrefix(r.URL.Path, "/v1/query/"):
+				_, _ = w.Write([]byte(`{"Service":"webitel-api","Nodes":` + healthBody + `}`))
+			default:
+				_, _ = w.Write([]byte(healthBody))
+			}
+		})
+
+		return f, &stale
+	}
+
+	t.Run("stale_reads_report_the_leader_state", func(t *testing.T) {
+		f, stale := serve(t)
+		c := newStaleClient(t, f.addr())
+		want := QueryMeta{KnownLeader: false, LastContact: 1500 * time.Millisecond, Endpoint: f.addr()}
+
+		e, meta, err := c.KVGet(ctx, "dcctl/state")
+		require.NoError(t, err)
+		assert.Equal(t, uint64(7), e.ModifyIndex)
+		assert.Equal(t, want, meta)
+
+		_, meta, err = c.Instances(ctx, "web", "", false)
+		require.NoError(t, err)
+		assert.Equal(t, want, meta)
+
+		_, meta, err = c.ClusterInstances(ctx, "web", "", false)
+		require.NoError(t, err)
+		assert.Equal(t, want, meta)
+
+		_, meta, err = c.ExecuteQuery(ctx, "webitel-api")
+		require.NoError(t, err)
+		assert.Equal(t, want, meta)
+
+		_, err = c.KVList(ctx, "dcctl/journal/")
+		require.NoError(t, err)
+
+		_, err = c.KVCAS(ctx, "dcctl/state", []byte("v"), 7)
+		require.NoError(t, err)
+
+		assert.Equal(t, []string{
+			"GET /v1/kv/dcctl/state",
+			"GET /v1/health/service/web",
+			"GET /v1/health/service/web",
+			"GET /v1/query/webitel-api/execute",
+			"GET /v1/kv/dcctl/journal/",
+		}, *stale, "every read may be stale, a write may not")
+	})
+
+	t.Run("consistent_by_default", func(t *testing.T) {
+		f, stale := serve(t)
+		c := newTestClient(t, f.addr())
+
+		_, _, err := c.KVGet(ctx, "dcctl/state")
+		require.NoError(t, err)
+		_, _, err = c.Instances(ctx, "web", "", false)
+		require.NoError(t, err)
+		_, _, err = c.ExecuteQuery(ctx, "webitel-api")
+		require.NoError(t, err)
+
+		assert.Empty(t, *stale)
+	})
+
+	t.Run("missing_key_reports_the_leader_state", func(t *testing.T) {
+		f := newFake(t, func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("X-Consul-Knownleader", "true")
+			w.Header().Set("X-Consul-Lastcontact", "0")
+			w.WriteHeader(http.StatusNotFound)
+		})
+		c := newStaleClient(t, f.addr())
+
+		_, meta, err := c.KVGet(ctx, "dcctl/state")
+		require.ErrorIs(t, err, ErrKeyNotFound)
+		assert.True(t, meta.KnownLeader)
+	})
+}
+
+func TestVoters(t *testing.T) {
+	t.Run("stretch_has_one", func(t *testing.T) {
+		c := twoDatacenters(t, config.ProfileStretch, "10.1.0.89:8500", "10.2.0.89:8500")
+
+		assert.Len(t, c.Voters(), 1)
+		assert.Equal(t, []string{"10.1.0.89:8500", "10.2.0.89:8500"}, poolAddrs(c.Voters()[0].pool))
+	})
+
+	t.Run("warm_standby_has_one_per_datacenter", func(t *testing.T) {
+		c := twoDatacenters(t, config.ProfileWarmStandby, "10.1.0.89:8500", "10.2.0.89:8500")
+
+		voters := c.Voters()
+		require.Len(t, voters, 2)
+		assert.Equal(t, "dc_a", voters[0].Datacenter())
+		assert.Equal(t, "dc_b", voters[1].Datacenter())
+	})
+}
+
+func twoDatacenters(t *testing.T, profile config.Profile, a, b string) *Clients {
+	t.Helper()
+
+	c, err := New(Options{
+		Profile:     profile,
+		NodeMetaKey: "webitel_datacenter",
+		Servers: []config.ConsulServer{
+			{Address: a, Datacenter: "dc_a"},
+			{Address: b, Datacenter: "dc_b"},
+		},
+		SessionTTL: 15 * time.Second,
+		LockDelay:  15 * time.Second,
+		Timeout:    500 * time.Millisecond,
+	})
+	require.NoError(t, err)
+
+	return c
 }

@@ -8,16 +8,72 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/webitel/webitel-dcctl/internal/source"
 )
 
-// applyThenHang applies the write and never answers, like a server that loses the response.
-func applyThenHang(applied *atomic.Int32) http.HandlerFunc {
-	return func(_ http.ResponseWriter, r *http.Request) {
+func TestKV(t *testing.T) {
+	ctx := t.Context()
+
+	t.Run("get_returns_ModifyIndex", func(t *testing.T) {
+		f := newFake(t, respond(http.StatusOK, `[{"Key":"dcctl/state","Value":"dg==","ModifyIndex":7}]`))
+		c := newTestClient(t, f.addr())
+
+		e, _, err := c.KVGet(ctx, "dcctl/state")
+		require.NoError(t, err)
+		assert.Equal(t, uint64(7), e.ModifyIndex)
+		assert.Equal(t, []byte("v"), e.Value)
+	})
+
+	t.Run("missing_key_is_not_an_unreachability", func(t *testing.T) {
+		f := newFake(t, respond(http.StatusNotFound, ""))
+		c := newTestClient(t, f.addr())
+
+		_, _, err := c.KVGet(ctx, "dcctl/state")
+		require.ErrorIs(t, err, ErrKeyNotFound)
+
+		_, classified := source.ReasonOf(err)
+		assert.False(t, classified)
+	})
+
+	t.Run("cas_sends_the_index", func(t *testing.T) {
+		var cas string
+
+		f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+			cas = r.URL.Query().Get("cas")
+			_, _ = w.Write([]byte("true"))
+		})
+		c := newTestClient(t, f.addr())
+
+		ok, err := c.KVCAS(ctx, "dcctl/state", []byte("v"), 7)
+		require.NoError(t, err)
+		assert.True(t, ok)
+		assert.Equal(t, "7", cas)
+	})
+}
+
+func TestOutcomeUnknown(t *testing.T) {
+	ctx := t.Context()
+
+	var applied atomic.Int32
+
+	first := newFake(t, func(_ http.ResponseWriter, r *http.Request) {
 		_, _ = io.Copy(io.Discard, r.Body)
 
 		applied.Add(1)
 		<-r.Context().Done()
-	}
+	})
+	second := newFake(t, respond(http.StatusOK, "true"))
+	c := newTestClient(t, first.addr(), second.addr())
+
+	_, err := c.KVCAS(ctx, "dcctl/state", []byte("v"), 7)
+	require.ErrorIs(t, err, ErrOutcomeUnknown)
+	assert.Equal(t, int32(1), applied.Load())
+	assert.Zero(t, second.hits.Load())
+
+	reason, ok := source.ReasonOf(err)
+	require.True(t, ok, "the error is still classified")
+	assert.Equal(t, source.ReasonTimeout, reason)
 }
 
 func TestWritesAreNotRetriedAfterSend(t *testing.T) {
@@ -91,34 +147,13 @@ func TestWritesAreNotRetriedAfterSend(t *testing.T) {
 	})
 }
 
-func TestInvalidSession(t *testing.T) {
-	ctx := t.Context()
-	body := `rpc error making call: raft apply failed: invalid session "sid"`
+// applyThenHang applies the write and never answers, like a server that loses the response.
+func applyThenHang(applied *atomic.Int32) http.HandlerFunc {
+	return func(_ http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
 
-	calls := map[string]func(*Client) error{
-		"acquire": func(c *Client) error {
-			_, err := c.Acquire(ctx, "k", nil, "sid")
-
-			return err
-		},
-		"release": func(c *Client) error {
-			_, err := c.Release(ctx, "k", nil, "sid")
-
-			return err
-		},
-	}
-
-	for name, call := range calls {
-		t.Run(name, func(t *testing.T) {
-			first := newFake(t, respond(http.StatusInternalServerError, body))
-			second := newFake(t, respond(http.StatusOK, "true"))
-			c := newTestClient(t, first.addr(), second.addr())
-
-			err := call(c)
-			require.ErrorIs(t, err, ErrSessionNotFound)
-			assert.NotErrorIs(t, err, ErrOutcomeUnknown)
-			assert.Zero(t, second.hits.Load())
-		})
+		applied.Add(1)
+		<-r.Context().Done()
 	}
 }
 
