@@ -1,7 +1,6 @@
 package preflight
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -38,9 +37,9 @@ func TestOpStepsKnown(t *testing.T) {
 
 func TestOpNotRolledBack(t *testing.T) {
 	p := Params{Operation: "op-2"}
-	rolledBack := func(detail string) *dcctlv1.Operation_Step {
+	stop := func(rollback dcctlv1.Operation_Step_Rollback) *dcctlv1.Operation_Step {
 		st := step(dcctlv1.Operation_Step_APPS_STOP, dcctlv1.Operation_Step_SUCCEEDED, false)
-		st.Detail = detail
+		st.Rollback = rollback
 
 		return st
 	}
@@ -49,24 +48,23 @@ func TestOpNotRolledBack(t *testing.T) {
 	runCases(t, (*Input).opNotRolledBack, []caseOf{
 		{
 			name:   "not_rolled_back",
-			snap:   withOp(opWithSteps(dcctlv1.Operation_INTERRUPTED, rolledBack("stopped"), failed), nil),
+			snap:   withOp(opWithSteps(dcctlv1.Operation_INTERRUPTED, stop(dcctlv1.Operation_Step_ROLLBACK_UNSPECIFIED), failed), nil),
 			action: Resume, params: p, want: check.Pass,
 		},
 		{
 			name:   "rolled_back",
-			snap:   withOp(opWithSteps(dcctlv1.Operation_INTERRUPTED, rolledBack(kv.RollbackDetail("", nil)), failed), nil),
+			snap:   withOp(opWithSteps(dcctlv1.Operation_INTERRUPTED, stop(dcctlv1.Operation_Step_ROLLBACK_DONE), failed), nil),
 			action: Resume, params: p, want: check.Fail,
 		},
 		{
-			name: "rollback_failed",
-			snap: withOp(opWithSteps(dcctlv1.Operation_INTERRUPTED,
-				rolledBack(kv.RollbackDetail("stopped", errors.New("start refused"))), failed), nil),
+			name:   "rollback_failed",
+			snap:   withOp(opWithSteps(dcctlv1.Operation_INTERRUPTED, stop(dcctlv1.Operation_Step_ROLLBACK_FAILED), failed), nil),
 			action: Resume, params: p, want: check.Fail,
 		},
 		{name: "not_found", snap: snap(nil), action: Resume, params: p, want: check.Skip},
 	})
 
-	c := NotRolledBack(opWithSteps(dcctlv1.Operation_INTERRUPTED, rolledBack(kv.RollbackDetail("", nil)), failed))
+	c := NotRolledBack(opWithSteps(dcctlv1.Operation_INTERRUPTED, stop(dcctlv1.Operation_Step_ROLLBACK_DONE), failed))
 	assert.Contains(t, c.Detail, "abandon")
 }
 

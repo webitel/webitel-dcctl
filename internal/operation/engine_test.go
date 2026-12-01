@@ -90,6 +90,15 @@ func stepStates(op *dcctlv1.Operation) []dcctlv1.Operation_Step_State {
 	return out
 }
 
+func stepRollbacks(op *dcctlv1.Operation) []dcctlv1.Operation_Step_Rollback {
+	out := make([]dcctlv1.Operation_Step_Rollback, 0, len(op.GetSteps()))
+	for _, s := range op.GetSteps() {
+		out = append(out, s.GetRollback())
+	}
+
+	return out
+}
+
 const (
 	pending   = dcctlv1.Operation_Step_PENDING
 	succeeded = dcctlv1.Operation_Step_SUCCEEDED
@@ -186,7 +195,10 @@ func TestFailureBeforePointOfNoReturnRollsBack(t *testing.T) {
 		assert.Equal(t, dcctlv1.Operation_FAILED, op.GetState())
 		assert.Equal(t, []dcctlv1.Operation_Step_State{succeeded, succeeded, failed, pending}, stepStates(op))
 		assert.Contains(t, op.GetError().GetDetail(), "lag does not shrink")
-		assert.Equal(t, "rolled back", op.GetSteps()[0].GetDetail())
+		assert.Equal(t, []dcctlv1.Operation_Step_Rollback{
+			dcctlv1.Operation_Step_ROLLBACK_DONE, dcctlv1.Operation_Step_ROLLBACK_DONE, dcctlv1.Operation_Step_ROLLBACK_DONE,
+			dcctlv1.Operation_Step_ROLLBACK_UNSPECIFIED,
+		}, stepRollbacks(op))
 		assert.True(t, w.lockFree())
 		assert.Equal(t, []dcctlv1.Operation_State{dcctlv1.Operation_FAILED}, w.recorder.operations())
 	})
@@ -278,6 +290,9 @@ func TestRollbackFailureInterrupts(t *testing.T) {
 		assert.Equal(t, dcctlv1.Operation_INTERRUPTED, op.GetState())
 		assert.Contains(t, op.GetError().GetDetail(), "rollback failed")
 		assert.Contains(t, op.GetSteps()[0].GetDetail(), "rollback failed: start refused")
+		assert.Equal(t, []dcctlv1.Operation_Step_Rollback{
+			dcctlv1.Operation_Step_ROLLBACK_FAILED, dcctlv1.Operation_Step_ROLLBACK_DONE,
+		}, stepRollbacks(op))
 		assert.True(t, w.lockFree())
 	})
 }
