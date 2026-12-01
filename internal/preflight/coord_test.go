@@ -9,6 +9,8 @@ import (
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/collect"
+	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/source/consul"
 )
 
@@ -489,4 +491,45 @@ func TestPayloadSettled_splitFacts(t *testing.T) {
 	cs, err := Checks(newInput(snap(payloadSplit)(t), MarkRecovered, Params{Datacenter: dcB}))
 	require.NoError(t, err)
 	assert.Equal(t, check.Fail, find(t, cs, check.CoordPayloadSettled, "").Result)
+}
+
+func TestConflictUnchanged(t *testing.T) {
+	a, b := state(6, dcA), state(6, dcB)
+	a.Forced, b.Forced = true, true
+
+	view := coord.Evaluate([]coord.VoterState{
+		coord.PresentState(dcA, coord.KindKV, entry(kv.StateKey, a).Value, 3),
+		coord.PresentState(dcB, coord.KindKV, entry(kv.StateKey, b).Value, 3),
+	})
+	require.Len(t, view.Conflict, 2)
+
+	assert.Equal(t, check.Pass, ConflictUnchanged(view, 6, dcB).Result)
+	assert.Equal(t, check.Fail, ConflictUnchanged(view, 5, dcB).Result, "another generation")
+	assert.Equal(t, check.Fail, ConflictUnchanged(view, 6, dcC).Result, "no record of the winner")
+	assert.Equal(t, check.Fail, ConflictUnchanged(coord.View{}, 6, dcB).Result, "no conflict")
+}
+
+func TestBaseUnchanged(t *testing.T) {
+	tests := []struct {
+		name       string
+		generation int64
+		active     string
+		want       check.Result
+	}{
+		{name: "unchanged", generation: 5, active: dcA, want: check.Pass},
+		{name: "generation_only", generation: 5, want: check.Pass},
+		{name: "generation_changed", generation: 4, active: dcA, want: check.Fail},
+		{name: "active_changed", generation: 5, active: dcB, want: check.Fail},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			in := newInput(warm(), Switch, Params{Datacenter: dcB})
+			c := BaseUnchanged(in.Status.View, false, tt.generation, tt.active)
+
+			assert.Equal(t, tt.want, c.Result, c.Detail)
+			assert.Equal(t, check.Block, c.Effect)
+			requireStruct(t, c)
+		})
+	}
 }
