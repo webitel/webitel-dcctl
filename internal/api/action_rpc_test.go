@@ -24,12 +24,12 @@ import (
 	"github.com/webitel/webitel-go-kit/infra/health"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/apps"
 	"github.com/webitel/webitel-dcctl/internal/auth"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/config"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/pgctl"
@@ -78,7 +78,7 @@ func TestResumeValidateOnlyRefused(t *testing.T) {
 
 	_, err := ops.ResumeOperation(aliceCtx(t), &dcctlv1.ResumeOperationRequest{Name: "operations/op7", ValidateOnly: true})
 	st := assertCode(t, codes.NotFound, err)
-	assert.Equal(t, apierr.ReasonOperationNotFound, reasonOf(st))
+	assert.Equal(t, errinfo.ReasonOperationNotFound, reasonOf(st))
 	assert.Equal(t, map[string]string{"operation": "operations/op7"}, metadataOf(st))
 }
 
@@ -156,16 +156,16 @@ func TestResumeAbandonEngineErrors(t *testing.T) {
 		name   string
 		err    error
 		code   codes.Code
-		reason apierr.Reason
+		reason errinfo.Reason
 	}{
 		{
 			"not_interrupted", &operation.NotInterruptedError{Name: "operations/op7", State: dcctlv1.Operation_SUCCEEDED},
-			codes.FailedPrecondition, apierr.ReasonOperationNotInterrupted,
+			codes.FailedPrecondition, errinfo.ReasonOperationNotInterrupted,
 		},
-		{"not_found", &operation.NotFoundError{Name: "operations/op7"}, codes.NotFound, apierr.ReasonOperationNotFound},
-		{"not_found_unread", &operation.NotFoundError{Name: "operations/op7", Unreachable: []string{"dc_b"}}, codes.Unavailable, apierr.ReasonKVUnavailable},
+		{"not_found", &operation.NotFoundError{Name: "operations/op7"}, codes.NotFound, errinfo.ReasonOperationNotFound},
+		{"not_found_unread", &operation.NotFoundError{Name: "operations/op7", Unreachable: []string{"dc_b"}}, codes.Unavailable, errinfo.ReasonKVUnavailable},
 		{"no_resumer", operation.ErrNoResumer, codes.Unimplemented, ""},
-		{"lock_busy", &coord.LockBusyError{Name: "dc_a", Holder: kv.Lock{Instance: "node-b"}}, codes.Aborted, apierr.ReasonLockBusy},
+		{"lock_busy", &coord.LockBusyError{Name: "dc_a", Holder: kv.Lock{Instance: "node-b"}}, codes.Aborted, errinfo.ReasonLockBusy},
 		{"not_running", operation.ErrNotRunning, codes.Unavailable, ""},
 	}
 
@@ -274,7 +274,7 @@ func TestResumeLeaderGone(t *testing.T) {
 
 		_, err := ops.ResumeOperation(aliceCtx(t), &dcctlv1.ResumeOperationRequest{Name: "operations/op7"})
 		st := assertCode(t, codes.Unavailable, err)
-		assert.Equal(t, apierr.ReasonLeaderUnavailable, reasonOf(st))
+		assert.Equal(t, errinfo.ReasonLeaderUnavailable, reasonOf(st))
 		assert.Equal(t, map[string]string{"datacenters": "dc_b,dc_c"}, metadataOf(st))
 		assert.Empty(t, env.engine.resumes)
 	})
@@ -371,7 +371,7 @@ func TestSwitchCannotPlan(t *testing.T) {
 
 	_, err := dcs.SwitchDatacenter(aliceCtx(t), &dcctlv1.SwitchDatacenterRequest{Name: "datacenters/dc_a"})
 	st := assertCode(t, codes.FailedPrecondition, err)
-	assert.Equal(t, apierr.ReasonPreflightFailed, reasonOf(st))
+	assert.Equal(t, errinfo.ReasonPreflightFailed, reasonOf(st))
 	assert.Contains(t, st.Message(), "active already")
 	assert.NotNil(t, preflightOf(st))
 	assert.Empty(t, env.engine.started())
@@ -578,7 +578,7 @@ func TestForwardLeaderRefusal(t *testing.T) {
 
 	_, err := a.datacenters().SwitchDatacenter(aliceCall(t), &dcctlv1.SwitchDatacenterRequest{Name: "datacenters/dc_b"})
 	st := assertCode(t, codes.FailedPrecondition, err)
-	assert.Equal(t, apierr.ReasonPreflightFailed, reasonOf(st))
+	assert.Equal(t, errinfo.ReasonPreflightFailed, reasonOf(st))
 	require.NotNil(t, preflightOf(st), "the Preflight detail of the leading instance")
 	assert.Len(t, preflightOf(st).GetSteps(), 1)
 }
@@ -608,7 +608,7 @@ func TestForwardLeaderUnreachable(t *testing.T) {
 
 	_, err := a.datacenters().SwitchDatacenter(aliceCall(t), &dcctlv1.SwitchDatacenterRequest{Name: "datacenters/dc_b"})
 	st := assertCode(t, codes.Unavailable, err)
-	assert.Equal(t, apierr.ReasonLeaderUnavailable, reasonOf(st))
+	assert.Equal(t, errinfo.ReasonLeaderUnavailable, reasonOf(st))
 	assert.Equal(t, map[string]string{"datacenters": "dc_b"}, metadataOf(st))
 	assert.NotContains(t, st.Message(), "127.0.0.1")
 
@@ -638,7 +638,7 @@ func TestForwardPeerUntrusted(t *testing.T) {
 
 	_, err := a.datacenters().SwitchDatacenter(aliceCall(t), &dcctlv1.SwitchDatacenterRequest{Name: "datacenters/dc_b"})
 	st := assertCode(t, codes.Unavailable, err)
-	assert.Equal(t, apierr.ReasonLeaderUnavailable, reasonOf(st))
+	assert.Equal(t, errinfo.ReasonLeaderUnavailable, reasonOf(st))
 	assert.Empty(t, envB.engine.started())
 }
 

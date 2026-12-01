@@ -21,9 +21,9 @@ import (
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 	"github.com/webitel/webitel-go-kit/pkg/logging/logtest"
 
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/auth"
 	"github.com/webitel/webitel-dcctl/internal/config"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 const (
@@ -75,14 +75,14 @@ func tcpAddr() net.Addr {
 func requireUnauthenticated(t *testing.T, err error) {
 	t.Helper()
 
-	st := status.Convert(err)
+	st := status.Convert(errinfo.Error(err))
 	require.Equal(t, codes.Unauthenticated, st.Code(), "error = %v", err)
 	require.NotEmpty(t, st.Details())
 
 	info, ok := st.Details()[0].(*errdetails.ErrorInfo)
 	require.True(t, ok, "first detail is %T", st.Details()[0])
-	assert.Equal(t, apierr.Domain, info.GetDomain())
-	assert.Equal(t, string(apierr.ReasonAuthenticationRequired), info.GetReason())
+	assert.Equal(t, errinfo.Domain, info.GetDomain())
+	assert.Equal(t, string(errinfo.ReasonAuthenticationRequired), info.GetReason())
 }
 
 // handled records what the handler saw.

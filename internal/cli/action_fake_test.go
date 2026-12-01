@@ -10,8 +10,10 @@ import (
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/webitel/webitel-go-kit/pkg/errors"
+
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 const (
@@ -86,7 +88,7 @@ func isolationCheck(facts map[string]any) *dcctlv1.Check {
 
 // refusal is the error of the API: the status with its ErrorInfo, the
 // violations and the preflight detail.
-func refusal(reason apierr.Reason, msg string, checks ...*dcctlv1.Check) error {
+func refusal(reason errinfo.Reason, msg string, checks ...*dcctlv1.Check) error {
 	pf := &dcctlv1.Preflight{Checks: append([]*dcctlv1.Check{testCheck("coord.lock_free", dcctlv1.Check_PASS, dcctlv1.Check_BLOCK, "free")}, checks...), Mode: dcctlv1.Operation_QUORUM}
 
 	violations := make([]*errdetails.PreconditionFailure_Violation, 0, len(checks))
@@ -95,7 +97,8 @@ func refusal(reason apierr.Reason, msg string, checks ...*dcctlv1.Check) error {
 		violations = append(violations, &errdetails.PreconditionFailure_Violation{Type: "confirmation", Subject: c.GetId(), Description: c.GetDetail()})
 	}
 
-	return apierr.Status(reason, msg, nil, &errdetails.PreconditionFailure{Violations: violations}, pf).Err()
+	return errinfo.Error(errors.New(msg, errinfo.WithReason(reason),
+		errinfo.WithDetails(&errdetails.PreconditionFailure{Violations: violations}, pf)))
 }
 
 // requestsOf returns the requests the API got for the RPC.

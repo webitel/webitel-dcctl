@@ -8,13 +8,13 @@ import (
 	"sync"
 	"time"
 
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
+	kiterrors "github.com/webitel/webitel-go-kit/pkg/errors"
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/source"
 	"github.com/webitel/webitel-dcctl/internal/source/consul"
@@ -35,8 +35,8 @@ var (
 )
 
 // OperationRunningError means a copy of dcctl/op holds an operation that is
-// not finished, or cannot be read and so may hold one. Its gRPC status is
-// FailedPrecondition OPERATION_RUNNING with metadata operation.
+// not finished, or cannot be read and so may hold one. It is the dcctl error
+// OPERATION_RUNNING with metadata operation.
 type OperationRunningError struct {
 	// Name is the KV of the copy.
 	Name string
@@ -56,14 +56,14 @@ func (e *OperationRunningError) Error() string {
 
 func (e *OperationRunningError) Unwrap() error { return e.Err }
 
-// GRPCStatus returns the status the API answers with.
-func (e *OperationRunningError) GRPCStatus() *status.Status {
+// As matches target against the dcctl error of e, like [LockBusyError.As].
+func (e *OperationRunningError) As(target any) bool {
 	var md map[string]string
 	if name := e.Operation.GetName(); name != "" {
 		md = map[string]string{"operation": name}
 	}
 
-	return apierr.Status(apierr.ReasonOperationRunning, e.Error(), md)
+	return errors.As(kiterrors.New(e.Error(), errinfo.WithReason(errinfo.ReasonOperationRunning), errinfo.WithMetadata(md)), target)
 }
 
 // OpCopy is dcctl/op as read from one KV.

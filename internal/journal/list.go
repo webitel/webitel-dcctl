@@ -12,11 +12,12 @@ import (
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
+	kiterrors "github.com/webitel/webitel-go-kit/pkg/errors"
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 )
 
@@ -163,7 +164,7 @@ func (j *Journal) merge(ctx context.Context, snaps []snapshot) ([]candidate, []s
 	if answered == 0 {
 		j.log.ErrorCtx(ctx, "journal cannot be read", logging.Err(errors.Join(errs...)))
 
-		return nil, nil, apierr.KVUnavailable("the journal is not readable: no datacenter answers", unreachable)
+		return nil, nil, errinfo.KVUnavailable("the journal is not readable: no datacenter answers", unreachable)
 	}
 
 	if len(errs) > 0 {
@@ -176,9 +177,10 @@ func (j *Journal) merge(ctx context.Context, snaps []snapshot) ([]candidate, []s
 }
 
 func requestInvalid(field, description string) error {
-	return apierr.New(apierr.ReasonRequestInvalid, "invalid request", &errdetails.BadRequest{
-		FieldViolations: []*errdetails.BadRequest_FieldViolation{{Field: field, Description: description}},
-	})
+	return kiterrors.New("invalid request", errinfo.WithReason(errinfo.ReasonRequestInvalid),
+		errinfo.WithDetails(&errdetails.BadRequest{
+			FieldViolations: []*errdetails.BadRequest_FieldViolation{{Field: field, Description: description}},
+		}))
 }
 
 // encodeToken returns the page token that continues below the entry name,

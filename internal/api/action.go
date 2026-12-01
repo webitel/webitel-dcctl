@@ -11,14 +11,14 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/protoadapt"
 
+	kiterrors "github.com/webitel/webitel-go-kit/pkg/errors"
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/auth"
 	"github.com/webitel/webitel-dcctl/internal/check"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
@@ -287,7 +287,8 @@ func (s *actionServer) cannotPlan(ctx context.Context, v check.Verdict, err erro
 		return rpcError(ctx, s.log, "preflight answer cannot be built", cerr)
 	}
 
-	return apierr.New(apierr.ReasonPreflightFailed, err.Error(), protoadapt.MessageV1Of(&dcctlv1.Preflight{Checks: checks}))
+	return kiterrors.New(err.Error(), errinfo.WithReason(errinfo.ReasonPreflightFailed),
+		errinfo.WithDetails(&dcctlv1.Preflight{Checks: checks}))
 }
 
 // dryRun answers validate_only with the operation plan would start, without a

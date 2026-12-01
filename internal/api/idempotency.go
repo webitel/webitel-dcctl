@@ -25,7 +25,12 @@ func (s *actionServer) replay(ctx context.Context, id string, req proto.Message)
 		return nil, nil //nolint:nilnil // the id is treated as new
 	}
 
-	return operation.Replay(view, id, req)
+	op, err := operation.Replay(view, id, req)
+	if err != nil {
+		return nil, rpcError(ctx, s.log, "request_id cannot be replayed", err)
+	}
+
+	return op, nil
 }
 
 // setRequest sets req as the request of op; a request no field of the oneof

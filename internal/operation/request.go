@@ -4,9 +4,11 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
+	"github.com/webitel/webitel-go-kit/pkg/errors"
+
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 // requestOneof is the oneof of Operation with the request that created it.
@@ -29,8 +31,8 @@ func Replay(view coord.OpView, id string, req proto.Message) (*dcctlv1.Operation
 
 		op := view.Of(c.Operation.GetName()).Operation
 		if !SameRequest(RequestOf(op), req) {
-			return nil, apierr.Status(apierr.ReasonRequestIDMismatch,
-				"request_id was used by another request", map[string]string{"operation": op.GetName()}).Err()
+			return nil, errors.New("request_id was used by another request", errinfo.WithReason(errinfo.ReasonRequestIDMismatch),
+				errinfo.WithMetadata(map[string]string{"operation": op.GetName()}))
 		}
 
 		return op, nil

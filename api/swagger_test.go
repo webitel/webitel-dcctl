@@ -14,7 +14,7 @@ import (
 	"google.golang.org/protobuf/types/dynamicpb"
 
 	_ "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 const (
@@ -193,7 +193,7 @@ func TestSwaggerExamplesCoverErrorIDs(t *testing.T) {
 		ids[body.ID] = true
 	}
 
-	for _, r := range apierr.Reasons() {
+	for _, r := range errinfo.Reasons() {
 		if r.ID() == "" {
 			continue
 		}

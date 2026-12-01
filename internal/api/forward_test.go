@@ -13,9 +13,9 @@ import (
 	"google.golang.org/grpc/status"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/auth"
 	"github.com/webitel/webitel-dcctl/internal/check"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 	"github.com/webitel/webitel-dcctl/internal/testpki"
 )
@@ -141,7 +141,7 @@ func TestActionForwardedIsNotForwardedAgain(t *testing.T) {
 
 	_, err := dcs.SwitchDatacenter(forwardedCtx(t, aliceFrom("node-c", "dc_c")), &dcctlv1.SwitchDatacenterRequest{Name: "datacenters/dc_b"})
 	st := assertCode(t, codes.Unavailable, err)
-	assert.Equal(t, apierr.ReasonLeaderUnavailable, reasonOf(st))
+	assert.Equal(t, errinfo.ReasonLeaderUnavailable, reasonOf(st))
 	assert.Equal(t, map[string]string{"datacenters": "dc_b"}, metadataOf(st))
 	assert.Empty(t, env.forwarder.forwarded())
 	assert.Len(t, env.preflight.requests(), 1)
@@ -182,38 +182,38 @@ func TestActionLeaderUnavailable(t *testing.T) {
 
 	_, err := dcs.SwitchDatacenter(aliceCtx(t), &dcctlv1.SwitchDatacenterRequest{Name: "datacenters/dc_b"})
 	st := assertCode(t, codes.Unavailable, err)
-	assert.Equal(t, apierr.ReasonLeaderUnavailable, reasonOf(st))
+	assert.Equal(t, errinfo.ReasonLeaderUnavailable, reasonOf(st))
 	assert.Equal(t, map[string]string{"datacenters": "dc_b"}, metadataOf(st))
 	assert.Empty(t, env.engine.started())
 }
 
 func TestLeaderAnswer(t *testing.T) {
-	refusal := answer.Refusal(check.Decide([]check.Check{blockedCheck()}, check.Confirmations{}), nil, dcctlv1.Operation_QUORUM)
+	refusal := errinfo.Error(answer.Refusal(check.Decide([]check.Check{blockedCheck()}, check.Confirmations{}), nil, dcctlv1.Operation_QUORUM))
 
 	tests := []struct {
 		name   string
 		err    error
 		code   codes.Code
-		reason apierr.Reason
+		reason errinfo.Reason
 		// same is set when the error must reach the client as it is.
 		same bool
 		// text is in the message when set.
 		text string
 	}{
-		{name: "refusal", err: refusal, code: codes.FailedPrecondition, reason: apierr.ReasonPreflightFailed, same: true},
+		{name: "refusal", err: refusal, code: codes.FailedPrecondition, reason: errinfo.ReasonPreflightFailed, same: true},
 		{
-			name: "connection_refused", code: codes.Unavailable, reason: apierr.ReasonLeaderUnavailable,
+			name: "connection_refused", code: codes.Unavailable, reason: errinfo.ReasonLeaderUnavailable,
 			err: status.Error(codes.Unavailable, "connection error: desc = transport: dial tcp 10.1.0.1:10023: connect: connection refused"),
 		},
 		{
 			name: "deadline", err: status.Error(codes.DeadlineExceeded, "context deadline exceeded"),
-			code: codes.Unavailable, reason: apierr.ReasonLeaderUnavailable, text: "request_id",
+			code: codes.Unavailable, reason: errinfo.ReasonLeaderUnavailable, text: "request_id",
 		},
 		{
-			name: "certificate_denied", code: codes.Unavailable, reason: apierr.ReasonLeaderUnavailable,
+			name: "certificate_denied", code: codes.Unavailable, reason: errinfo.ReasonLeaderUnavailable,
 			err: status.Error(codes.PermissionDenied, "client certificate is not of a registered dcctl instance"),
 		},
-		{name: "not_a_status", err: errors.New("dial 10.1.0.1:10023"), code: codes.Unavailable, reason: apierr.ReasonLeaderUnavailable},
+		{name: "not_a_status", err: errors.New("dial 10.1.0.1:10023"), code: codes.Unavailable, reason: errinfo.ReasonLeaderUnavailable},
 		{name: "internal", err: status.Error(codes.Internal, "grpc: failed to decode from 10.1.0.1:10023"), code: codes.Internal},
 		{name: "unimplemented", err: status.Error(codes.Unimplemented, "switch is not implemented"), code: codes.Unimplemented, same: true},
 	}

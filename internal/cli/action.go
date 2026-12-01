@@ -15,7 +15,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 // Flag names of the actions.
@@ -214,7 +214,7 @@ func (s *session) act(ctx context.Context, c *cli.Context, p plan) error {
 		}
 
 		op, err := s.start(ctx, p, dec.confirmation(), reqID)
-		if apierr.ReasonOf(err) == apierr.ReasonConfirmationRequired {
+		if errinfo.ReasonOf(err) == errinfo.ReasonConfirmationRequired {
 			_, _ = fmt.Fprintln(s.errOut, "The facts changed after the check: checking again.")
 
 			continue
@@ -240,7 +240,7 @@ func (s *session) settle(ctx context.Context, p plan, off offer, dec decisions, 
 			return p.invoke(ctx, true, dec.confirmation(), reqID)
 		})
 
-		refused := apierr.ReasonOf(err) == apierr.ReasonConfirmationRequired
+		refused := errinfo.ReasonOf(err) == errinfo.ReasonConfirmationRequired
 
 		switch {
 		case err == nil:

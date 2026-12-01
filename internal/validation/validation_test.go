@@ -13,7 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/validation"
 )
 
@@ -30,7 +30,7 @@ func newValidator(t *testing.T) protovalidate.Validator {
 func requireInvalid(t *testing.T, err error, field string) {
 	t.Helper()
 
-	st := status.Convert(err)
+	st := status.Convert(errinfo.Error(err))
 	require.Equal(t, codes.InvalidArgument, st.Code(), "error = %v", err)
 
 	var (
@@ -48,8 +48,8 @@ func requireInvalid(t *testing.T, err error, field string) {
 	}
 
 	require.NotNil(t, info)
-	assert.Equal(t, apierr.Domain, info.GetDomain())
-	assert.Equal(t, string(apierr.ReasonRequestInvalid), info.GetReason())
+	assert.Equal(t, errinfo.Domain, info.GetDomain())
+	assert.Equal(t, string(errinfo.ReasonRequestInvalid), info.GetReason())
 
 	require.NotNil(t, bad)
 	require.Len(t, bad.GetFieldViolations(), 1)

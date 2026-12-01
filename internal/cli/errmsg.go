@@ -12,7 +12,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 // hinted is an error with advice the operator can act on.
@@ -114,10 +114,10 @@ func describe(err error) string {
 }
 
 func describeStatus(b *strings.Builder, err error, st *status.Status) {
-	reason := apierr.ReasonOf(err)
+	reason := errinfo.ReasonOf(err)
 
 	switch {
-	case reason == apierr.ReasonAuthenticationRequired || st.Code() == codes.Unauthenticated:
+	case reason == errinfo.ReasonAuthenticationRequired || st.Code() == codes.Unauthenticated:
 		b.WriteString("authentication failed: the user or the password is not accepted by the server")
 
 		return
@@ -143,7 +143,7 @@ func describeStatus(b *strings.Builder, err error, st *status.Status) {
 		fmt.Fprintf(b, "\n  %s %s: %s", v.GetType(), v.GetSubject(), v.GetDescription())
 	}
 
-	if reason == apierr.ReasonConfirmationRequired && pf != nil {
+	if reason == errinfo.ReasonConfirmationRequired && pf != nil {
 		for _, c := range pf.GetChecks() {
 			flag := confirmationFlag(c.GetConfirmation())
 			if flag == "" || c.GetEffect() != dcctlv1.Check_CONFIRM || c.GetResult() != dcctlv1.Check_FAIL {
@@ -158,12 +158,12 @@ func describeStatus(b *strings.Builder, err error, st *status.Status) {
 		}
 	}
 
-	md := apierr.InfoOf(err).GetMetadata()
-	if op := md["operation"]; op != "" && reason == apierr.ReasonOperationRunning {
+	md := errinfo.InfoOf(err).GetMetadata()
+	if op := md["operation"]; op != "" && reason == errinfo.ReasonOperationRunning {
 		fmt.Fprintf(b, "\nwatch it with: webitel-dcctl watch %s", strings.TrimPrefix(op, "operations/"))
 	}
 
-	if reason == apierr.ReasonRequestIDMismatch {
+	if reason == errinfo.ReasonRequestIDMismatch {
 		b.WriteString("\nthe request id belongs to another request; use a new --request-id")
 	}
 }
@@ -194,7 +194,7 @@ func errorJSON(err error) string {
 		body["message"] = st.Message()
 		body["code"] = st.Code().String()
 
-		if info := apierr.InfoOf(err); info != nil {
+		if info := errinfo.InfoOf(err); info != nil {
 			body["reason"] = info.GetReason()
 
 			if len(info.GetMetadata()) > 0 {

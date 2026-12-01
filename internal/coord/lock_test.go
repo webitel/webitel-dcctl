@@ -16,10 +16,12 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/webitel/webitel-go-kit/pkg/errors"
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 	"github.com/webitel/webitel-go-kit/pkg/logging/logtest"
 
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/source"
 	"github.com/webitel/webitel-dcctl/internal/source/consul"
@@ -74,7 +76,7 @@ func holdLock(t *testing.T, f *fakeConsul, h kv.Lock) string {
 func errorInfo(t *testing.T, err error) (*status.Status, *errdetails.ErrorInfo) {
 	t.Helper()
 
-	st, ok := status.FromError(err)
+	st, ok := errinfo.Status(err)
 	require.True(t, ok, "%v is not a gRPC status", err)
 
 	for _, d := range st.Details() {
@@ -131,6 +133,23 @@ func TestNewLockerValidates(t *testing.T) {
 
 	_, err := coord.NewLocker(one, testLock, quietLog())
 	require.NoError(t, err, "the default timings")
+}
+
+// A typed error wrapped by text is still found with errors.As and keeps the
+// go-kit values of its dcctl error.
+func TestLockBusyErrorGoKitValues(t *testing.T) {
+	err := fmt.Errorf("start at 10.1.0.1: %w", &coord.LockBusyError{Name: "dc_a", Holder: kv.Lock{Instance: "node-b"}})
+
+	var busy *coord.LockBusyError
+	require.ErrorAs(t, err, &busy)
+	assert.Equal(t, "node-b", busy.Holder.Instance)
+
+	assert.Equal(t, codes.Aborted, errors.Code(err))
+	assert.Equal(t, "dcctl.lock.busy", errors.ID(err))
+	assert.Equal(t, errinfo.ReasonLockBusy, errinfo.ReasonOf(err))
+
+	st, _ := errorInfo(t, err)
+	assert.Equal(t, busy.Error(), st.Message(), "the text around the error stays out")
 }
 
 func TestAcquireConcurrent(t *testing.T) {

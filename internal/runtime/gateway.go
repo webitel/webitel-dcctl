@@ -16,7 +16,7 @@ import (
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 // violationField is the Violation.type of a BadRequest field violation.
@@ -108,8 +108,8 @@ func errorBody(st *status.Status) *dcctlv1.Error {
 	for _, d := range st.Details() {
 		switch d := d.(type) {
 		case *errdetails.ErrorInfo:
-			if d.GetDomain() == apierr.Domain {
-				body.Id = apierr.Reason(d.GetReason()).ID()
+			if d.GetDomain() == errinfo.Domain {
+				body.Id = errinfo.Reason(d.GetReason()).ID()
 				body.Metadata = d.GetMetadata()
 			}
 		case *errdetails.BadRequest:

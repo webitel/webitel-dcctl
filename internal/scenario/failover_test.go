@@ -11,11 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/apps"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/config"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/pgctl"
@@ -473,7 +473,7 @@ func TestFailover_demoteWithinConfirmedLoss(t *testing.T) {
 			synctest.Wait()
 
 			_, err := e.Start(t.Context(), w.failoverPlan(isolation))
-			assert.Equal(t, apierr.ReasonConfirmationRequired, apierr.ReasonOf(err))
+			assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err))
 			assert.Empty(t, w.infra.allCalls())
 		})
 	})
@@ -489,7 +489,7 @@ func TestFailover_demoteWithinConfirmedLoss(t *testing.T) {
 			defer stop()
 
 			_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: id, Initiator: initiator, Confirmations: check.Confirmations{Isolation: true}})
-			assert.Equal(t, apierr.ReasonConfirmationRequired, apierr.ReasonOf(err))
+			assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err))
 
 			op := w.resume(e, id, operation.ResumeRequest{Confirmations: check.Confirmations{Isolation: true, MaxDiscardBytes: 500}})
 
@@ -600,7 +600,7 @@ func TestFailover_demoteLossAcrossTimelines(t *testing.T) {
 			synctest.Wait()
 
 			_, err := e.Start(t.Context(), w.failoverPlan(isolation))
-			assert.Equal(t, apierr.ReasonConfirmationRequired, apierr.ReasonOf(err))
+			assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err))
 
 			_, err = e.Start(t.Context(), w.failoverPlan(&dcctlv1.Confirmation{Isolation: true, MaxDiscardBytes: 100}))
 			require.NoError(t, err)
@@ -625,7 +625,7 @@ func TestFailover_demoteLossAcrossTimelines(t *testing.T) {
 			synctest.Wait()
 
 			_, err := e.Start(t.Context(), w.failoverPlan(isolation))
-			assert.Equal(t, apierr.ReasonPreflightFailed, apierr.ReasonOf(err), "an amount that is not known has no bound")
+			assert.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "an amount that is not known has no bound")
 			assert.Empty(t, w.infra.allCalls())
 		})
 	})

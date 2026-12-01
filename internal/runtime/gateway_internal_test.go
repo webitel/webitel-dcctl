@@ -17,7 +17,7 @@ import (
 	"google.golang.org/protobuf/protoadapt"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 func withDetails(t *testing.T, code codes.Code, msg string, details ...protoadapt.MessageV1) *status.Status {
@@ -29,8 +29,8 @@ func withDetails(t *testing.T, code codes.Code, msg string, details ...protoadap
 	return st
 }
 
-func errorInfo(r apierr.Reason, md map[string]string) *errdetails.ErrorInfo {
-	return &errdetails.ErrorInfo{Domain: apierr.Domain, Reason: string(r), Metadata: md}
+func errorInfo(r errinfo.Reason, md map[string]string) *errdetails.ErrorInfo {
+	return &errdetails.ErrorInfo{Domain: errinfo.Domain, Reason: string(r), Metadata: md}
 }
 
 // testErrorHandler is a Runtime with only what handleError uses.
@@ -39,7 +39,7 @@ func testErrorHandler() *Runtime {
 }
 
 func TestErrorBodyReasons(t *testing.T) {
-	for _, r := range apierr.Reasons() {
+	for _, r := range errinfo.Reasons() {
 		t.Run(string(r), func(t *testing.T) {
 			st := withDetails(t, r.Code(), "message", errorInfo(r, map[string]string{"operation": "operations/1"}))
 
@@ -69,7 +69,7 @@ func TestErrorBodyDetails(t *testing.T) {
 		{
 			name: "bad_request",
 			st: withDetails(t, codes.InvalidArgument, "invalid request",
-				errorInfo(apierr.ReasonRequestInvalid, nil),
+				errorInfo(errinfo.ReasonRequestInvalid, nil),
 				&errdetails.BadRequest{FieldViolations: []*errdetails.BadRequest_FieldViolation{
 					{Field: "page_size", Description: "must be at most 500"},
 				}},
@@ -82,7 +82,7 @@ func TestErrorBodyDetails(t *testing.T) {
 		{
 			name: "preflight_failed",
 			st: withDetails(t, codes.FailedPrecondition, "preflight failed",
-				errorInfo(apierr.ReasonPreflightFailed, nil),
+				errorInfo(errinfo.ReasonPreflightFailed, nil),
 				&errdetails.PreconditionFailure{Violations: []*errdetails.PreconditionFailure_Violation{
 					{Type: "check", Subject: "coord.lock_free", Description: "dcctl/lock is held"},
 					{Type: "confirmation", Subject: "isolation", Description: "confirm isolation"},
@@ -101,7 +101,7 @@ func TestErrorBodyDetails(t *testing.T) {
 		{
 			name: "foreign_domain",
 			st: withDetails(t, codes.NotFound, "not found",
-				&errdetails.ErrorInfo{Domain: "example.com", Reason: string(apierr.ReasonDatacenterNotFound), Metadata: map[string]string{"k": "v"}},
+				&errdetails.ErrorInfo{Domain: "example.com", Reason: string(errinfo.ReasonDatacenterNotFound), Metadata: map[string]string{"k": "v"}},
 			),
 			want: &dcctlv1.Error{Code: 404, Status: "Not Found", Detail: "not found"},
 		},
@@ -130,7 +130,7 @@ func TestHandleError(t *testing.T) {
 	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/status", nil)
 
 	err := withDetails(t, codes.Unauthenticated, "authentication required",
-		errorInfo(apierr.ReasonAuthenticationRequired, nil)).Err()
+		errorInfo(errinfo.ReasonAuthenticationRequired, nil)).Err()
 
 	testErrorHandler().handleError(t.Context(), nil, gatewayMarshaler(), w, r, err)
 
@@ -170,7 +170,7 @@ func TestStreamErrorChunk(t *testing.T) {
 	m := gatewayMarshaler()
 
 	st := withDetails(t, codes.NotFound, "operation not found",
-		errorInfo(apierr.ReasonOperationNotFound, map[string]string{"operation": "operations/1"}))
+		errorInfo(errinfo.ReasonOperationNotFound, map[string]string{"operation": "operations/1"}))
 
 	got, err := m.Marshal(map[string]proto.Message{"error": st.Proto()})
 	require.NoError(t, err)

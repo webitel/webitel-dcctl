@@ -2,8 +2,8 @@
 // with: the planned operation of a validate_only request, or the refusal that the
 // request and its validate_only get alike.
 //
-// A refusal is a gRPC status with google.rpc.ErrorInfo, google.rpc.PreconditionFailure
-// and webitel.dcctl.v1.Preflight. Its reason is PREFLIGHT_FAILED, or
+// A refusal is a dcctl error ([errinfo]) with the details google.rpc.PreconditionFailure
+// and webitel.dcctl.v1.Preflight after its google.rpc.ErrorInfo. Its reason is PREFLIGHT_FAILED, or
 // CONFIRMATION_REQUIRED when only confirmations are missing, unless one of the
 // coordination checks failed. Those give their own reason; when several fail, the first
 // of this list wins:
@@ -30,14 +30,14 @@ import (
 	"strings"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/protoadapt"
+
+	"github.com/webitel/webitel-go-kit/pkg/errors"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 )
 
@@ -82,8 +82,8 @@ const (
 //
 // The PreconditionFailure lists the failed checks, then the missing confirmations. An
 // outcome Refusal does not know and a check whose facts google.protobuf.Struct cannot
-// hold give a plain error, not a status: its text may carry facts the client must not
-// see.
+// hold give a plain error, not a dcctl error: its text may carry facts the client must
+// not see.
 func Refusal(v check.Verdict, plan []*dcctlv1.Operation_Step, mode dcctlv1.Operation_Mode) error {
 	switch v.Outcome {
 	case check.Allowed:
@@ -100,30 +100,21 @@ func Refusal(v check.Verdict, plan []*dcctlv1.Operation_Step, mode dcctlv1.Opera
 
 	violations := append(checkViolations(v.Failed), confirmationViolations(v.Unconfirmed)...)
 
-	st := reasonOf(v)
-
-	withDetails, err := st.WithDetails(
+	return errors.Wrap(reasonOf(v), errinfo.WithDetails(
 		&errdetails.PreconditionFailure{Violations: violations},
-		protoadapt.MessageV1Of(&dcctlv1.Preflight{Checks: checks, Steps: pending(plan), Mode: mode}),
-	)
-	if err != nil {
-		// Only a detail that cannot be marshaled gets here; the reason still reaches
-		// the client.
-		return st.Err()
-	}
-
-	return withDetails.Err()
+		&dcctlv1.Preflight{Checks: checks, Steps: pending(plan), Mode: mode},
+	))
 }
 
-// reasonOf returns the status of the refusal before the preflight details.
-func reasonOf(v check.Verdict) *status.Status {
+// reasonOf returns the refusal before the preflight details.
+func reasonOf(v check.Verdict) error {
 	if v.Outcome == check.NeedsConfirmation {
-		return apierr.Status(apierr.ReasonConfirmationRequired,
+		return newRefusal(errinfo.ReasonConfirmationRequired,
 			"confirmation required: "+strings.Join(confirmationNames(v.Unconfirmed), ", "), nil)
 	}
 
-	if st := special(v.Failed); st != nil {
-		return st
+	if err := special(v.Failed); err != nil {
+		return err
 	}
 
 	ids := make([]string, 0, len(v.Failed))
@@ -133,12 +124,16 @@ func reasonOf(v check.Verdict) *status.Status {
 		}
 	}
 
-	return apierr.Status(apierr.ReasonPreflightFailed, "preflight failed: "+strings.Join(ids, ", "), nil)
+	return newRefusal(errinfo.ReasonPreflightFailed, "preflight failed: "+strings.Join(ids, ", "), nil)
 }
 
-// special returns the status of the coordination check that gives the refusal its own
-// reason, in the order of the package doc, or nil when none failed.
-func special(failed []check.Check) *status.Status {
+func newRefusal(r errinfo.Reason, msg string, md map[string]string) error {
+	return errors.New(msg, errinfo.WithReason(r), errinfo.WithMetadata(md))
+}
+
+// special returns the refusal of the coordination check that gives it its own reason,
+// in the order of the package doc, or nil when none failed.
+func special(failed []check.Check) error {
 	op, hasOp := failedCheck(failed, check.OpInterrupted)
 	noOp, hasNoOp := failedCheck(failed, check.CoordNoOperation)
 	lock, hasLock := failedCheck(failed, check.CoordLockFree)
@@ -146,10 +141,10 @@ func special(failed []check.Check) *status.Status {
 
 	switch {
 	case hasOp && notFound(op):
-		return apierr.Status(apierr.ReasonOperationNotFound, op.Detail,
+		return newRefusal(errinfo.ReasonOperationNotFound, op.Detail,
 			map[string]string{"operation": fact(op, factOpName)})
 	case hasOp && fact(op, factOpName) != "" && fact(op, factOpState) != "":
-		return apierr.Status(apierr.ReasonOperationNotInterrupted, op.Detail,
+		return newRefusal(errinfo.ReasonOperationNotInterrupted, op.Detail,
 			map[string]string{"operation": fact(op, factOpName), "state": fact(op, factOpState)})
 	case hasNoOp && fact(noOp, factOperation) != "":
 		return operationRunning(noOp)
@@ -191,13 +186,13 @@ func unreachable(c check.Check) bool {
 	return ok && !r
 }
 
-func operationRunning(c check.Check) *status.Status {
-	return apierr.Status(apierr.ReasonOperationRunning, c.Detail,
+func operationRunning(c check.Check) error {
+	return newRefusal(errinfo.ReasonOperationRunning, c.Detail,
 		map[string]string{"operation": fact(c, factOperation)})
 }
 
-func lockBusy(c check.Check) *status.Status {
-	err := &coord.LockBusyError{
+func lockBusy(c check.Check) error {
+	return &coord.LockBusyError{
 		Name: fact(c, factLockKV),
 		Holder: kv.Lock{
 			Instance:   fact(c, factLockHolder),
@@ -205,20 +200,18 @@ func lockBusy(c check.Check) *status.Status {
 			Operation:  fact(c, factLockOperation),
 		},
 	}
-
-	return err.GRPCStatus()
 }
 
-func lockUnavailable(c check.Check) *status.Status {
+func lockUnavailable(c check.Check) error {
 	err := &coord.LockUnavailableError{}
 	for _, name := range strs(c, factUnreachable) {
 		err.Unreachable = append(err.Unreachable, coord.Unreachable{Name: name})
 	}
 
-	return err.GRPCStatus()
+	return err
 }
 
-func leaderUnavailable(c check.Check) *status.Status {
+func leaderUnavailable(c check.Check) error {
 	md := make(map[string]string, 1)
 
 	if dcs := strs(c, factLeaderDatacenters); len(dcs) > 0 {
@@ -227,7 +220,7 @@ func leaderUnavailable(c check.Check) *status.Status {
 		md["instance"] = instance
 	}
 
-	return apierr.Status(apierr.ReasonLeaderUnavailable, c.Detail, md)
+	return newRefusal(errinfo.ReasonLeaderUnavailable, c.Detail, md)
 }
 
 // fact returns the string fact key of c, or "".

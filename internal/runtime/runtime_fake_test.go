@@ -12,8 +12,8 @@ import (
 	"google.golang.org/protobuf/protoadapt"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/auth"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 // fakeStatus answers GetStatus, and VerifyStatus with PREFLIGHT_FAILED. With
@@ -41,7 +41,7 @@ func (f *fakeStatus) GetStatus(ctx context.Context, _ *dcctlv1.GetStatusRequest)
 
 func (f *fakeStatus) VerifyStatus(context.Context, *dcctlv1.VerifyStatusRequest) (*dcctlv1.VerifyStatusResponse, error) {
 	st, err := status.New(codes.FailedPrecondition, "preflight failed").WithDetails(
-		&errdetails.ErrorInfo{Domain: apierr.Domain, Reason: string(apierr.ReasonPreflightFailed)},
+		&errdetails.ErrorInfo{Domain: errinfo.Domain, Reason: string(errinfo.ReasonPreflightFailed)},
 		&errdetails.PreconditionFailure{Violations: []*errdetails.PreconditionFailure_Violation{
 			{Type: "check", Subject: "coord.lock_free", Description: "dcctl/lock is held"},
 		}},
@@ -73,8 +73,8 @@ func (fakeOperations) WatchOperation(req *dcctlv1.WatchOperationRequest, stream 
 	}
 
 	st, err := status.New(codes.NotFound, "operation not found").WithDetails(&errdetails.ErrorInfo{
-		Domain:   apierr.Domain,
-		Reason:   string(apierr.ReasonOperationNotFound),
+		Domain:   errinfo.Domain,
+		Reason:   string(errinfo.ReasonOperationNotFound),
 		Metadata: map[string]string{"operation": req.GetName()},
 	})
 	if err != nil {

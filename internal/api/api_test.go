@@ -28,7 +28,7 @@ import (
 	"github.com/webitel/webitel-go-kit/pkg/logging/logtest"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/runtime"
 	"github.com/webitel/webitel-dcctl/internal/testpki"
 	"github.com/webitel/webitel-dcctl/internal/validation"
@@ -72,8 +72,9 @@ func startAPI(t *testing.T, opts Options, extra ...grpc.StreamServerInterceptor)
 		Health: "127.0.0.1:0",
 		TLS:    testpki.New(t, "test ca").Files(t, "127.0.0.1"),
 		HTTPOptions: []grpc.ServerOption{
-			grpc.ChainUnaryInterceptor(validation.UnaryServerInterceptor(v)),
-			grpc.ChainStreamInterceptor(append(extra, validation.StreamServerInterceptor(v))...),
+			grpc.ChainUnaryInterceptor(errinfo.UnaryServerInterceptor(), validation.UnaryServerInterceptor(v)),
+			grpc.ChainStreamInterceptor(append([]grpc.StreamServerInterceptor{errinfo.StreamServerInterceptor()},
+				append(extra, validation.StreamServerInterceptor(v))...)...),
 		},
 		HealthConfig: health.Config{
 			Interval: 50 * time.Millisecond, Timeout: 40 * time.Millisecond, MinUnready: 50 * time.Millisecond,
@@ -171,7 +172,7 @@ func (h harness) logged(text string) bool {
 func assertCode(t *testing.T, want codes.Code, err error) *status.Status {
 	t.Helper()
 
-	st, ok := status.FromError(err)
+	st, ok := status.FromError(errinfo.Error(err))
 	require.True(t, ok, "not a status error: %v", err)
 	assert.Equal(t, want, st.Code(), st.Message())
 
@@ -179,10 +180,10 @@ func assertCode(t *testing.T, want codes.Code, err error) *status.Status {
 }
 
 // reasonOf returns the ErrorInfo reason of st, "" without one.
-func reasonOf(st *status.Status) apierr.Reason {
+func reasonOf(st *status.Status) errinfo.Reason {
 	for _, d := range st.Details() {
-		if info, ok := d.(*errdetails.ErrorInfo); ok && info.GetDomain() == apierr.Domain {
-			return apierr.Reason(info.GetReason())
+		if info, ok := d.(*errdetails.ErrorInfo); ok && info.GetDomain() == errinfo.Domain {
+			return errinfo.Reason(info.GetReason())
 		}
 	}
 

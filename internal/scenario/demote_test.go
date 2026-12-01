@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/pgctl"
@@ -393,7 +393,7 @@ func TestDemote_needsRecoveryRefused(t *testing.T) {
 
 				_, err := w.startPlan(w.standbyPlan(preflight.Demote, 0))
 				require.Error(t, err)
-				assert.Equal(t, apierr.ReasonPreflightFailed, apierr.ReasonOf(err))
+				assert.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err))
 				assert.Contains(t, err.Error(), tt.detail)
 				assert.Empty(t, w.infra.allCalls())
 				assert.NotContains(t, w.voters[0].state(t).NeedsRecovery, dcC, "nothing is written")
@@ -467,11 +467,11 @@ func TestDemote_divergenceRefused(t *testing.T) {
 		name       string
 		maxDiscard int64
 		unknown    bool
-		reason     apierr.Reason
+		reason     errinfo.Reason
 	}{
-		{name: "not_confirmed", reason: apierr.ReasonConfirmationRequired},
-		{name: "smaller_bound", maxDiscard: 399, reason: apierr.ReasonConfirmationRequired},
-		{name: "not_known", maxDiscard: 1 << 40, unknown: true, reason: apierr.ReasonPreflightFailed},
+		{name: "not_confirmed", reason: errinfo.ReasonConfirmationRequired},
+		{name: "smaller_bound", maxDiscard: 399, reason: errinfo.ReasonConfirmationRequired},
+		{name: "not_known", maxDiscard: 1 << 40, unknown: true, reason: errinfo.ReasonPreflightFailed},
 	}
 
 	for _, tt := range tests {
@@ -486,7 +486,7 @@ func TestDemote_divergenceRefused(t *testing.T) {
 
 				_, err := w.startPlan(w.standbyPlan(preflight.Demote, tt.maxDiscard))
 				require.Error(t, err)
-				assert.Equal(t, tt.reason, apierr.ReasonOf(err))
+				assert.Equal(t, tt.reason, errinfo.ReasonOf(err))
 				assert.Empty(t, w.infra.allCalls())
 				assert.Equal(t, patroni.RolePrimary, w.infra.dc(dcC).role)
 				assert.Nil(t, w.op(), "no operation starts")
@@ -501,10 +501,10 @@ func TestDemote_divergenceRecheckedBeforeTheStep(t *testing.T) {
 	tests := []struct {
 		name   string
 		change func(d *dcState)
-		reason apierr.Reason
+		reason errinfo.Reason
 	}{
-		{name: "grows", change: divergeBy(900), reason: apierr.ReasonConfirmationRequired},
-		{name: "not_known", change: historyUnknown, reason: apierr.ReasonPreflightFailed},
+		{name: "grows", change: divergeBy(900), reason: errinfo.ReasonConfirmationRequired},
+		{name: "not_known", change: historyUnknown, reason: errinfo.ReasonPreflightFailed},
 	}
 
 	for _, tt := range tests {
@@ -517,7 +517,7 @@ func TestDemote_divergenceRecheckedBeforeTheStep(t *testing.T) {
 				op := w.runStandby(preflight.Demote, 400)
 
 				require.Equal(t, dcctlv1.Operation_FAILED, op.GetState())
-				assert.Equal(t, tt.reason, apierr.Reason(op.GetError().GetReason()))
+				assert.Equal(t, tt.reason, errinfo.Reason(op.GetError().GetReason()))
 				demote := stepOf(t, op, dcctlv1.Operation_Step_PATRONI_DEMOTE, 0)
 				assert.Equal(t, failed, demote.GetState())
 				assert.Contains(t, demote.GetDetail(), "not run")
@@ -578,7 +578,7 @@ func TestDemote_divergenceMeasuredAtTheStep(t *testing.T) {
 					Operation: operationID(first), Initiator: initiator, Confirmations: check.Confirmations{MaxDiscardBytes: tt.resume - 1},
 				})
 				require.Error(t, err)
-				assert.Equal(t, apierr.ReasonConfirmationRequired, apierr.ReasonOf(err), "the resume measures anew")
+				assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err), "the resume measures anew")
 
 				op = w.resume(e, operationID(first), operation.ResumeRequest{Confirmations: check.Confirmations{MaxDiscardBytes: tt.resume}})
 				require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
@@ -782,7 +782,7 @@ func TestDemote_crashResumeNeedsDiscard(t *testing.T) {
 
 		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: id, Initiator: initiator})
 		require.Error(t, err)
-		assert.Equal(t, apierr.ReasonConfirmationRequired, apierr.ReasonOf(err))
+		assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err))
 		assert.Equal(t, patroni.RolePrimary, w.infra.dc(dcC).role)
 	})
 }

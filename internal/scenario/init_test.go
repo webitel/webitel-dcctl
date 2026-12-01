@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/config"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
@@ -169,7 +169,7 @@ func TestInitialize_preconditions(t *testing.T) {
 				}
 
 				_, err := w.startPlan(w.initPlan(tt.dc))
-				require.Equal(t, apierr.ReasonPreflightFailed, apierr.ReasonOf(err), "%v", err)
+				require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
 				assert.Empty(t, w.infra.allCalls())
 			})
 		})
@@ -282,7 +282,7 @@ func TestInitialize_abandon(t *testing.T) {
 					return
 				}
 
-				require.Equal(t, apierr.ReasonPreflightFailed, apierr.ReasonOf(err), "%v", err)
+				require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
 				assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op().GetState())
 				assert.Equal(t, held, w.voters[0].stored(t), "nothing is deleted")
 
@@ -375,7 +375,7 @@ func TestInitialize_stretch(t *testing.T) {
 		w.clearState()
 
 		_, err := w.startPlan(w.initPlan(dcB))
-		require.Equal(t, apierr.ReasonPreflightFailed, apierr.ReasonOf(err), "the leader runs in dc_a")
+		require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "the leader runs in dc_a")
 		assert.Nil(t, w.voters[0].stored(t))
 	})
 }

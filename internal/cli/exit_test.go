@@ -11,7 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/urfave/cli/v2"
 
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	kiterrors "github.com/webitel/webitel-go-kit/pkg/errors"
+
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 func testApp(action cli.ActionFunc) *cli.App {
@@ -99,9 +101,9 @@ func TestExitCodeOfCommandErrors(t *testing.T) {
 // A refusal is told apart by its reason only; no reason maps to the code of an
 // operation state or to a usage error.
 func TestExitCodeOfReasons(t *testing.T) {
-	for _, r := range apierr.Reasons() {
+	for _, r := range errinfo.Reasons() {
 		t.Run(string(r), func(t *testing.T) {
-			err := apierr.New(r, "a message that says interrupted, usage and unknown command")
+			err := errinfo.Error(kiterrors.New("a message that says interrupted, usage and unknown command", errinfo.WithReason(r)))
 
 			assert.Equal(t, ExitFailed, ExitCode(err))
 		})
@@ -111,15 +113,15 @@ func TestExitCodeOfReasons(t *testing.T) {
 func TestReportMessages(t *testing.T) {
 	var out bytes.Buffer
 
-	err := apierr.Status(apierr.ReasonOperationRunning, "operation is running",
-		map[string]string{"operation": "operations/op7"}).Err()
+	err := errinfo.Error(kiterrors.New("operation is running", errinfo.WithReason(errinfo.ReasonOperationRunning),
+		errinfo.WithMetadata(map[string]string{"operation": "operations/op7"})))
 
 	require.Equal(t, ExitFailed, Report(&out, err))
 	assert.Contains(t, out.String(), "operation is running [OPERATION_RUNNING]")
 	assert.Contains(t, out.String(), "webitel-dcctl watch op7")
 
 	out.Reset()
-	assert.Equal(t, ExitFailed, Report(&out, apierr.New(apierr.ReasonAuthenticationRequired, "no")))
+	assert.Equal(t, ExitFailed, Report(&out, errinfo.Error(kiterrors.New("no", errinfo.WithReason(errinfo.ReasonAuthenticationRequired)))))
 	assert.Contains(t, out.String(), "authentication failed")
 
 	out.Reset()
@@ -132,14 +134,14 @@ func TestReportMessages(t *testing.T) {
 func TestReportKeepsThePrefixOfAWrappedError(t *testing.T) {
 	var out bytes.Buffer
 
-	wrapped := fmt.Errorf("arbiter: %w", apierr.New(apierr.ReasonRecordNotFound, "record not found"))
+	wrapped := fmt.Errorf("arbiter: %w", errinfo.Error(kiterrors.New("record not found", errinfo.WithReason(errinfo.ReasonRecordNotFound))))
 
 	assert.Equal(t, ExitFailed, Report(&out, wrapped))
 	assert.Contains(t, out.String(), "arbiter: ")
 
 	out.Reset()
 
-	hint := withHint(apierr.New(apierr.ReasonLockBusy, "busy"), "try later")
+	hint := withHint(errinfo.Error(kiterrors.New("busy", errinfo.WithReason(errinfo.ReasonLockBusy))), "try later")
 
 	assert.Equal(t, ExitFailed, Report(&out, hint))
 	assert.Contains(t, out.String(), "busy [LOCK_BUSY]")

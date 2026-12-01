@@ -15,12 +15,13 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/protoadapt"
+
+	kiterrors "github.com/webitel/webitel-go-kit/pkg/errors"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/arbiter"
 	"github.com/webitel/webitel-dcctl/internal/config"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/source"
 	"github.com/webitel/webitel-dcctl/internal/testpki"
 )
@@ -318,9 +319,9 @@ func TestClientInvalidResponse(t *testing.T) {
 		name string
 		f    fakeArbiter
 	}{
-		{"mismatch_without_record", fakeArbiter{err: apierr.New(apierr.ReasonEtagMismatch, "etag does not match")}},
-		{"mismatch_with_bad_etag", fakeArbiter{err: apierr.New(apierr.ReasonEtagMismatch, "etag does not match",
-			protoadapt.MessageV1Of(&dcctlv1.Record{Name: "records/state", Value: stateJSON, Etag: "x"}))}},
+		{"mismatch_without_record", fakeArbiter{err: errinfo.Error(kiterrors.New("etag does not match", errinfo.WithReason(errinfo.ReasonEtagMismatch)))}},
+		{"mismatch_with_bad_etag", fakeArbiter{err: errinfo.Error(kiterrors.New("etag does not match", errinfo.WithReason(errinfo.ReasonEtagMismatch),
+			errinfo.WithDetails(&dcctlv1.Record{Name: "records/state", Value: stateJSON, Etag: "x"})))}},
 		{"bad_etag", fakeArbiter{resp: &dcctlv1.Record{Name: "records/state", Value: stateJSON, Etag: "-1"}}},
 		{"other_record", fakeArbiter{resp: &dcctlv1.Record{Name: "records/lease", Value: leaseJSON, Etag: "7"}}},
 	}

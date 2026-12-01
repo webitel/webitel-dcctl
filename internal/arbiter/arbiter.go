@@ -13,14 +13,14 @@ import (
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/protoadapt"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	kiterrors "github.com/webitel/webitel-go-kit/pkg/errors"
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/arbiter/store"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 const recordPrefix = "records/"
@@ -105,9 +105,10 @@ func parseEtag(etag string, allowMissing bool) (uint64, error) {
 }
 
 func invalidField(field, msg string) error {
-	return apierr.New(apierr.ReasonRequestInvalid, "invalid request", &errdetails.BadRequest{
-		FieldViolations: []*errdetails.BadRequest_FieldViolation{{Field: field, Description: msg}},
-	})
+	return kiterrors.New("invalid request", errinfo.WithReason(errinfo.ReasonRequestInvalid),
+		errinfo.WithDetails(&errdetails.BadRequest{
+			FieldViolations: []*errdetails.BadRequest_FieldViolation{{Field: field, Description: msg}},
+		}))
 }
 
 // status maps a store error of record name, sent in the request field
@@ -115,15 +116,16 @@ func invalidField(field, msg string) error {
 // their text, which holds the store path.
 func (s *Server) status(ctx context.Context, name, nameField string, err error) error {
 	if mismatch, ok := errors.AsType[*store.MismatchError](err); ok {
-		return apierr.New(apierr.ReasonEtagMismatch, "etag does not match the record",
-			protoadapt.MessageV1Of(toProto(name, mismatch.Current)))
+		return kiterrors.New("etag does not match the record", errinfo.WithReason(errinfo.ReasonEtagMismatch),
+			errinfo.WithDetails(toProto(name, mismatch.Current)))
 	}
 
 	switch {
 	case errors.Is(err, store.ErrUninitialized):
-		return apierr.New(apierr.ReasonArbiterUninitialized, "arbiter is not initialized")
+		return kiterrors.New("arbiter is not initialized", errinfo.WithReason(errinfo.ReasonArbiterUninitialized))
 	case errors.Is(err, store.ErrNotFound):
-		return apierr.New(apierr.ReasonRecordNotFound, fmt.Sprintf("record %s%s not found", recordPrefix, name))
+		return kiterrors.New(fmt.Sprintf("record %s%s not found", recordPrefix, name),
+			errinfo.WithReason(errinfo.ReasonRecordNotFound))
 	case errors.Is(err, store.ErrUnknownRecord):
 		return invalidField(nameField, "unknown record")
 	case errors.Is(err, store.ErrClosed):

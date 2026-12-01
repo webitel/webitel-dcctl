@@ -19,10 +19,11 @@ import (
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 
+	"github.com/webitel/webitel-go-kit/pkg/errors"
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/buildinfo"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 const (
@@ -134,7 +135,7 @@ func (p *Peers) admit(ctx context.Context) (context.Context, error) {
 	case 1:
 		ctx = context.WithValue(ctx, initiatorKey{}, v[0])
 	default:
-		return nil, apierr.New(apierr.ReasonRequestInvalid, InitiatorKey+" has more than one value")
+		return nil, errors.New(InitiatorKey+" has more than one value", errinfo.WithReason(errinfo.ReasonRequestInvalid))
 	}
 
 	return ctx, nil

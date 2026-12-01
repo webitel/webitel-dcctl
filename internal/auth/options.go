@@ -11,12 +11,15 @@ import (
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 
 	"github.com/webitel/webitel-dcctl/internal/config"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/validation"
 )
 
 // ServerOptions returns the interceptors of the serve listeners: basic auth
 // of users, then request validation, on listen.http; the instance
 // certificate check over catalog, then request validation, on listen.peer.
+// Each chain starts with the errinfo interceptor, so the dcctl errors of the
+// interceptors after it are answered with their status too.
 func ServerOptions(ctx context.Context, users []config.User, catalog Catalog, log *logging.Logger) (httpOpts, peerOpts []grpc.ServerOption, err error) {
 	basic, err := NewBasic(ctx, users, log)
 	if err != nil {
@@ -31,20 +34,20 @@ func ServerOptions(ctx context.Context, users []config.User, catalog Catalog, lo
 	peers := NewPeers(catalog, log)
 
 	httpOpts = []grpc.ServerOption{
-		grpc.ChainUnaryInterceptor(basic.UnaryServerInterceptor(), validation.UnaryServerInterceptor(v)),
-		grpc.ChainStreamInterceptor(basic.StreamServerInterceptor(), validation.StreamServerInterceptor(v)),
+		grpc.ChainUnaryInterceptor(errinfo.UnaryServerInterceptor(), basic.UnaryServerInterceptor(), validation.UnaryServerInterceptor(v)),
+		grpc.ChainStreamInterceptor(errinfo.StreamServerInterceptor(), basic.StreamServerInterceptor(), validation.StreamServerInterceptor(v)),
 	}
 	peerOpts = []grpc.ServerOption{
-		grpc.ChainUnaryInterceptor(peers.UnaryServerInterceptor(), validation.UnaryServerInterceptor(v)),
-		grpc.ChainStreamInterceptor(peers.StreamServerInterceptor(), validation.StreamServerInterceptor(v)),
+		grpc.ChainUnaryInterceptor(errinfo.UnaryServerInterceptor(), peers.UnaryServerInterceptor(), validation.UnaryServerInterceptor(v)),
+		grpc.ChainStreamInterceptor(errinfo.StreamServerInterceptor(), peers.StreamServerInterceptor(), validation.StreamServerInterceptor(v)),
 	}
 
 	return httpOpts, peerOpts, nil
 }
 
 // ArbiterServerOptions returns the interceptors of the arbiter listener: the
-// client certificate check against the IPs of clients, then request
-// validation.
+// errinfo interceptor, the client certificate check against the IPs of
+// clients, then request validation.
 func ArbiterServerOptions(clients []string, log *logging.Logger) ([]grpc.ServerOption, error) {
 	ips := make([]netip.Addr, 0, len(clients))
 
@@ -65,7 +68,7 @@ func ArbiterServerOptions(clients []string, log *logging.Logger) ([]grpc.ServerO
 	peers := NewStaticPeers(ips, log)
 
 	return []grpc.ServerOption{
-		grpc.ChainUnaryInterceptor(peers.UnaryServerInterceptor(), validation.UnaryServerInterceptor(v)),
-		grpc.ChainStreamInterceptor(peers.StreamServerInterceptor(), validation.StreamServerInterceptor(v)),
+		grpc.ChainUnaryInterceptor(errinfo.UnaryServerInterceptor(), peers.UnaryServerInterceptor(), validation.UnaryServerInterceptor(v)),
+		grpc.ChainStreamInterceptor(errinfo.StreamServerInterceptor(), peers.StreamServerInterceptor(), validation.StreamServerInterceptor(v)),
 	}, nil
 }

@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/check"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/pgctl"
@@ -44,12 +44,12 @@ func TestRepoint_divergence(t *testing.T) {
 		maxDiscard int64
 		unknown    bool
 		// reason is the refusal of the start; empty when the repoint runs.
-		reason apierr.Reason
+		reason errinfo.Reason
 	}{
 		{name: "confirmed", maxDiscard: 400},
-		{name: "not_confirmed", reason: apierr.ReasonConfirmationRequired},
-		{name: "smaller_bound", maxDiscard: 100, reason: apierr.ReasonConfirmationRequired},
-		{name: "not_known", maxDiscard: 1 << 40, unknown: true, reason: apierr.ReasonPreflightFailed},
+		{name: "not_confirmed", reason: errinfo.ReasonConfirmationRequired},
+		{name: "smaller_bound", maxDiscard: 100, reason: errinfo.ReasonConfirmationRequired},
+		{name: "not_known", maxDiscard: 1 << 40, unknown: true, reason: errinfo.ReasonPreflightFailed},
 	}
 
 	for _, tt := range tests {
@@ -66,7 +66,7 @@ func TestRepoint_divergence(t *testing.T) {
 
 				if tt.reason != "" {
 					require.Error(t, err)
-					assert.Equal(t, tt.reason, apierr.ReasonOf(err))
+					assert.Equal(t, tt.reason, errinfo.ReasonOf(err))
 					assert.Empty(t, w.infra.allCalls())
 
 					return
@@ -214,7 +214,7 @@ func TestRepoint_unverifiedOnTheLostTimeline(t *testing.T) {
 
 				_, err := w.startPlan(w.standbyPlan(preflight.Repoint, 1<<40))
 				require.Error(t, err)
-				assert.Equal(t, apierr.ReasonPreflightFailed, apierr.ReasonOf(err), "no bound covers an amount that is not known")
+				assert.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "no bound covers an amount that is not known")
 				assert.Empty(t, w.infra.allCalls())
 			})
 		})

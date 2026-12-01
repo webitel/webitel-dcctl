@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/apps"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
@@ -192,7 +192,7 @@ func TestSyncApps_preconditions(t *testing.T) {
 				tt.setup(w)
 
 				_, err := w.startPlan(p)
-				require.Equal(t, apierr.ReasonPreflightFailed, apierr.ReasonOf(err), "%v", err)
+				require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
 				assert.Empty(t, w.infra.allCalls())
 			})
 		})

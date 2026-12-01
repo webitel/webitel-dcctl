@@ -8,11 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/journal"
 )
 
@@ -70,7 +69,7 @@ func invalidRequest(t *testing.T, err error) *errdetails.BadRequest {
 
 	require.Error(t, err)
 
-	st, ok := status.FromError(err)
+	st, ok := errinfo.Status(err)
 	require.True(t, ok)
 	require.Equal(t, codes.InvalidArgument, st.Code(), err)
 
@@ -89,7 +88,7 @@ func invalidRequest(t *testing.T, err error) *errdetails.BadRequest {
 	}
 
 	require.NotNil(t, info)
-	assert.Equal(t, string(apierr.ReasonRequestInvalid), info.GetReason())
+	assert.Equal(t, string(errinfo.ReasonRequestInvalid), info.GetReason())
 	require.NotNil(t, bad)
 	require.NotEmpty(t, bad.GetFieldViolations())
 
@@ -153,13 +152,14 @@ func TestList_noDatacenterAnswersIsUnavailable(t *testing.T) {
 	j := newJournal(t, 100, kvOf("dc_a", a), kvOf("dc_b", b))
 
 	_, err := j.List(t.Context(), &dcctlv1.ListJournalEntriesRequest{})
-	st := status.Convert(err)
+	st, ok := errinfo.Status(err)
+	require.True(t, ok, err)
 	require.Equal(t, codes.Unavailable, st.Code(), err)
 	require.Len(t, st.Details(), 1)
 
 	info, ok := st.Details()[0].(*errdetails.ErrorInfo)
 	require.True(t, ok)
-	assert.Equal(t, string(apierr.ReasonKVUnavailable), info.GetReason())
+	assert.Equal(t, string(errinfo.ReasonKVUnavailable), info.GetReason())
 	assert.Equal(t, map[string]string{"datacenters": "dc_a,dc_b"}, info.GetMetadata())
 }
 
@@ -170,7 +170,8 @@ func TestList_stretchConsulIsNotADatacenter(t *testing.T) {
 	j := newJournal(t, 100, kvOf(coord.StretchName, a))
 
 	_, err := j.List(t.Context(), &dcctlv1.ListJournalEntriesRequest{})
-	st := status.Convert(err)
+	st, ok := errinfo.Status(err)
+	require.True(t, ok, err)
 	require.Equal(t, codes.Unavailable, st.Code(), err)
 
 	info, ok := st.Details()[0].(*errdetails.ErrorInfo)

@@ -15,8 +15,8 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/auth"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 var selfInstance = &dcctlv1.Instance{Node: "node-b", Datacenter: "datacenters/dc_b", Address: "10.1.0.1:10023"}
@@ -44,12 +44,12 @@ func (s *seenInitiator) unary(ctx context.Context, _ any) (any, error) {
 	return "ok", nil
 }
 
-func reasonOf(t *testing.T, err error) apierr.Reason {
+func reasonOf(t *testing.T, err error) errinfo.Reason {
 	t.Helper()
 
-	for _, d := range status.Convert(err).Details() {
+	for _, d := range status.Convert(errinfo.Error(err)).Details() {
 		if info, ok := d.(*errdetails.ErrorInfo); ok {
-			return apierr.Reason(info.GetReason())
+			return errinfo.Reason(info.GetReason())
 		}
 	}
 
@@ -224,8 +224,8 @@ func TestInitiatorMalformed(t *testing.T) {
 			ctx := fromPeer(t.Context(), []string{"10.0.0.1"}, auth.InitiatorKey, tt.value)
 			_, err := p.UnaryServerInterceptor()(ctx, "req", unaryInfo, s.unary)
 			require.NoError(t, err)
-			assert.Equal(t, codes.InvalidArgument, status.Code(s.err), "error = %v", s.err)
-			assert.Equal(t, apierr.ReasonRequestInvalid, reasonOf(t, s.err))
+			assert.Equal(t, codes.InvalidArgument, status.Code(errinfo.Error(s.err)), "error = %v", s.err)
+			assert.Equal(t, errinfo.ReasonRequestInvalid, reasonOf(t, s.err))
 			assert.True(t, s.forwarded)
 		})
 	}
@@ -239,8 +239,8 @@ func TestPeersRefuseSeveralInitiators(t *testing.T) {
 
 	ctx := fromPeer(t.Context(), []string{"10.0.0.1"}, auth.InitiatorKey, v, auth.InitiatorKey, v)
 	_, err := p.UnaryServerInterceptor()(ctx, "req", unaryInfo, s.unary)
-	assert.Equal(t, codes.InvalidArgument, status.Code(err), "error = %v", err)
-	assert.Equal(t, apierr.ReasonRequestInvalid, reasonOf(t, err))
+	assert.Equal(t, codes.InvalidArgument, status.Code(errinfo.Error(err)), "error = %v", err)
+	assert.Equal(t, errinfo.ReasonRequestInvalid, reasonOf(t, err))
 	assert.False(t, s.called)
 }
 

@@ -14,8 +14,10 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/webitel/webitel-go-kit/pkg/errors"
+
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 const (
@@ -121,7 +123,7 @@ func TestWatchReconnects(t *testing.T) {
 		if streams.Add(1) == 1 {
 			_ = s.Send(opAt(dcctlv1.Operation_RUNNING, dcctlv1.Operation_Step_RUNNING))
 
-			return apierr.New(apierr.ReasonLeaderUnavailable, "the leading instance went away")
+			return errinfo.Error(errors.New("the leading instance went away", errinfo.WithReason(errinfo.ReasonLeaderUnavailable)))
 		}
 
 		return stream(false, opAt(dcctlv1.Operation_SUCCEEDED, dcctlv1.Operation_Step_SUCCEEDED))(r, s)
@@ -189,8 +191,8 @@ func TestWatchRefusal(t *testing.T) {
 	e.api.watch = func(*dcctlv1.WatchOperationRequest, grpc.ServerStreamingServer[dcctlv1.Operation]) error {
 		streams.Add(1)
 
-		return apierr.Status(apierr.ReasonOperationNotFound, "operation op7 not found",
-			map[string]string{"operation": "operations/op7"}).Err()
+		return errinfo.Error(errors.New("operation op7 not found", errinfo.WithReason(errinfo.ReasonOperationNotFound),
+			errinfo.WithMetadata(map[string]string{"operation": "operations/op7"})))
 	}
 
 	res := e.run("watch", "op7")

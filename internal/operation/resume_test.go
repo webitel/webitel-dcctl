@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
@@ -270,7 +269,7 @@ func TestAbandonUndeterminedNeedsConfirmation(t *testing.T) {
 
 		_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Initiator: &dcctlv1.Initiator{User: "admin"}})
 		require.ErrorIs(t, err, coord.ErrConfirmationRequired)
-		assert.Equal(t, codes.FailedPrecondition, status.Code(err))
+		assert.Equal(t, codes.FailedPrecondition, statusOf(err).Code())
 		assert.Equal(t, "CONFIRMATION_REQUIRED", reasonOf(err))
 
 		revert := w.journal.event("revert")

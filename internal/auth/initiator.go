@@ -14,8 +14,10 @@ import (
 	"google.golang.org/grpc/peer"
 	"google.golang.org/protobuf/proto"
 
+	kiterrors "github.com/webitel/webitel-go-kit/pkg/errors"
+
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 const (
@@ -93,7 +95,7 @@ func Forwarding(ctx context.Context, ini *dcctlv1.Initiator) (context.Context, e
 }
 
 func errInvalidInitiator() error {
-	return apierr.New(apierr.ReasonRequestInvalid, "the initiator of the call is not valid")
+	return kiterrors.New("the initiator of the call is not valid", errinfo.WithReason(errinfo.ReasonRequestInvalid))
 }
 
 // certified checks that the address of inst, the instance that forwarded the
