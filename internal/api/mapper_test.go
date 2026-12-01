@@ -343,6 +343,34 @@ func TestMapRecordOfUnknownVoter(t *testing.T) {
 	require.Error(t, m.err, "dc_b holds the record and is not a voter of the status")
 }
 
+// A datacenter may have the name of the arbiter: a voter is told by its place, not by
+// its name.
+func TestMapRecordOfDatacenterNamedArbiter(t *testing.T) {
+	held := kv.State{Generation: 3, ActiveDatacenter: coord.ArbiterName, OpID: "op3"}
+
+	st := exampleStatus()
+	st.Voters = []status.Voter{
+		{Name: coord.ArbiterName, Type: status.VoterDatacenter, Datacenter: coord.ArbiterName, Reachable: true},
+		{Name: "dc_b", Type: status.VoterDatacenter, Datacenter: "dc_b", Reachable: true},
+		{Name: coord.ArbiterName, Type: status.VoterArbiter, Reachable: true, Initialized: true},
+	}
+	st.View = coord.Evaluate([]coord.VoterState{
+		{Name: coord.ArbiterName, Kind: coord.KindKV, Status: coord.StatusPresent, State: held},
+		{Name: "dc_b", Kind: coord.KindKV, Status: coord.StatusPresent, State: held},
+		{Name: coord.ArbiterName, Kind: coord.KindArbiter, Status: coord.StatusPresent, State: held},
+	})
+
+	m := newMapper(&st, observerAddress)
+	got := m.status()
+	require.NoError(t, m.err)
+
+	want := &dcctlv1.StateRecord{
+		Generation: 3, ActiveDatacenter: "datacenters/arbiter", Operation: "operations/op3",
+		Voters: []*dcctlv1.VoterRef{voterDC(coord.ArbiterName), voterDC("dc_b"), arbiterRef},
+	}
+	assert.True(t, proto.Equal(want, got.GetEffectiveRecord()), "effective_record = %v; want %v", got.GetEffectiveRecord(), want)
+}
+
 var arbiterRef = &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_ARBITER}
 
 func voterDC(dc string) *dcctlv1.VoterRef {

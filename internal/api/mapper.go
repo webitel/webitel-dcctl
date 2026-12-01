@@ -3,7 +3,6 @@ package api
 import (
 	"fmt"
 	"math"
-	"slices"
 	"time"
 
 	"google.golang.org/protobuf/types/known/durationpb"
@@ -127,27 +126,29 @@ func (m *mapper) status() *dcctlv1.Status {
 		out.Datacenters = append(out.Datacenters, m.datacenter(&st.Datacenters[i], false))
 	}
 
-	if e := st.View.Effective; e != nil && e.Settled && coord.ActiveKnown(st.View) {
-		out.EffectiveRecord = m.stateRecord(e.State, e.Voters)
+	if coord.ActiveKnown(st.View) && st.View.Effective.Settled {
+		out.EffectiveRecord = m.stateRecord(st.View.Effective.State, st.View.Effective.Members)
 	}
 
 	for _, r := range st.View.Uncommitted {
-		out.UncommittedRecords = append(out.UncommittedRecords, m.stateRecord(r.State, r.Voters))
+		out.UncommittedRecords = append(out.UncommittedRecords, m.stateRecord(r.State, r.Members))
 	}
 
 	for _, r := range st.View.Conflict {
-		out.ConflictRecords = append(out.ConflictRecords, m.stateRecord(r.State, r.Voters))
+		out.ConflictRecords = append(out.ConflictRecords, m.stateRecord(r.State, r.Members))
 	}
 
 	for _, p := range coord.Splits(st.View) {
-		out.PayloadSplitRecords = append(out.PayloadSplitRecords, m.stateRecord(p.State, p.Voters))
+		out.PayloadSplitRecords = append(out.PayloadSplitRecords, m.stateRecord(p.State, p.Members))
 	}
 
 	return out
 }
 
-// stateRecord returns the payload s held by the voters named voters.
-func (m *mapper) stateRecord(s kv.State, voters []string) *dcctlv1.StateRecord {
+// stateRecord returns the payload s held by the voters at the indexes
+// members of the evaluated voters, which are in the order of the voters of
+// the status.
+func (m *mapper) stateRecord(s kv.State, members []int) *dcctlv1.StateRecord {
 	out := &dcctlv1.StateRecord{
 		Generation:       s.Generation,
 		Revision:         s.Revision,
@@ -155,7 +156,7 @@ func (m *mapper) stateRecord(s kv.State, voters []string) *dcctlv1.StateRecord {
 		Forced:           s.Forced,
 		PatroniTimeline:  s.PatroniTimeline,
 		UpdateTime:       timestamp(s.UpdatedAt),
-		Voters:           make([]*dcctlv1.VoterRef, 0, len(voters)),
+		Voters:           make([]*dcctlv1.VoterRef, 0, len(members)),
 	}
 
 	if s.OpID != "" {
@@ -166,10 +167,9 @@ func (m *mapper) stateRecord(s kv.State, voters []string) *dcctlv1.StateRecord {
 		out.NeedsRecoveryDatacenters = append(out.NeedsRecoveryDatacenters, datacenterName(dc))
 	}
 
-	for _, name := range voters {
-		i := slices.IndexFunc(m.st.Voters, func(v status.Voter) bool { return v.Name == name })
-		if i < 0 {
-			m.fail(fmt.Errorf("voter %q of a record is not a voter of the status", name))
+	for _, i := range members {
+		if i >= len(m.st.Voters) {
+			m.fail(fmt.Errorf("voter %d of a record is not a voter of the status", i))
 
 			continue
 		}

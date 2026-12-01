@@ -10,6 +10,9 @@ import (
 type Payload struct {
 	State  kv.State
 	Voters []string
+	// Members are the indexes in [View.Voters] of the voters in Voters, in
+	// the same order.
+	Members []int
 }
 
 // Payloads returns the payloads of the revision of r that the voters of v
@@ -18,7 +21,7 @@ type Payload struct {
 func Payloads(v View, r Record) []Payload {
 	var out []Payload
 
-	for _, vs := range v.Voters {
+	for idx, vs := range v.Voters {
 		if vs.Status != StatusPresent || !sameRecord(vs.State, r.State) || vs.State.Revision != r.State.Revision {
 			continue
 		}
@@ -30,6 +33,7 @@ func Payloads(v View, r Record) []Payload {
 		}
 
 		out[i].Voters = append(out[i].Voters, vs.Name)
+		out[i].Members = append(out[i].Members, idx)
 	}
 
 	return out

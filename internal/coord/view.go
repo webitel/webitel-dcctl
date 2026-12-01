@@ -69,6 +69,9 @@ type Record struct {
 	State  kv.State
 	Raw    []byte
 	Voters []string
+	// Members are the indexes in [View.Voters] of the voters in Voters, in
+	// the same order.
+	Members []int
 	// Settled is set when State is the payload of every voter of the
 	// record at its revision, or of a majority of all voters. Two payloads
 	// of one revision, from writers that raced, leave the record unsettled
@@ -300,7 +303,7 @@ func Evaluate(voters []VoterState) View {
 // one, a forced voter first, then the payload most of the voters hold, then
 // the first voter. See [Record.Settled].
 func (v *View) record(g *group) Record {
-	r := Record{Voters: make([]string, 0, len(g.members))}
+	r := Record{Voters: make([]string, 0, len(g.members)), Members: slices.Clone(g.members)}
 
 	top := v.Voters[g.members[0]].State.Revision
 	for _, i := range g.members[1:] {

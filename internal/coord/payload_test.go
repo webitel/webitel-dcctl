@@ -27,8 +27,8 @@ func TestPayloads(t *testing.T) {
 	require.NotNil(t, v.Effective)
 
 	want := []coord.Payload{
-		{State: g9, Voters: []string{"dc_b", coord.ArbiterName}},
-		{State: recovering, Voters: []string{"dc_c"}},
+		{State: g9, Voters: []string{"dc_b", coord.ArbiterName}, Members: []int{1, 3}},
+		{State: recovering, Voters: []string{"dc_c"}, Members: []int{2}},
 	}
 	assert.Equal(t, want, coord.Payloads(v, *v.Effective), "a voter at another revision or of another record is left out")
 }
@@ -63,7 +63,10 @@ func TestSplits(t *testing.T) {
 				present(t, "dc_b", coord.KindKV, g9),
 				present(t, "dc_c", coord.KindKV, recovering),
 			},
-			want: []coord.Payload{{State: g9, Voters: []string{"dc_b"}}, {State: recovering, Voters: []string{"dc_c"}}},
+			want: []coord.Payload{
+				{State: g9, Voters: []string{"dc_b"}, Members: []int{1}},
+				{State: recovering, Voters: []string{"dc_c"}, Members: []int{2}},
+			},
 		},
 		{
 			name: "conflict_side",
@@ -73,7 +76,8 @@ func TestSplits(t *testing.T) {
 				present(t, "dc_b", coord.KindKV, forcedB),
 			},
 			want: []coord.Payload{
-				{State: forcedA, Voters: []string{"dc_a"}}, {State: forcedARecovering, Voters: []string{coord.ArbiterName}},
+				{State: forcedA, Voters: []string{"dc_a"}, Members: []int{0}},
+				{State: forcedARecovering, Voters: []string{coord.ArbiterName}, Members: []int{1}},
 			},
 		},
 		{
@@ -85,7 +89,10 @@ func TestSplits(t *testing.T) {
 				down("dc_d", coord.KindKV),
 				kvAt(t, "dc_e", 8, "dc_a"),
 			},
-			want: []coord.Payload{{State: g9, Voters: []string{"dc_a"}}, {State: recovering, Voters: []string{"dc_b"}}},
+			want: []coord.Payload{
+				{State: g9, Voters: []string{"dc_a"}, Members: []int{0}},
+				{State: recovering, Voters: []string{"dc_b"}, Members: []int{1}},
+			},
 		},
 	}
 
