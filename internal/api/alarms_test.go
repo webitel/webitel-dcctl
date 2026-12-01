@@ -58,7 +58,7 @@ func TestTrackerAlarms(t *testing.T) {
 		},
 		{
 			Type: dcctlv1.Status_Alarm_VOTER_UNREACHABLE, Severity: dcctlv1.Status_Alarm_WARNING,
-			Datacenter: "datacenters/dc_a", VoterType: dcctlv1.Status_Voter_DATACENTER,
+			Datacenter: "datacenters/dc_a", VoterType: dcctlv1.VoterRef_DATACENTER,
 			StartTime: timestamppb.New(start), Detail: "voter dc_a does not answer: timeout", Facts: voter,
 		},
 		{

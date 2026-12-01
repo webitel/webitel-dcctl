@@ -3,6 +3,7 @@ package api
 import (
 	"fmt"
 	"math"
+	"slices"
 	"time"
 
 	"google.golang.org/protobuf/types/known/durationpb"
@@ -126,19 +127,27 @@ func (m *mapper) status() *dcctlv1.Status {
 		out.Datacenters = append(out.Datacenters, m.datacenter(&st.Datacenters[i], false))
 	}
 
+	if e := st.View.Effective; e != nil && e.Settled && coord.ActiveKnown(st.View) {
+		out.EffectiveRecord = m.stateRecord(e.State, e.Voters)
+	}
+
+	for _, r := range st.View.Uncommitted {
+		out.UncommittedRecords = append(out.UncommittedRecords, m.stateRecord(r.State, r.Voters))
+	}
+
 	for _, r := range st.View.Conflict {
-		out.ConflictRecords = append(out.ConflictRecords, stateRecord(r.State, r.Voters))
+		out.ConflictRecords = append(out.ConflictRecords, m.stateRecord(r.State, r.Voters))
 	}
 
 	for _, p := range coord.Splits(st.View) {
-		out.PayloadSplitRecords = append(out.PayloadSplitRecords, stateRecord(p.State, p.Voters))
+		out.PayloadSplitRecords = append(out.PayloadSplitRecords, m.stateRecord(p.State, p.Voters))
 	}
 
 	return out
 }
 
-// stateRecord returns the payload s held by voters.
-func stateRecord(s kv.State, voters []string) *dcctlv1.StateRecord {
+// stateRecord returns the payload s held by the voters named voters.
+func (m *mapper) stateRecord(s kv.State, voters []string) *dcctlv1.StateRecord {
 	out := &dcctlv1.StateRecord{
 		Generation:       s.Generation,
 		Revision:         s.Revision,
@@ -146,7 +155,7 @@ func stateRecord(s kv.State, voters []string) *dcctlv1.StateRecord {
 		Forced:           s.Forced,
 		PatroniTimeline:  s.PatroniTimeline,
 		UpdateTime:       timestamp(s.UpdatedAt),
-		Voters:           voters,
+		Voters:           make([]*dcctlv1.VoterRef, 0, len(voters)),
 	}
 
 	if s.OpID != "" {
@@ -155,6 +164,18 @@ func stateRecord(s kv.State, voters []string) *dcctlv1.StateRecord {
 
 	for _, dc := range s.NeedsRecovery {
 		out.NeedsRecoveryDatacenters = append(out.NeedsRecoveryDatacenters, datacenterName(dc))
+	}
+
+	for _, name := range voters {
+		i := slices.IndexFunc(m.st.Voters, func(v status.Voter) bool { return v.Name == name })
+		if i < 0 {
+			m.fail(fmt.Errorf("voter %q of a record is not a voter of the status", name))
+
+			continue
+		}
+
+		v := m.st.Voters[i]
+		out.Voters = append(out.Voters, &dcctlv1.VoterRef{Type: voterTypeOf(v.Type), Datacenter: datacenterName(v.Datacenter)})
 	}
 
 	return out

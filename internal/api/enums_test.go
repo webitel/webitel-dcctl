@@ -33,10 +33,10 @@ func TestProfileOf(t *testing.T) {
 }
 
 func TestVoterTypeOf(t *testing.T) {
-	assertEnum(t, voterTypeOf, map[status.VoterType]dcctlv1.Status_Voter_Type{
-		status.VoterDatacenter: dcctlv1.Status_Voter_DATACENTER,
-		status.VoterArbiter:    dcctlv1.Status_Voter_ARBITER,
-		"":                     dcctlv1.Status_Voter_TYPE_UNSPECIFIED,
+	assertEnum(t, voterTypeOf, map[status.VoterType]dcctlv1.VoterRef_Type{
+		status.VoterDatacenter: dcctlv1.VoterRef_DATACENTER,
+		status.VoterArbiter:    dcctlv1.VoterRef_ARBITER,
+		"":                     dcctlv1.VoterRef_TYPE_UNSPECIFIED,
 	})
 }
 

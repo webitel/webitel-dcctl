@@ -127,7 +127,7 @@ func TestActionGatewayUnimplemented(t *testing.T) {
 			"choose_state_record", "/api/v1/datacenters:chooseStateRecord",
 			`{"record": {"generation": "9", "active_datacenter": "datacenters/dc_a"}}`,
 		},
-		{"reseed_voter", "/api/v1/datacenters:reseedVoter", `{"voter": "dc_b"}`},
+		{"reseed_voter", "/api/v1/datacenters/dc_b:reseedVoter", `{}`},
 	}
 
 	for _, tt := range tests {

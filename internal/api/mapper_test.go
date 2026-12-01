@@ -204,6 +204,7 @@ func TestMapUndetermined(t *testing.T) {
 func TestMapVoters(t *testing.T) {
 	st := exampleStatus()
 	st.Profile = config.ProfileStretch
+	st.View = coord.View{}
 	st.Voters = []status.Voter{
 		{Name: coord.StretchName, Type: status.VoterDatacenter, Reason: source.ReasonNoLeader, Generation: 7},
 		{Name: coord.ArbiterName, Type: status.VoterArbiter, Reachable: true, Initialized: true, Generation: 7, Valid: true},
@@ -214,11 +215,11 @@ func TestMapVoters(t *testing.T) {
 	require.NoError(t, m.err)
 	require.Len(t, got, 2)
 
-	assert.Equal(t, dcctlv1.Status_Voter_DATACENTER, got[0].GetType())
+	assert.Equal(t, dcctlv1.VoterRef_DATACENTER, got[0].GetType())
 	assert.Empty(t, got[0].GetDatacenter())
 	assert.False(t, got[0].GetReachable())
 	assert.Equal(t, dcctlv1.Source_NO_LEADER, got[0].GetError())
-	assert.Equal(t, dcctlv1.Status_Voter_ARBITER, got[1].GetType())
+	assert.Equal(t, dcctlv1.VoterRef_ARBITER, got[1].GetType())
 	assert.True(t, got[1].GetInitialized())
 }
 
@@ -230,6 +231,7 @@ func TestMapStateRecords(t *testing.T) {
 	sideB := kv.State{Generation: 9, ActiveDatacenter: "dc_b", OpID: "op-b", Forced: true, PatroniTimeline: 5}
 
 	st := exampleStatus()
+	st.Effective = nil
 	st.View = coord.Evaluate([]coord.VoterState{
 		{Name: "dc_a", Kind: coord.KindKV, Status: coord.StatusPresent, State: sideA},
 		{Name: "dc_b", Kind: coord.KindKV, Status: coord.StatusPresent, State: sideB},
@@ -242,21 +244,109 @@ func TestMapStateRecords(t *testing.T) {
 
 	recA := &dcctlv1.StateRecord{
 		Generation: 9, Revision: 1, ActiveDatacenter: "datacenters/dc_a", Operation: "operations/op-a", Forced: true,
-		UpdateTime: timestamppb.New(updated), Voters: []string{"dc_a"},
+		UpdateTime: timestamppb.New(updated), Voters: []*dcctlv1.VoterRef{voterDC("dc_a")},
 	}
 	recARecovering := proto.CloneOf(recA)
 	recARecovering.NeedsRecoveryDatacenters = []string{"datacenters/dc_b"}
-	recARecovering.Voters = []string{coord.ArbiterName}
+	recARecovering.Voters = []*dcctlv1.VoterRef{arbiterRef}
 	recB := &dcctlv1.StateRecord{
 		Generation: 9, ActiveDatacenter: "datacenters/dc_b", Operation: "operations/op-b", Forced: true, PatroniTimeline: 5,
-		Voters: []string{"dc_b"},
+		Voters: []*dcctlv1.VoterRef{voterDC("dc_b")},
 	}
 
 	sideARecord := proto.CloneOf(recA)
-	sideARecord.Voters = []string{"dc_a", coord.ArbiterName}
+	sideARecord.Voters = []*dcctlv1.VoterRef{voterDC("dc_a"), arbiterRef}
 
 	assertRecords(t, []*dcctlv1.StateRecord{sideARecord, recB}, got.GetConflictRecords())
 	assertRecords(t, []*dcctlv1.StateRecord{recA, recARecovering}, got.GetPayloadSplitRecords())
+	assert.Nil(t, got.GetEffectiveRecord(), "a conflict has no effective record")
+	assert.Empty(t, got.GetUncommittedRecords())
+}
+
+// 2 datacenters without an arbiter, the Consul KV of dc_b lost the key: the record of
+// dc_a is uncommitted, the one a reseed of dc_b copies.
+func TestMapUncommittedRecord(t *testing.T) {
+	held := kv.State{Generation: 7, Revision: 2, ActiveDatacenter: "dc_a", OpID: "op7", PatroniTimeline: 5}
+
+	st := exampleStatus()
+	st.Effective = nil
+	st.Voters = st.Voters[:2]
+	st.View = coord.Evaluate([]coord.VoterState{
+		{Name: "dc_a", Kind: coord.KindKV, Status: coord.StatusPresent, State: held},
+		{Name: "dc_b", Kind: coord.KindKV, Status: coord.StatusAbsent},
+	})
+
+	m := newMapper(&st, observerAddress)
+	got := m.status()
+	require.NoError(t, m.err)
+
+	assert.Nil(t, got.GetEffectiveRecord())
+	assertRecords(t, []*dcctlv1.StateRecord{{
+		Generation: 7, Revision: 2, ActiveDatacenter: "datacenters/dc_a", Operation: "operations/op7", PatroniTimeline: 5,
+		Voters: []*dcctlv1.VoterRef{voterDC("dc_a")},
+	}}, got.GetUncommittedRecords())
+}
+
+func TestMapEffectiveRecord(t *testing.T) {
+	base := kv.State{Generation: 7, Revision: 1, ActiveDatacenter: "dc_a", OpID: "op7"}
+	other := base
+	other.NeedsRecovery = []string{"dc_b"}
+
+	tests := []struct {
+		name   string
+		voters []coord.VoterState
+		want   *dcctlv1.StateRecord
+	}{
+		{
+			name: "settled",
+			voters: []coord.VoterState{
+				{Name: "dc_a", Kind: coord.KindKV, Status: coord.StatusPresent, State: base},
+				{Name: "dc_b", Kind: coord.KindKV, Status: coord.StatusPresent, State: base},
+				{Name: coord.ArbiterName, Kind: coord.KindArbiter, Status: coord.StatusPresent, State: other},
+			},
+			want: &dcctlv1.StateRecord{
+				Generation: 7, Revision: 1, ActiveDatacenter: "datacenters/dc_a", Operation: "operations/op7",
+				Voters: []*dcctlv1.VoterRef{voterDC("dc_a"), voterDC("dc_b"), arbiterRef},
+			},
+		},
+		{
+			name: "payload_split",
+			voters: []coord.VoterState{
+				{Name: "dc_a", Kind: coord.KindKV, Status: coord.StatusPresent, State: base},
+				{Name: "dc_b", Kind: coord.KindKV, Status: coord.StatusUnreachable},
+				{Name: coord.ArbiterName, Kind: coord.KindArbiter, Status: coord.StatusPresent, State: other},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			st := exampleStatus()
+			st.View = coord.Evaluate(tt.voters)
+
+			m := newMapper(&st, observerAddress)
+			got := m.status()
+			require.NoError(t, m.err)
+
+			assert.True(t, proto.Equal(tt.want, got.GetEffectiveRecord()), "effective_record = %v; want %v",
+				got.GetEffectiveRecord(), tt.want)
+		})
+	}
+}
+
+func TestMapRecordOfUnknownVoter(t *testing.T) {
+	st := exampleStatus()
+	st.Voters = st.Voters[:1]
+
+	m := newMapper(&st, observerAddress)
+	m.status()
+	require.Error(t, m.err, "dc_b holds the record and is not a voter of the status")
+}
+
+var arbiterRef = &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_ARBITER}
+
+func voterDC(dc string) *dcctlv1.VoterRef {
+	return &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_DATACENTER, Datacenter: "datacenters/" + dc}
 }
 
 func assertRecords(t *testing.T, want, got []*dcctlv1.StateRecord) {
