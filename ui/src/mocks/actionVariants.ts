@@ -31,6 +31,7 @@ export const ACTION_VARIANTS = [
 	'not-implemented',
 	'not-implemented-empty',
 	'record-confirmation-required',
+	'record-confirmation-dry-run',
 ] as const;
 
 export type ActionVariant = (typeof ACTION_VARIANTS)[number];
@@ -311,6 +312,11 @@ const answer = async (
 			);
 		case 'not-implemented-empty':
 			return new HttpResponse(null, { status: 501 });
+		case 'record-confirmation-dry-run':
+			// The server builds the refusal before it looks at `validate_only`.
+			return validateOnly
+				? recordConfirmationRequired(kind)
+				: succeeded(kind, false, operationId, body.confirmation, 'QUORUM');
 		case 'record-confirmation-required':
 			// The records changed between the dry run and the real call.
 			return validateOnly

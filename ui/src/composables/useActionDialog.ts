@@ -233,7 +233,12 @@ export const useActionDialog = (
 		}
 	};
 
-	const refuse = (error: unknown) => {
+	/**
+	 * `sent`: the confirmation fields the refused real call carried. Only a record
+	 * confirmation that was sent and refused means the records changed under the
+	 * operator; a dry run carries none and is told what to confirm.
+	 */
+	const refuse = (error: unknown, sent: ReadonlySet<string> = new Set()) => {
 		const api = getApiError(error);
 		const fromPreflight = previewOfPreflight(api?.preflight);
 		if (api?.id === 'dcctl.confirmation.required' && fromPreflight) {
@@ -243,7 +248,7 @@ export const useActionDialog = (
 			const refused = fromPreflight.checks
 				.filter((item) => item.result === 'FAIL' && item.effect === 'CONFIRM')
 				.map((item) => item.confirmation as ConfirmationField)
-				.filter((field) => RECORD_FIELDS.includes(field));
+				.filter((field) => RECORD_FIELDS.includes(field) && sent.has(field));
 			if (refused.length) {
 				for (const field of refused) acceptedSignature.delete(field);
 				accepted.value = accepted.value.filter(
@@ -297,12 +302,17 @@ export const useActionDialog = (
 	const submit = async () => {
 		if (!canSubmit.value) return;
 		const { id, signal } = begin('submitting');
+		const confirmation = buildConfirmation(
+			needs.value,
+			new Set(accepted.value),
+		);
+		const sent = new Set(Object.keys(confirmation ?? {}));
 		try {
 			const operation = await callAction(
 				target(),
 				{
 					validate_only: false,
-					confirmation: buildConfirmation(needs.value, new Set(accepted.value)),
+					confirmation,
 					request_id: requestId,
 				},
 				signal,
@@ -313,7 +323,7 @@ export const useActionDialog = (
 		} catch (error) {
 			if (id !== sequence || isCancel(error)) return;
 			if (isUnauthorized(error)) return;
-			refuse(error);
+			refuse(error, sent);
 		}
 	};
 

@@ -787,6 +787,21 @@ describe('chooseRecord', () => {
 		},
 	);
 
+	it('shows the record need without a warning when the dry run itself asks for it', async () => {
+		setStatusVariant('payload-split');
+		const mounted = await openChoose('record-confirmation-dry-run');
+		await until(mounted, 'action-payloads');
+		await find(mounted, 'payload-0').setValue(true);
+		await until(mounted, 'confirm-discarded_records');
+		await flushPromises();
+
+		expect(find(mounted, 'action-facts-changed').exists()).toBe(false);
+		expect(find(mounted, 'records-discarded_records').exists()).toBe(true);
+		await accept(mounted, 'discarded_records');
+		await typeName(mounted, 'dc_a');
+		expect(runDisabled(mounted)).toBe(false);
+	});
+
 	it('asks again when the real call finds other records than the ones accepted', async () => {
 		setStatusVariant('payload-split');
 		const mounted = await openChoose('record-confirmation-required');
@@ -887,6 +902,18 @@ describe('reseed', () => {
 		expect(find(mounted, 'action-refusal').text()).toContain(
 			'The server does not support this action yet.',
 		);
+	});
+
+	it('shows the record need without a warning when the dry run itself asks for it', async () => {
+		setStatusVariant('voter-lost');
+		const mounted = await openReseed('record-confirmation-dry-run');
+		await until(mounted, 'confirm-reseed_record');
+		await flushPromises();
+
+		expect(find(mounted, 'action-facts-changed').exists()).toBe(false);
+		expect(find(mounted, 'records-reseed_record').exists()).toBe(true);
+		await accept(mounted, 'reseed_record');
+		expect(runDisabled(mounted)).toBe(false);
 	});
 
 	it('asks again when the real call finds other records than the one accepted', async () => {
