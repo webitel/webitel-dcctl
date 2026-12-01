@@ -36,18 +36,7 @@ message Status {
   // A voter: the Consul KV of a datacenter or the arbiter.
   message Voter {
     // Voter kind.
-    enum Type {
-      // Not set.
-      TYPE_UNSPECIFIED = 0;
-      // Consul KV of the datacenter in `datacenter`; in stretch, of the
-      // cluster-wide Consul, with `datacenter` empty.
-      DATACENTER = 1;
-      // The arbiter.
-      ARBITER = 2;
-    }
-
-    // Voter kind.
-    Type type = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+    VoterRef.Type type = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
 
     // Datacenter of a DATACENTER voter. Empty in stretch, where the only
     // DATACENTER voter is the cluster-wide Consul.
@@ -215,7 +204,7 @@ message Status {
     // Voter of a voter alarm (VOTER_UNREACHABLE, ARBITER_UNINITIALIZED); the
     // datacenter of a DATACENTER voter is in `datacenter`. Not set for
     // other alarms.
-    Voter.Type voter_type = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+    VoterRef.Type voter_type = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
   }
 
   // Resource name: always `status`.
@@ -309,4 +298,18 @@ message Status {
   // conflict side and an undetermined record. Actions that change the record
   // are rejected until one payload is kept with ChooseStateRecord.
   repeated StateRecord payload_split_records = 22 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The effective record with every voter that holds it, while its payload
+  // is settled: on every voter of its revision or on a majority. Absent
+  // when there is no effective record, when it does not tell the active
+  // datacenter, and during a payload split.
+  StateRecord effective_record = 23 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Uncommitted records: above the effective generation, or any record when
+  // none is in effect, not forced, and not on a majority even if every voter
+  // that does not answer or cannot be read held them; also the other records
+  // of the generation of a forced effective record that is not on a
+  // majority. With 2 datacenters and no arbiter, the record of the Consul KV
+  // that kept the key is one when the other lost it; see ReseedVoter.
+  repeated StateRecord uncommitted_records = 24 [(google.api.field_behavior) = OUTPUT_ONLY];
 }

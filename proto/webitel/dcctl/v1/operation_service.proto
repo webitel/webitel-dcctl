@@ -306,7 +306,7 @@ service OperationService {
       responses: {
         key: "409"
         value: {
-          description: "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`."
+          description: "Conflict: `dcctl.lock.busy`."
           schema: {
             json_schema: {ref: ".webitel.dcctl.v1.Error"}
           }
@@ -380,21 +380,6 @@ service OperationService {
           }
         }
       }
-      responses: {
-        key: "409"
-        value: {
-          description: "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`."
-          schema: {
-            json_schema: {ref: ".webitel.dcctl.v1.Error"}
-          }
-          examples: {
-            key: "application/json"
-            value:
-              '{"id":"dcctl.request_id.mismatch","code":409,"status":"Conflict","detail":"request_id was used by another request",'
-              '"metadata":{"operation":"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"}}'
-          }
-        }
-      }
     };
   }
 }
@@ -462,7 +447,9 @@ message ResumeOperationRequest {
   bool validate_only = 3 [(google.api.field_behavior) = OPTIONAL];
 
   // Idempotency key, UUID v4. A repeat with the same body returns the
-  // operation; with another body it fails with REQUEST_ID_MISMATCH.
+  // operation; with another body it fails with REQUEST_ID_MISMATCH. The
+  // server does not serve it yet: a request with it, other than
+  // validate_only, is answered UNIMPLEMENTED.
   string request_id = 4 [
     (google.api.field_behavior) = OPTIONAL,
     (google.api.field_info).format = UUID4,
@@ -485,16 +472,22 @@ message AbandonOperationRequest {
   // operation while voters that do not answer, or a Consul KV that lost the
   // key, may hold it and make it committed (`op.generation_determined`). A
   // committed generation stays. The record of a RESOLVE_CONFLICT or
-  // INITIALIZE is never reverted, so the isolation does not apply there:
-  // while voters hold or may hold such a record that is not committed, the
-  // abandon is rejected and the operation is resumed instead.
+  // INITIALIZE is never reverted, so the isolation does not apply there
+  // and the operation is resumed instead. A RESOLVE_CONFLICT is not
+  // abandoned while any voter holds its record, or a voter that does not
+  // answer, cannot be read or is a Consul KV without the key may hold it.
+  // An INITIALIZE is not abandoned while voters hold its record that is
+  // not committed, or, with no voter holding it, a voter that does not
+  // answer or cannot be read may hold it.
   Confirmation confirmation = 2 [(google.api.field_behavior) = OPTIONAL];
 
   // Run the preflight only.
   bool validate_only = 3 [(google.api.field_behavior) = OPTIONAL];
 
   // Idempotency key, UUID v4. A repeat with the same body returns the
-  // operation; with another body it fails with REQUEST_ID_MISMATCH.
+  // operation; with another body it fails with REQUEST_ID_MISMATCH. The
+  // server does not serve it yet: a request with it, other than
+  // validate_only, is answered UNIMPLEMENTED.
   string request_id = 4 [
     (google.api.field_behavior) = OPTIONAL,
     (google.api.field_info).format = UUID4,

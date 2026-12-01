@@ -15,7 +15,7 @@ export interface WebitelDcctlV1ChooseStateRecordRequest {
 	/** Confirmations: `discarded_records`. */
 	confirmation?: WebitelDcctlV1Confirmation;
 	/**
-	 * Payload to keep, as `payload_split_records` of the status shows it.
+	 * Payload to keep, copied from an entry of Status.payload_split_records.
 	 * Compared by every field but `update_time` and `voters`.
 	 */
 	record: WebitelDcctlV1StateRecord;

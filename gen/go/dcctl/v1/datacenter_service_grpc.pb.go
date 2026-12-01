@@ -113,11 +113,13 @@ type DatacenterServiceClient interface {
 	//	aip.dev/not-precedent: actions return the own Operation resource
 	//	instead of google.longrunning.Operation. --)
 	ChooseStateRecord(ctx context.Context, in *ChooseStateRecordRequest, opts ...grpc.CallOption) (*Operation, error)
-	// Creates `dcctl/state` on a Consul KV voter that answers without it, as
-	// a copy of the record every other voter holds, when alignment does not
-	// copy it: with 2 datacenters and no arbiter, a record on one voter of two
-	// is not in effect. Rejected while the operation that wrote the record is
-	// not in a final state.
+	// Creates `dcctl/state` on the Consul KV of the datacenter, which answers
+	// without it, as a copy of the record every other voter holds, when
+	// alignment does not copy it: with 2 datacenters and no arbiter, a record
+	// on one voter of two is not in effect. warm_standby only: stretch has one
+	// Consul KV voter, with nothing to copy from, and an empty arbiter is
+	// initialized with InitializeArbiter. Rejected while the operation that
+	// wrote the record is not in a final state.
 	// (-- api-linter: core::0136::response-message-name=disabled
 	//
 	//	aip.dev/not-precedent: actions return the own Operation resource
@@ -342,11 +344,13 @@ type DatacenterServiceServer interface {
 	//	aip.dev/not-precedent: actions return the own Operation resource
 	//	instead of google.longrunning.Operation. --)
 	ChooseStateRecord(context.Context, *ChooseStateRecordRequest) (*Operation, error)
-	// Creates `dcctl/state` on a Consul KV voter that answers without it, as
-	// a copy of the record every other voter holds, when alignment does not
-	// copy it: with 2 datacenters and no arbiter, a record on one voter of two
-	// is not in effect. Rejected while the operation that wrote the record is
-	// not in a final state.
+	// Creates `dcctl/state` on the Consul KV of the datacenter, which answers
+	// without it, as a copy of the record every other voter holds, when
+	// alignment does not copy it: with 2 datacenters and no arbiter, a record
+	// on one voter of two is not in effect. warm_standby only: stretch has one
+	// Consul KV voter, with nothing to copy from, and an empty arbiter is
+	// initialized with InitializeArbiter. Rejected while the operation that
+	// wrote the record is not in a final state.
 	// (-- api-linter: core::0136::response-message-name=disabled
 	//
 	//	aip.dev/not-precedent: actions return the own Operation resource

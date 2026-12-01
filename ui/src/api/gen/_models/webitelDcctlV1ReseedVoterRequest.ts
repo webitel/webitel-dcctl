@@ -14,16 +14,15 @@ export interface WebitelDcctlV1ReseedVoterRequest {
 	/** Confirmations: `reseed_record`. */
 	confirmation?: WebitelDcctlV1Confirmation;
 	/**
+	 * Datacenter whose Consul KV answers without `dcctl/state`:
+	 * `datacenters/{datacenter}`.
+	 */
+	datacenter: string;
+	/**
 	 * Idempotency key, UUID v4. A repeat with the same body returns the
 	 * existing operation; with another body it fails with REQUEST_ID_MISMATCH.
 	 */
 	request_id?: string;
 	/** Run the preflight only and return the plan. */
 	validate_only?: boolean;
-	/**
-	 * Voter to create `dcctl/state` on, a Consul KV that answers without it:
-	 * the datacenter of the Consul KV in warm_standby (`dc_a`), `consul` in
-	 * stretch. An empty arbiter is initialized with InitializeArbiter.
-	 */
-	voter: string;
 }

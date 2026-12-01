@@ -8,7 +8,7 @@
 import type { WebitelDcctlV1StatusAlarmFacts } from './webitelDcctlV1StatusAlarmFacts';
 import type { WebitelDcctlV1StatusAlarmSeverity } from './webitelDcctlV1StatusAlarmSeverity';
 import type { WebitelDcctlV1StatusAlarmType } from './webitelDcctlV1StatusAlarmType';
-import type { WebitelDcctlV1StatusVoterType } from './webitelDcctlV1StatusVoterType';
+import type { WebitelDcctlV1VoterRefType } from './webitelDcctlV1VoterRefType';
 
 /**
  * A raised alarm. Alarms are computed on every cycle.
@@ -35,5 +35,5 @@ export interface WebitelDcctlV1StatusAlarm {
 	 * datacenter of a DATACENTER voter is in `datacenter`. Not set for
 	 * other alarms.
 	 */
-	readonly voter_type?: WebitelDcctlV1StatusVoterType;
+	readonly voter_type?: WebitelDcctlV1VoterRefType;
 }

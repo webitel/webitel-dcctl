@@ -469,8 +469,8 @@ type Operation struct {
 	State Operation_State `protobuf:"varint,3,opt,name=state,proto3,enum=webitel.dcctl.v1.Operation_State" json:"state,omitempty"`
 	// Datacenter the action targets: the winner for RESOLVE_CONFLICT, the
 	// active datacenter for INITIALIZE and SYNC_APPS, the active datacenter of
-	// the chosen record for CHOOSE_STATE_RECORD, empty for INITIALIZE_ARBITER
-	// and RESEED_VOTER.
+	// the chosen record for CHOOSE_STATE_RECORD, the datacenter whose Consul KV
+	// is reseeded for RESEED_VOTER, empty for INITIALIZE_ARBITER.
 	Target string `protobuf:"bytes,4,opt,name=target,proto3" json:"target,omitempty"`
 	// Accepted confirmations. Their facts are in the CONFIRM checks.
 	Confirmation *Confirmation `protobuf:"bytes,5,opt,name=confirmation,proto3" json:"confirmation,omitempty"`

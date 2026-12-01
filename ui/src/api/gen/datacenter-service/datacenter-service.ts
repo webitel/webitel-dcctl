@@ -15,12 +15,12 @@ import type {
 	WebitelDcctlV1DatacenterServiceFailoverDatacenterBody,
 	WebitelDcctlV1DatacenterServiceMarkDatacenterRecoveredBody,
 	WebitelDcctlV1DatacenterServiceRepointDatacenterBody,
+	WebitelDcctlV1DatacenterServiceReseedVoterBody,
 	WebitelDcctlV1DatacenterServiceSwitchDatacenterBody,
 	WebitelDcctlV1InitializeArbiterRequest,
 	WebitelDcctlV1InitializeDatacentersRequest,
 	WebitelDcctlV1ListDatacentersResponse,
 	WebitelDcctlV1Operation,
-	WebitelDcctlV1ReseedVoterRequest,
 	WebitelDcctlV1ResolveConflictRequest,
 	WebitelDcctlV1SyncAppsRequest,
 } from '../_models';
@@ -173,6 +173,30 @@ one. Clears the db_split alarm.
 		);
 	};
 	/**
+ * @summary Creates `dcctl/state` on the Consul KV of the datacenter, which answers
+without it, as a copy of the record every other voter holds, when
+alignment does not copy it: with 2 datacenters and no arbiter, a record
+on one voter of two is not in effect. warm_standby only: stretch has one
+Consul KV voter, with nothing to copy from, and an empty arbiter is
+initialized with InitializeArbiter. Rejected while the operation that
+wrote the record is not in a final state.
+ */
+	const reseedVoter = (
+		datacenter: string,
+		webitelDcctlV1DatacenterServiceReseedVoterBody: NonReadonly<WebitelDcctlV1DatacenterServiceReseedVoterBody>,
+		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,
+	) => {
+		return dcctlAxios<WebitelDcctlV1Operation>(
+			{
+				url: `/v1/datacenters/${datacenter}:reseedVoter`,
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				data: webitelDcctlV1DatacenterServiceReseedVoterBody,
+			},
+			options,
+		);
+	};
+	/**
 	 * @summary Planned switch of the active datacenter to this one.
 	 */
 	const switchDatacenter = (
@@ -229,27 +253,6 @@ of that revision are lost.
 		);
 	};
 	/**
- * @summary Creates `dcctl/state` on a Consul KV voter that answers without it, as
-a copy of the record every other voter holds, when alignment does not
-copy it: with 2 datacenters and no arbiter, a record on one voter of two
-is not in effect. Rejected while the operation that wrote the record is
-not in a final state.
- */
-	const reseedVoter = (
-		webitelDcctlV1ReseedVoterRequest: NonReadonly<WebitelDcctlV1ReseedVoterRequest>,
-		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,
-	) => {
-		return dcctlAxios<WebitelDcctlV1Operation>(
-			{
-				url: `/v1/datacenters:reseedVoter`,
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				data: webitelDcctlV1ReseedVoterRequest,
-			},
-			options,
-		);
-	};
-	/**
 	 * @summary Resolves a generation conflict in favor of the winner.
 	 */
 	const resolveConflict = (
@@ -291,10 +294,10 @@ not in a final state.
 		failoverDatacenter,
 		markDatacenterRecovered,
 		repointDatacenter,
+		reseedVoter,
 		switchDatacenter,
 		chooseStateRecord,
 		initializeDatacenters,
-		reseedVoter,
 		resolveConflict,
 		syncApps,
 	};
@@ -334,6 +337,9 @@ export type RepointDatacenterResult = NonNullable<
 		ReturnType<ReturnType<typeof getDatacenterService>['repointDatacenter']>
 	>
 >;
+export type ReseedVoterResult = NonNullable<
+	Awaited<ReturnType<ReturnType<typeof getDatacenterService>['reseedVoter']>>
+>;
 export type SwitchDatacenterResult = NonNullable<
 	Awaited<
 		ReturnType<ReturnType<typeof getDatacenterService>['switchDatacenter']>
@@ -348,9 +354,6 @@ export type InitializeDatacentersResult = NonNullable<
 	Awaited<
 		ReturnType<ReturnType<typeof getDatacenterService>['initializeDatacenters']>
 	>
->;
-export type ReseedVoterResult = NonNullable<
-	Awaited<ReturnType<ReturnType<typeof getDatacenterService>['reseedVoter']>>
 >;
 export type ResolveConflictResult = NonNullable<
 	Awaited<

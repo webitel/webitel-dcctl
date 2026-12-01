@@ -14,10 +14,10 @@
  * cluster-wide Consul, with `datacenter` empty.
  *  - ARBITER: The arbiter.
  */
-export type WebitelDcctlV1StatusVoterType =
-	(typeof WebitelDcctlV1StatusVoterType)[keyof typeof WebitelDcctlV1StatusVoterType];
+export type WebitelDcctlV1VoterRefType =
+	(typeof WebitelDcctlV1VoterRefType)[keyof typeof WebitelDcctlV1VoterRefType];
 
-export const WebitelDcctlV1StatusVoterType = {
+export const WebitelDcctlV1VoterRefType = {
 	TypeUnspecified: 'TYPE_UNSPECIFIED',
 	Datacenter: 'DATACENTER',
 	Arbiter: 'ARBITER',

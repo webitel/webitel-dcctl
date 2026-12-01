@@ -76,7 +76,9 @@ message Check {
   // - `discard_bytes` (`patroni.candidate_loss`): the WAL a failover in
   //   stretch discards.
   //
-  // Voters in `voters` are named as in StateRecord.voters.
+  // Facts name datacenters without `datacenters/` (`dc_a`), and a voter by
+  // the datacenter of its Consul KV in warm_standby, `consul` for the Consul
+  // of stretch, or `arbiter`.
   google.protobuf.Struct facts = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // WAL in bytes a failed `max_discard_bytes` check discards: the least

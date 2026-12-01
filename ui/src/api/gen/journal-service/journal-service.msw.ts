@@ -16,6 +16,7 @@ import {
 	WebitelDcctlV1OperationStepType,
 	WebitelDcctlV1OperationType,
 	WebitelDcctlV1StatusAlarmType,
+	WebitelDcctlV1VoterRefType,
 } from '../_models';
 
 export const getListJournalEntriesResponseMock = (
@@ -78,9 +79,18 @@ export const getListJournalEntriesResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -137,9 +147,18 @@ export const getListJournalEntriesResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},

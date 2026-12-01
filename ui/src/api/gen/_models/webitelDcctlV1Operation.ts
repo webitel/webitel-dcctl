@@ -105,8 +105,8 @@ export interface WebitelDcctlV1Operation {
 	/**
 	 * Datacenter the action targets: the winner for RESOLVE_CONFLICT, the
 	 * active datacenter for INITIALIZE and SYNC_APPS, the active datacenter of
-	 * the chosen record for CHOOSE_STATE_RECORD, empty for INITIALIZE_ARBITER
-	 * and RESEED_VOTER.
+	 * the chosen record for CHOOSE_STATE_RECORD, the datacenter whose Consul KV
+	 * is reseeded for RESEED_VOTER, empty for INITIALIZE_ARBITER.
 	 */
 	readonly target?: string;
 	/** Action type. */

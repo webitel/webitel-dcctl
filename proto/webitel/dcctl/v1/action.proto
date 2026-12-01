@@ -234,7 +234,7 @@ message SyncAppsRequest {
 
 // Request message for DatacenterService.ChooseStateRecord.
 message ChooseStateRecordRequest {
-  // Payload to keep, as `payload_split_records` of the status shows it.
+  // Payload to keep, copied from an entry of Status.payload_split_records.
   // Compared by every field but `update_time` and `voters`.
   StateRecord record = 1 [
     (google.api.field_behavior) = REQUIRED,
@@ -260,12 +260,12 @@ message ChooseStateRecordRequest {
 
 // Request message for DatacenterService.ReseedVoter.
 message ReseedVoterRequest {
-  // Voter to create `dcctl/state` on, a Consul KV that answers without it:
-  // the datacenter of the Consul KV in warm_standby (`dc_a`), `consul` in
-  // stretch. An empty arbiter is initialized with InitializeArbiter.
-  string voter = 1 [
+  // Datacenter whose Consul KV answers without `dcctl/state`:
+  // `datacenters/{datacenter}`.
+  string datacenter = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,63}$"
+    (google.api.resource_reference).type = "dcctl.webitel.com/Datacenter",
+    (buf.validate.field).string.pattern = "^datacenters/[A-Za-z0-9_-]{1,63}$"
   ];
 
   // Confirmations: `reseed_record`.

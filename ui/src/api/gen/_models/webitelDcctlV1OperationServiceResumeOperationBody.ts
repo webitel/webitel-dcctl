@@ -15,7 +15,9 @@ export interface WebitelDcctlV1OperationServiceResumeOperationBody {
 	confirmation?: WebitelDcctlV1Confirmation;
 	/**
 	 * Idempotency key, UUID v4. A repeat with the same body returns the
-	 * operation; with another body it fails with REQUEST_ID_MISMATCH.
+	 * operation; with another body it fails with REQUEST_ID_MISMATCH. The
+	 * server does not serve it yet: a request with it, other than
+	 * validate_only, is answered UNIMPLEMENTED.
 	 */
 	request_id?: string;
 	/** Run the preflight only. */

@@ -16,14 +16,20 @@ export interface WebitelDcctlV1OperationServiceAbandonOperationBody {
 	 * operation while voters that do not answer, or a Consul KV that lost the
 	 * key, may hold it and make it committed (`op.generation_determined`). A
 	 * committed generation stays. The record of a RESOLVE_CONFLICT or
-	 * INITIALIZE is never reverted, so the isolation does not apply there:
-	 * while voters hold or may hold such a record that is not committed, the
-	 * abandon is rejected and the operation is resumed instead.
+	 * INITIALIZE is never reverted, so the isolation does not apply there
+	 * and the operation is resumed instead. A RESOLVE_CONFLICT is not
+	 * abandoned while any voter holds its record, or a voter that does not
+	 * answer, cannot be read or is a Consul KV without the key may hold it.
+	 * An INITIALIZE is not abandoned while voters hold its record that is
+	 * not committed, or, with no voter holding it, a voter that does not
+	 * answer or cannot be read may hold it.
 	 */
 	confirmation?: WebitelDcctlV1Confirmation;
 	/**
 	 * Idempotency key, UUID v4. A repeat with the same body returns the
-	 * operation; with another body it fails with REQUEST_ID_MISMATCH.
+	 * operation; with another body it fails with REQUEST_ID_MISMATCH. The
+	 * server does not serve it yet: a request with it, other than
+	 * validate_only, is answered UNIMPLEMENTED.
 	 */
 	request_id?: string;
 	/** Run the preflight only. */

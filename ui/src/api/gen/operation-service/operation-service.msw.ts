@@ -24,6 +24,7 @@ import {
 	WebitelDcctlV1OperationStepState,
 	WebitelDcctlV1OperationStepType,
 	WebitelDcctlV1OperationType,
+	WebitelDcctlV1VoterRefType,
 } from '../_models';
 
 export const getListOperationsResponseMock = (
@@ -129,9 +130,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -190,9 +200,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -237,7 +256,18 @@ export const getListOperationsResponseMock = (
 							Array.from(
 								{ length: faker.number.int({ min: 1, max: 10 }) },
 								(_, i) => i + 1,
-							).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+							).map(() => ({
+								datacenter: faker.helpers.arrayElement([
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+									undefined,
+								]),
+								type: faker.helpers.arrayElement([
+									faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
+									undefined,
+								]),
+							})),
 							undefined,
 						]),
 					},
@@ -296,9 +326,18 @@ export const getListOperationsResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -355,9 +394,18 @@ export const getListOperationsResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -418,9 +466,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -479,9 +536,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -579,9 +645,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -640,9 +715,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -711,9 +795,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -772,9 +865,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -845,9 +947,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -906,9 +1017,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -1027,9 +1147,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -1088,9 +1217,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -1175,9 +1313,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -1236,9 +1383,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -1311,9 +1467,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -1372,9 +1537,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -1383,6 +1557,7 @@ export const getListOperationsResponseMock = (
 						},
 						undefined,
 					]),
+					datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 					request_id: faker.helpers.arrayElement([
 						faker.string.uuid(),
 						undefined,
@@ -1391,7 +1566,6 @@ export const getListOperationsResponseMock = (
 						faker.datatype.boolean(),
 						undefined,
 					]),
-					voter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 				},
 				undefined,
 			]),
@@ -1443,9 +1617,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -1504,9 +1687,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -1638,9 +1830,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -1699,9 +1900,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -1770,9 +1980,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -1831,9 +2050,18 @@ export const getListOperationsResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -1964,9 +2192,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -2023,9 +2260,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -2068,7 +2314,18 @@ export const getGetOperationResponseMock = (
 					Array.from(
 						{ length: faker.number.int({ min: 1, max: 10 }) },
 						(_, i) => i + 1,
-					).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+					).map(() => ({
+						datacenter: faker.helpers.arrayElement([
+							faker.string.alpha({ length: { min: 10, max: 20 } }),
+							undefined,
+						]),
+						type: faker.helpers.arrayElement([
+							faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+							undefined,
+						]),
+					})),
 					undefined,
 				]),
 			},
@@ -2122,7 +2379,18 @@ export const getGetOperationResponseMock = (
 						Array.from(
 							{ length: faker.number.int({ min: 1, max: 10 }) },
 							(_, i) => i + 1,
-						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
 						undefined,
 					]),
 				})),
@@ -2177,7 +2445,18 @@ export const getGetOperationResponseMock = (
 						Array.from(
 							{ length: faker.number.int({ min: 1, max: 10 }) },
 							(_, i) => i + 1,
-						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
 						undefined,
 					]),
 				},
@@ -2236,9 +2515,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -2295,9 +2583,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -2390,9 +2687,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -2449,9 +2755,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -2515,9 +2830,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -2574,9 +2898,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -2640,9 +2973,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -2699,9 +3041,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -2812,9 +3163,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -2871,9 +3231,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -2953,9 +3322,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -3012,9 +3390,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -3082,9 +3469,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -3141,9 +3537,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -3152,12 +3557,12 @@ export const getGetOperationResponseMock = (
 				},
 				undefined,
 			]),
+			datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
 			validate_only: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
 				undefined,
 			]),
-			voter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 		},
 		undefined,
 	]),
@@ -3207,9 +3612,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -3266,9 +3680,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -3395,9 +3818,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -3454,9 +3886,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -3520,9 +3961,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -3579,9 +4029,18 @@ export const getGetOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -3706,9 +4165,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -3765,9 +4233,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -3810,7 +4287,18 @@ export const getAbandonOperationResponseMock = (
 					Array.from(
 						{ length: faker.number.int({ min: 1, max: 10 }) },
 						(_, i) => i + 1,
-					).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+					).map(() => ({
+						datacenter: faker.helpers.arrayElement([
+							faker.string.alpha({ length: { min: 10, max: 20 } }),
+							undefined,
+						]),
+						type: faker.helpers.arrayElement([
+							faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+							undefined,
+						]),
+					})),
 					undefined,
 				]),
 			},
@@ -3864,7 +4352,18 @@ export const getAbandonOperationResponseMock = (
 						Array.from(
 							{ length: faker.number.int({ min: 1, max: 10 }) },
 							(_, i) => i + 1,
-						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
 						undefined,
 					]),
 				})),
@@ -3919,7 +4418,18 @@ export const getAbandonOperationResponseMock = (
 						Array.from(
 							{ length: faker.number.int({ min: 1, max: 10 }) },
 							(_, i) => i + 1,
-						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
 						undefined,
 					]),
 				},
@@ -3978,9 +4488,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -4037,9 +4556,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -4132,9 +4660,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -4191,9 +4728,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -4257,9 +4803,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -4316,9 +4871,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -4382,9 +4946,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -4441,9 +5014,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -4554,9 +5136,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -4613,9 +5204,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -4695,9 +5295,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -4754,9 +5363,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -4824,9 +5442,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -4883,9 +5510,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -4894,12 +5530,12 @@ export const getAbandonOperationResponseMock = (
 				},
 				undefined,
 			]),
+			datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
 			validate_only: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
 				undefined,
 			]),
-			voter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 		},
 		undefined,
 	]),
@@ -4949,9 +5585,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -5008,9 +5653,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -5137,9 +5791,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -5196,9 +5859,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -5262,9 +5934,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -5321,9 +6002,18 @@ export const getAbandonOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -5448,9 +6138,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -5507,9 +6206,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -5552,7 +6260,18 @@ export const getResumeOperationResponseMock = (
 					Array.from(
 						{ length: faker.number.int({ min: 1, max: 10 }) },
 						(_, i) => i + 1,
-					).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+					).map(() => ({
+						datacenter: faker.helpers.arrayElement([
+							faker.string.alpha({ length: { min: 10, max: 20 } }),
+							undefined,
+						]),
+						type: faker.helpers.arrayElement([
+							faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+							undefined,
+						]),
+					})),
 					undefined,
 				]),
 			},
@@ -5606,7 +6325,18 @@ export const getResumeOperationResponseMock = (
 						Array.from(
 							{ length: faker.number.int({ min: 1, max: 10 }) },
 							(_, i) => i + 1,
-						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
 						undefined,
 					]),
 				})),
@@ -5661,7 +6391,18 @@ export const getResumeOperationResponseMock = (
 						Array.from(
 							{ length: faker.number.int({ min: 1, max: 10 }) },
 							(_, i) => i + 1,
-						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
 						undefined,
 					]),
 				},
@@ -5720,9 +6461,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -5779,9 +6529,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -5874,9 +6633,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -5933,9 +6701,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -5999,9 +6776,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -6058,9 +6844,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -6124,9 +6919,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -6183,9 +6987,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -6296,9 +7109,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -6355,9 +7177,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -6437,9 +7268,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -6496,9 +7336,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -6566,9 +7415,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -6625,9 +7483,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -6636,12 +7503,12 @@ export const getResumeOperationResponseMock = (
 				},
 				undefined,
 			]),
+			datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
 			validate_only: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
 				undefined,
 			]),
-			voter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 		},
 		undefined,
 	]),
@@ -6691,9 +7558,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -6750,9 +7626,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -6879,9 +7764,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -6938,9 +7832,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -7004,9 +7907,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -7063,9 +7975,18 @@ export const getResumeOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -7198,9 +8119,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -7259,9 +8189,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -7306,7 +8245,18 @@ export const getWatchOperationResponseMock = (
 							Array.from(
 								{ length: faker.number.int({ min: 1, max: 10 }) },
 								(_, i) => i + 1,
-							).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+							).map(() => ({
+								datacenter: faker.helpers.arrayElement([
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+									undefined,
+								]),
+								type: faker.helpers.arrayElement([
+									faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
+									undefined,
+								]),
+							})),
 							undefined,
 						]),
 					},
@@ -7365,9 +8315,18 @@ export const getWatchOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						})),
@@ -7424,9 +8383,18 @@ export const getWatchOperationResponseMock = (
 								Array.from(
 									{ length: faker.number.int({ min: 1, max: 10 }) },
 									(_, i) => i + 1,
-								).map(() =>
-									faker.string.alpha({ length: { min: 10, max: 20 } }),
-								),
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
 								undefined,
 							]),
 						},
@@ -7487,9 +8455,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -7548,9 +8525,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -7648,9 +8634,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -7709,9 +8704,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -7780,9 +8784,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -7841,9 +8854,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -7914,9 +8936,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -7975,9 +9006,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -8096,9 +9136,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -8157,9 +9206,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -8244,9 +9302,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -8305,9 +9372,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -8380,9 +9456,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -8441,9 +9526,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -8452,6 +9546,7 @@ export const getWatchOperationResponseMock = (
 						},
 						undefined,
 					]),
+					datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 					request_id: faker.helpers.arrayElement([
 						faker.string.uuid(),
 						undefined,
@@ -8460,7 +9555,6 @@ export const getWatchOperationResponseMock = (
 						faker.datatype.boolean(),
 						undefined,
 					]),
-					voter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 				},
 				undefined,
 			]),
@@ -8512,9 +9606,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -8573,9 +9676,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -8707,9 +9819,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -8768,9 +9889,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},
@@ -8839,9 +9969,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								})),
@@ -8900,9 +10039,18 @@ export const getWatchOperationResponseMock = (
 										Array.from(
 											{ length: faker.number.int({ min: 1, max: 10 }) },
 											(_, i) => i + 1,
-										).map(() =>
-											faker.string.alpha({ length: { min: 10, max: 20 } }),
-										),
+										).map(() => ({
+											datacenter: faker.helpers.arrayElement([
+												faker.string.alpha({ length: { min: 10, max: 20 } }),
+												undefined,
+											]),
+											type: faker.helpers.arrayElement([
+												faker.helpers.arrayElement(
+													Object.values(WebitelDcctlV1VoterRefType),
+												),
+												undefined,
+											]),
+										})),
 										undefined,
 									]),
 								},

@@ -676,7 +676,7 @@ func (x *SyncAppsRequest) GetRequestId() string {
 // Request message for DatacenterService.ChooseStateRecord.
 type ChooseStateRecordRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Payload to keep, as `payload_split_records` of the status shows it.
+	// Payload to keep, copied from an entry of Status.payload_split_records.
 	// Compared by every field but `update_time` and `voters`.
 	Record *StateRecord `protobuf:"bytes,1,opt,name=record,proto3" json:"record,omitempty"`
 	// Confirmations: `discarded_records`.
@@ -751,10 +751,9 @@ func (x *ChooseStateRecordRequest) GetRequestId() string {
 // Request message for DatacenterService.ReseedVoter.
 type ReseedVoterRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Voter to create `dcctl/state` on, a Consul KV that answers without it:
-	// the datacenter of the Consul KV in warm_standby (`dc_a`), `consul` in
-	// stretch. An empty arbiter is initialized with InitializeArbiter.
-	Voter string `protobuf:"bytes,1,opt,name=voter,proto3" json:"voter,omitempty"`
+	// Datacenter whose Consul KV answers without `dcctl/state`:
+	// `datacenters/{datacenter}`.
+	Datacenter string `protobuf:"bytes,1,opt,name=datacenter,proto3" json:"datacenter,omitempty"`
 	// Confirmations: `reseed_record`.
 	Confirmation *Confirmation `protobuf:"bytes,2,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// Run the preflight only and return the plan.
@@ -796,9 +795,9 @@ func (*ReseedVoterRequest) Descriptor() ([]byte, []int) {
 	return file_webitel_dcctl_v1_action_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *ReseedVoterRequest) GetVoter() string {
+func (x *ReseedVoterRequest) GetDatacenter() string {
 	if x != nil {
-		return x.Voter
+		return x.Datacenter
 	}
 	return ""
 }
@@ -894,9 +893,12 @@ const file_webitel_dcctl_v1_action_proto_rawDesc = "" +
 	"\fconfirmation\x18\x02 \x01(\v2\x1e.webitel.dcctl.v1.ConfirmationB\x04\xe2A\x01\x01R\fconfirmation\x12)\n" +
 	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\x12@\n" +
 	"\n" +
-	"request_id\x18\x04 \x01(\tB!\x92A\a\xa2\x02\x04uuid\xe2A\x01\x01\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\"\x83\x02\n" +
-	"\x12ReseedVoterRequest\x126\n" +
-	"\x05voter\x18\x01 \x01(\tB \xe2A\x01\x02\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,63}$R\x05voter\x12H\n" +
+	"request_id\x18\x04 \x01(\tB!\x92A\a\xa2\x02\x04uuid\xe2A\x01\x01\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\"\xba\x02\n" +
+	"\x12ReseedVoterRequest\x12m\n" +
+	"\n" +
+	"datacenter\x18\x01 \x01(\tBM\xe2A\x01\x02\xfaA\x1e\n" +
+	"\x1cdcctl.webitel.com/Datacenter\xbaH%r#2!^datacenters/[A-Za-z0-9_-]{1,63}$R\n" +
+	"datacenter\x12H\n" +
 	"\fconfirmation\x18\x02 \x01(\v2\x1e.webitel.dcctl.v1.ConfirmationB\x04\xe2A\x01\x01R\fconfirmation\x12)\n" +
 	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\x12@\n" +
 	"\n" +

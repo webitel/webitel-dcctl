@@ -5,6 +5,7 @@
  * Datacenter switching for Webitel. Errors are `Error` objects; tell them apart by `id`, not by the HTTP status.
  * OpenAPI spec version: v1
  */
+import type { WebitelDcctlV1VoterRef } from './webitelDcctlV1VoterRef';
 
 /**
  * A `dcctl/state` record as voters hold it: one payload of one revision of a
@@ -34,9 +35,7 @@ export interface WebitelDcctlV1StateRecord {
 	readonly update_time?: string;
 	/**
 	 * Voters that hold the record; in Status.payload_split_records, the
-	 * voters that hold this payload. A voter is named by the datacenter of its
-	 * Consul KV in warm_standby (`dc_a`), `consul` for the Consul of stretch,
-	 * or `arbiter`, as in the facts of the checks.
+	 * voters that hold this payload.
 	 */
-	readonly voters?: readonly string[];
+	readonly voters?: readonly WebitelDcctlV1VoterRef[];
 }

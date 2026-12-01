@@ -1177,6 +1177,106 @@
         ]
       }
     },
+    "/v1/datacenters/{datacenter}:reseedVoter": {
+      "post": {
+        "summary": "Creates `dcctl/state` on the Consul KV of the datacenter, which answers\nwithout it, as a copy of the record every other voter holds, when\nalignment does not copy it: with 2 datacenters and no arbiter, a record\non one voter of two is not in effect. warm_standby only: stretch has one\nConsul KV voter, with nothing to copy from, and an empty arbiter is\ninitialized with InitializeArbiter. Rejected while the operation that\nwrote the record is not in a final state.",
+        "operationId": "ReseedVoter",
+        "responses": {
+          "200": {
+            "description": "The operation: started, or the existing one for the same request_id. With validate_only, the checks and the plan of the operation that would start, with an empty name.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Operation"
+            }
+          },
+          "400": {
+            "description": "Rejected: `dcctl.request.invalid`, `dcctl.preflight.failed`, `dcctl.confirmation.required`, `dcctl.operation.running`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.operation.running",
+                "code": 400,
+                "status": "Bad Request",
+                "detail": "operation operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 is running",
+                "metadata": {
+                  "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong basic auth: `dcctl.auth.required`. Sent without `WWW-Authenticate`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.auth.required",
+                "code": 401,
+                "status": "Unauthorized",
+                "detail": "authentication required"
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.lock.busy",
+                "code": 409,
+                "status": "Conflict",
+                "detail": "dcctl/lock in dc_a is held by instance dcctl-b1 of dc_b for operation 0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10",
+                "metadata": {
+                  "holder": "dcctl-b1",
+                  "datacenter": "datacenters/dc_b",
+                  "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`).",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.lock.unavailable",
+                "code": 503,
+                "status": "Service Unavailable",
+                "detail": "dcctl/lock not taken: no kv answered (dc_a, dc_b)",
+                "metadata": {
+                  "datacenters": "dc_a,dc_b"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "datacenter",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.DatacenterService.ReseedVoterBody"
+            }
+          }
+        ],
+        "tags": [
+          "DatacenterService"
+        ]
+      }
+    },
     "/v1/datacenters/{datacenter}:switch": {
       "post": {
         "summary": "Planned switch of the active datacenter to this one.",
@@ -1626,101 +1726,6 @@
             "required": true,
             "schema": {
               "$ref": "#/definitions/webitel.dcctl.v1.InitializeDatacentersRequest"
-            }
-          }
-        ],
-        "tags": [
-          "DatacenterService"
-        ]
-      }
-    },
-    "/v1/datacenters:reseedVoter": {
-      "post": {
-        "summary": "Creates `dcctl/state` on a Consul KV voter that answers without it, as\na copy of the record every other voter holds, when alignment does not\ncopy it: with 2 datacenters and no arbiter, a record on one voter of two\nis not in effect. Rejected while the operation that wrote the record is\nnot in a final state.",
-        "operationId": "ReseedVoter",
-        "responses": {
-          "200": {
-            "description": "The operation: started, or the existing one for the same request_id. With validate_only, the checks and the plan of the operation that would start, with an empty name.",
-            "schema": {
-              "$ref": "#/definitions/webitel.dcctl.v1.Operation"
-            }
-          },
-          "400": {
-            "description": "Rejected: `dcctl.request.invalid`, `dcctl.preflight.failed`, `dcctl.confirmation.required`, `dcctl.operation.running`.",
-            "schema": {
-              "$ref": "#/definitions/webitel.dcctl.v1.Error"
-            },
-            "examples": {
-              "application/json": {
-                "id": "dcctl.operation.running",
-                "code": 400,
-                "status": "Bad Request",
-                "detail": "operation operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 is running",
-                "metadata": {
-                  "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or wrong basic auth: `dcctl.auth.required`. Sent without `WWW-Authenticate`.",
-            "schema": {
-              "$ref": "#/definitions/webitel.dcctl.v1.Error"
-            },
-            "examples": {
-              "application/json": {
-                "id": "dcctl.auth.required",
-                "code": 401,
-                "status": "Unauthorized",
-                "detail": "authentication required"
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.",
-            "schema": {
-              "$ref": "#/definitions/webitel.dcctl.v1.Error"
-            },
-            "examples": {
-              "application/json": {
-                "id": "dcctl.lock.busy",
-                "code": 409,
-                "status": "Conflict",
-                "detail": "dcctl/lock in dc_a is held by instance dcctl-b1 of dc_b for operation 0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10",
-                "metadata": {
-                  "holder": "dcctl-b1",
-                  "datacenter": "datacenters/dc_b",
-                  "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`).",
-            "schema": {
-              "$ref": "#/definitions/webitel.dcctl.v1.Error"
-            },
-            "examples": {
-              "application/json": {
-                "id": "dcctl.lock.unavailable",
-                "code": 503,
-                "status": "Service Unavailable",
-                "detail": "dcctl/lock not taken: no kv answered (dc_a, dc_b)",
-                "metadata": {
-                  "datacenters": "dc_a,dc_b"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "body",
-            "description": "Request message for DatacenterService.ReseedVoter.",
-            "in": "body",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/webitel.dcctl.v1.ReseedVoterRequest"
             }
           }
         ],
@@ -2610,23 +2615,6 @@
                 }
               }
             }
-          },
-          "409": {
-            "description": "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.",
-            "schema": {
-              "$ref": "#/definitions/webitel.dcctl.v1.Error"
-            },
-            "examples": {
-              "application/json": {
-                "id": "dcctl.request_id.mismatch",
-                "code": 409,
-                "status": "Conflict",
-                "detail": "request_id was used by another request",
-                "metadata": {
-                  "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
-                }
-              }
-            }
           }
         },
         "parameters": [
@@ -2711,7 +2699,7 @@
             }
           },
           "409": {
-            "description": "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.",
+            "description": "Conflict: `dcctl.lock.busy`.",
             "schema": {
               "$ref": "#/definitions/webitel.dcctl.v1.Error"
             },
@@ -3108,7 +3096,24 @@
                       }
                     }
                   }
-                ]
+                ],
+                "effective_record": {
+                  "generation": "7",
+                  "active_datacenter": "datacenters/dc_a",
+                  "operation": "operations/4e2a7d10-93c6-4b8f-a1d2-7c5e9f0b3a61",
+                  "patroni_timeline": "5",
+                  "update_time": "2026-11-20T16:02:11Z",
+                  "voters": [
+                    {
+                      "type": "DATACENTER",
+                      "datacenter": "datacenters/dc_a"
+                    },
+                    {
+                      "type": "DATACENTER",
+                      "datacenter": "datacenters/dc_b"
+                    }
+                  ]
+                }
               }
             }
           },
@@ -3269,7 +3274,7 @@
         },
         "facts": {
           "type": "object",
-          "description": "- `lag_bytes`: how far a datacenter or a Patroni member is behind its\n  leader;\n- `limit_bytes` (`patroni.target_lag`): the lag a planned switch allows,\n  `patroni.planned_max_lag_bytes` of the config;\n- `maximum_lag_bytes` (`patroni.target_candidate`): Patroni\n  `maximum_lag_on_failover`;\n- `divergence_bytes`: the WAL a datacenter holds that a rewind\n  discards, past the point where it left the history of the active\n  datacenter (`patroni.divergence`) or past what the failover target\n  received (`patroni.source_discard`);\n- `discard_bytes` (`patroni.candidate_loss`): the WAL a failover in\n  stretch discards.\n\nVoters in `voters` are named as in StateRecord.voters.",
+          "description": "- `lag_bytes`: how far a datacenter or a Patroni member is behind its\n  leader;\n- `limit_bytes` (`patroni.target_lag`): the lag a planned switch allows,\n  `patroni.planned_max_lag_bytes` of the config;\n- `maximum_lag_bytes` (`patroni.target_candidate`): Patroni\n  `maximum_lag_on_failover`;\n- `divergence_bytes`: the WAL a datacenter holds that a rewind\n  discards, past the point where it left the history of the active\n  datacenter (`patroni.divergence`) or past what the failover target\n  received (`patroni.source_discard`);\n- `discard_bytes` (`patroni.candidate_loss`): the WAL a failover in\n  stretch discards.\n\nFacts name datacenters without `datacenters/` (`dc_a`), and a voter by\nthe datacenter of its Consul KV in warm_standby, `consul` for the Consul\nof stretch, or `arbiter`.",
           "title": "Data the result is based on. Keys depend on the check. Numbers inside\nare JSON numbers, unlike int64 fields of the API, which are JSON strings.\nAmounts of WAL are in bytes:",
           "readOnly": true
         },
@@ -3310,7 +3315,7 @@
       "properties": {
         "record": {
           "$ref": "#/definitions/webitel.dcctl.v1.StateRecord",
-          "description": "Payload to keep, as `payload_split_records` of the status shows it.\nCompared by every field but `update_time` and `voters`."
+          "description": "Payload to keep, copied from an entry of Status.payload_split_records.\nCompared by every field but `update_time` and `voters`."
         },
         "confirmation": {
           "$ref": "#/definitions/webitel.dcctl.v1.Confirmation",
@@ -3353,11 +3358,11 @@
             "type": "object",
             "$ref": "#/definitions/webitel.dcctl.v1.StateRecord"
           },
-          "description": "ChooseStateRecord: the payloads the choice discards, every other payload\nof the revision of the chosen record, as the preflight lists them. The\nchoice is rejected with CONFIRMATION_REQUIRED unless they are exactly\nthe payloads it would discard. Compared by every field but `update_time`\nand `voters`."
+          "description": "ChooseStateRecord: the payloads the choice discards, copied from\nStatus.payload_split_records: every entry other than the chosen one with\nits `generation`, `revision` and `active_datacenter`. The choice is\nrejected with CONFIRMATION_REQUIRED unless they are exactly the payloads\nthe voters hold besides the chosen one. Compared by every field but\n`update_time` and `voters`."
         },
         "reseed_record": {
           "$ref": "#/definitions/webitel.dcctl.v1.StateRecord",
-          "description": "ReseedVoter: the record to copy, as the preflight shows it. The reseed\nis rejected with CONFIRMATION_REQUIRED unless every voter that holds\n`dcctl/state` holds exactly this payload. Compared by every field but\n`update_time` and `voters`."
+          "description": "ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`."
         }
       },
       "description": "Operator confirmations of risky effects. A confirmation that does not apply\nto the current situation is ignored and not stored in the operation."
@@ -4020,6 +4025,25 @@
       },
       "description": "Request message for DatacenterService.RepointDatacenter."
     },
+    "webitel.dcctl.v1.DatacenterService.ReseedVoterBody": {
+      "type": "object",
+      "properties": {
+        "confirmation": {
+          "$ref": "#/definitions/webitel.dcctl.v1.Confirmation",
+          "description": "Confirmations: `reseed_record`."
+        },
+        "validate_only": {
+          "type": "boolean",
+          "description": "Run the preflight only and return the plan."
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Idempotency key, UUID v4. A repeat with the same body returns the\nexisting operation; with another body it fails with REQUEST_ID_MISMATCH."
+        }
+      },
+      "description": "Request message for DatacenterService.ReseedVoter."
+    },
     "webitel.dcctl.v1.DatacenterService.SwitchDatacenterBody": {
       "type": "object",
       "properties": {
@@ -4462,7 +4486,7 @@
         },
         "target": {
           "type": "string",
-          "description": "Datacenter the action targets: the winner for RESOLVE_CONFLICT, the\nactive datacenter for INITIALIZE and SYNC_APPS, the active datacenter of\nthe chosen record for CHOOSE_STATE_RECORD, empty for INITIALIZE_ARBITER\nand RESEED_VOTER.",
+          "description": "Datacenter the action targets: the winner for RESOLVE_CONFLICT, the\nactive datacenter for INITIALIZE and SYNC_APPS, the active datacenter of\nthe chosen record for CHOOSE_STATE_RECORD, the datacenter whose Consul KV\nis reseeded for RESEED_VOTER, empty for INITIALIZE_ARBITER.",
           "readOnly": true
         },
         "confirmation": {
@@ -4803,7 +4827,7 @@
       "properties": {
         "confirmation": {
           "$ref": "#/definitions/webitel.dcctl.v1.Confirmation",
-          "description": "Confirmations: `isolation` to revert the new generation of the\noperation while voters that do not answer, or a Consul KV that lost the\nkey, may hold it and make it committed (`op.generation_determined`). A\ncommitted generation stays. The record of a RESOLVE_CONFLICT or\nINITIALIZE is never reverted, so the isolation does not apply there:\nwhile voters hold or may hold such a record that is not committed, the\nabandon is rejected and the operation is resumed instead."
+          "description": "Confirmations: `isolation` to revert the new generation of the\noperation while voters that do not answer, or a Consul KV that lost the\nkey, may hold it and make it committed (`op.generation_determined`). A\ncommitted generation stays. The record of a RESOLVE_CONFLICT or\nINITIALIZE is never reverted, so the isolation does not apply there\nand the operation is resumed instead. A RESOLVE_CONFLICT is not\nabandoned while any voter holds its record, or a voter that does not\nanswer, cannot be read or is a Consul KV without the key may hold it.\nAn INITIALIZE is not abandoned while voters hold its record that is\nnot committed, or, with no voter holding it, a voter that does not\nanswer or cannot be read may hold it."
         },
         "validate_only": {
           "type": "boolean",
@@ -4812,7 +4836,7 @@
         "request_id": {
           "type": "string",
           "format": "uuid",
-          "description": "Idempotency key, UUID v4. A repeat with the same body returns the\noperation; with another body it fails with REQUEST_ID_MISMATCH."
+          "description": "Idempotency key, UUID v4. A repeat with the same body returns the\noperation; with another body it fails with REQUEST_ID_MISMATCH. The\nserver does not serve it yet: a request with it, other than\nvalidate_only, is answered UNIMPLEMENTED."
         }
       },
       "description": "Request message for OperationService.AbandonOperation."
@@ -4831,7 +4855,7 @@
         "request_id": {
           "type": "string",
           "format": "uuid",
-          "description": "Idempotency key, UUID v4. A repeat with the same body returns the\noperation; with another body it fails with REQUEST_ID_MISMATCH."
+          "description": "Idempotency key, UUID v4. A repeat with the same body returns the\noperation; with another body it fails with REQUEST_ID_MISMATCH. The\nserver does not serve it yet: a request with it, other than\nvalidate_only, is answered UNIMPLEMENTED."
         }
       },
       "description": "Request message for OperationService.ResumeOperation."
@@ -4894,9 +4918,9 @@
     "webitel.dcctl.v1.ReseedVoterRequest": {
       "type": "object",
       "properties": {
-        "voter": {
+        "datacenter": {
           "type": "string",
-          "description": "Voter to create `dcctl/state` on, a Consul KV that answers without it:\nthe datacenter of the Consul KV in warm_standby (`dc_a`), `consul` in\nstretch. An empty arbiter is initialized with InitializeArbiter."
+          "description": "Datacenter whose Consul KV answers without `dcctl/state`:\n`datacenters/{datacenter}`."
         },
         "confirmation": {
           "$ref": "#/definitions/webitel.dcctl.v1.Confirmation",
@@ -4914,7 +4938,7 @@
       },
       "description": "Request message for DatacenterService.ReseedVoter.",
       "required": [
-        "voter"
+        "datacenter"
       ]
     },
     "webitel.dcctl.v1.ResolveConflictRequest": {
@@ -5055,9 +5079,10 @@
         "voters": {
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "object",
+            "$ref": "#/definitions/webitel.dcctl.v1.VoterRef"
           },
-          "description": "Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. A voter is named by the datacenter of its\nConsul KV in warm_standby (`dc_a`), `consul` for the Consul of stretch,\nor `arbiter`, as in the facts of the checks.",
+          "description": "Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.",
           "readOnly": true
         }
       },
@@ -5205,6 +5230,20 @@
           },
           "description": "Payload splits: the voters of a record hold different payloads of its\nrevision and none of them is on a majority. One entry per payload, with\nthe voters that hold it; the payloads of one record share `generation`,\n`revision` and `active_datacenter`. Shown for the effective record, a\nconflict side and an undetermined record. Actions that change the record\nare rejected until one payload is kept with ChooseStateRecord.",
           "readOnly": true
+        },
+        "effective_record": {
+          "$ref": "#/definitions/webitel.dcctl.v1.StateRecord",
+          "description": "The effective record with every voter that holds it, while its payload\nis settled: on every voter of its revision or on a majority. Absent\nwhen there is no effective record, when it does not tell the active\ndatacenter, and during a payload split.",
+          "readOnly": true
+        },
+        "uncommitted_records": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/webitel.dcctl.v1.StateRecord"
+          },
+          "description": "Uncommitted records: above the effective generation, or any record when\nnone is in effect, not forced, and not on a majority even if every voter\nthat does not answer or cannot be read held them; also the other records\nof the generation of a forced effective record that is not on a\nmajority. With 2 datacenters and no arbiter, the record of the Consul KV\nthat kept the key is one when the other lost it; see ReseedVoter.",
+          "readOnly": true
         }
       },
       "description": "Summary state of the installation as seen by the instance in `observer`.\nBuilt from the last collection cycle; reads are not forwarded."
@@ -5244,7 +5283,7 @@
           "readOnly": true
         },
         "voter_type": {
-          "$ref": "#/definitions/webitel.dcctl.v1.Status.Voter.Type",
+          "$ref": "#/definitions/webitel.dcctl.v1.VoterRef.Type",
           "description": "Voter of a voter alarm (VOTER_UNREACHABLE, ARBITER_UNINITIALIZED); the\ndatacenter of a DATACENTER voter is in `datacenter`. Not set for\nother alarms.",
           "readOnly": true
         }
@@ -5382,7 +5421,7 @@
       "type": "object",
       "properties": {
         "type": {
-          "$ref": "#/definitions/webitel.dcctl.v1.Status.Voter.Type",
+          "$ref": "#/definitions/webitel.dcctl.v1.VoterRef.Type",
           "description": "Voter kind.",
           "readOnly": true
         },
@@ -5429,16 +5468,6 @@
         }
       },
       "description": "A voter: the Consul KV of a datacenter or the arbiter."
-    },
-    "webitel.dcctl.v1.Status.Voter.Type": {
-      "type": "string",
-      "enum": [
-        "TYPE_UNSPECIFIED",
-        "DATACENTER",
-        "ARBITER"
-      ],
-      "default": "TYPE_UNSPECIFIED",
-      "description": "Voter kind.\n\n - TYPE_UNSPECIFIED: Not set.\n - DATACENTER: Consul KV of the datacenter in `datacenter`; in stretch, of the\ncluster-wide Consul, with `datacenter` empty.\n - ARBITER: The arbiter."
     },
     "webitel.dcctl.v1.SwitchDatacenterRequest": {
       "type": "object",
@@ -5520,6 +5549,32 @@
         }
       },
       "description": "One violation of BadRequest or PreconditionFailure."
+    },
+    "webitel.dcctl.v1.VoterRef": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "$ref": "#/definitions/webitel.dcctl.v1.VoterRef.Type",
+          "description": "Voter kind.",
+          "readOnly": true
+        },
+        "datacenter": {
+          "type": "string",
+          "description": "Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.",
+          "readOnly": true
+        }
+      },
+      "description": "A voter: the Consul KV of a datacenter or the arbiter."
+    },
+    "webitel.dcctl.v1.VoterRef.Type": {
+      "type": "string",
+      "enum": [
+        "TYPE_UNSPECIFIED",
+        "DATACENTER",
+        "ARBITER"
+      ],
+      "default": "TYPE_UNSPECIFIED",
+      "description": "Voter kind.\n\n - TYPE_UNSPECIFIED: Not set.\n - DATACENTER: Consul KV of the datacenter in `datacenter`; in stretch, of the\ncluster-wide Consul, with `datacenter` empty.\n - ARBITER: The arbiter."
     }
   },
   "securityDefinitions": {

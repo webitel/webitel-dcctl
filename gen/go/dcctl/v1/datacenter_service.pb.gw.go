@@ -595,6 +595,7 @@ func request_DatacenterService_ReseedVoter_0(ctx context.Context, marshaler runt
 	var (
 		protoReq ReseedVoterRequest
 		metadata runtime.ServerMetadata
+		err      error
 	)
 	dec := marshaler.NewDecoder(req.Body)
 	if err := dec.Decode(&protoReq); err != nil && !errors.Is(err, io.EOF) {
@@ -604,6 +605,14 @@ func request_DatacenterService_ReseedVoter_0(ctx context.Context, marshaler runt
 		if _, err := td.Token(); !errors.Is(err, io.EOF) {
 			return nil, metadata, status.Error(codes.InvalidArgument, "unexpected data after request body")
 		}
+	}
+	val, ok := pathParams["datacenter"]
+	if !ok {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "datacenter")
+	}
+	protoReq.Datacenter, err = runtime.String(val)
+	if err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "datacenter", err)
 	}
 	if req.Body != nil {
 		_, _ = io.Copy(io.Discard, req.Body)
@@ -616,6 +625,7 @@ func local_request_DatacenterService_ReseedVoter_0(ctx context.Context, marshale
 	var (
 		protoReq ReseedVoterRequest
 		metadata runtime.ServerMetadata
+		err      error
 	)
 	dec := marshaler.NewDecoder(req.Body)
 	if err := dec.Decode(&protoReq); err != nil && !errors.Is(err, io.EOF) {
@@ -625,6 +635,14 @@ func local_request_DatacenterService_ReseedVoter_0(ctx context.Context, marshale
 		if _, err := td.Token(); !errors.Is(err, io.EOF) {
 			return nil, metadata, status.Error(codes.InvalidArgument, "unexpected data after request body")
 		}
+	}
+	val, ok := pathParams["datacenter"]
+	if !ok {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "datacenter")
+	}
+	protoReq.Datacenter, err = runtime.String(val)
+	if err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "datacenter", err)
 	}
 	msg, err := server.ReseedVoter(ctx, &protoReq)
 	return msg, metadata, err
@@ -882,7 +900,7 @@ func RegisterDatacenterServiceHandlerServer(ctx context.Context, mux *runtime.Se
 		var stream runtime.ServerTransportStream
 		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/webitel.dcctl.v1.DatacenterService/ReseedVoter", runtime.WithHTTPPathPattern("/v1/datacenters:reseedVoter"))
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/webitel.dcctl.v1.DatacenterService/ReseedVoter", runtime.WithHTTPPathPattern("/v1/{datacenter=datacenters/*}:reseedVoter"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -1144,7 +1162,7 @@ func RegisterDatacenterServiceHandlerClient(ctx context.Context, mux *runtime.Se
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/webitel.dcctl.v1.DatacenterService/ReseedVoter", runtime.WithHTTPPathPattern("/v1/datacenters:reseedVoter"))
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/webitel.dcctl.v1.DatacenterService/ReseedVoter", runtime.WithHTTPPathPattern("/v1/{datacenter=datacenters/*}:reseedVoter"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -1173,7 +1191,7 @@ var (
 	pattern_DatacenterService_SyncApps_0                = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "datacenters"}, "syncApps"))
 	pattern_DatacenterService_InitializeArbiter_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "arbiter"}, "initialize"))
 	pattern_DatacenterService_ChooseStateRecord_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "datacenters"}, "chooseStateRecord"))
-	pattern_DatacenterService_ReseedVoter_0             = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "datacenters"}, "reseedVoter"))
+	pattern_DatacenterService_ReseedVoter_0             = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 1, 0, 4, 2, 5, 2}, []string{"v1", "datacenters", "datacenter"}, "reseedVoter"))
 )
 
 var (

@@ -57,20 +57,23 @@ message Confirmation {
     (buf.validate.field).int64.gte = 0
   ];
 
-  // ChooseStateRecord: the payloads the choice discards, every other payload
-  // of the revision of the chosen record, as the preflight lists them. The
-  // choice is rejected with CONFIRMATION_REQUIRED unless they are exactly
-  // the payloads it would discard. Compared by every field but `update_time`
-  // and `voters`.
+  // ChooseStateRecord: the payloads the choice discards, copied from
+  // Status.payload_split_records: every entry other than the chosen one with
+  // its `generation`, `revision` and `active_datacenter`. The choice is
+  // rejected with CONFIRMATION_REQUIRED unless they are exactly the payloads
+  // the voters hold besides the chosen one. Compared by every field but
+  // `update_time` and `voters`.
   repeated StateRecord discarded_records = 4 [
     (google.api.field_behavior) = OPTIONAL,
-    (buf.validate.field).repeated.max_items = 16
+    (buf.validate.field).repeated.max_items = 64
   ];
 
-  // ReseedVoter: the record to copy, as the preflight shows it. The reseed
-  // is rejected with CONFIRMATION_REQUIRED unless every voter that holds
-  // `dcctl/state` holds exactly this payload. Compared by every field but
-  // `update_time` and `voters`.
+  // ReseedVoter: the record to copy, copied from Status.effective_record or,
+  // without an effective record, from the only entry of
+  // Status.uncommitted_records. The reseed is rejected with
+  // CONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds
+  // exactly this payload. Compared by every field but `update_time` and
+  // `voters`.
   StateRecord reseed_record = 5 [(google.api.field_behavior) = OPTIONAL];
 }
 
@@ -132,10 +135,32 @@ message StateRecord {
   google.protobuf.Timestamp update_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Voters that hold the record; in Status.payload_split_records, the
-  // voters that hold this payload. A voter is named by the datacenter of its
-  // Consul KV in warm_standby (`dc_a`), `consul` for the Consul of stretch,
-  // or `arbiter`, as in the facts of the checks.
-  repeated string voters = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // voters that hold this payload.
+  repeated VoterRef voters = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// A voter: the Consul KV of a datacenter or the arbiter.
+message VoterRef {
+  // Voter kind.
+  enum Type {
+    // Not set.
+    TYPE_UNSPECIFIED = 0;
+    // Consul KV of the datacenter in `datacenter`; in stretch, of the
+    // cluster-wide Consul, with `datacenter` empty.
+    DATACENTER = 1;
+    // The arbiter.
+    ARBITER = 2;
+  }
+
+  // Voter kind.
+  Type type = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Datacenter of a DATACENTER voter. Empty in stretch, where the only
+  // DATACENTER voter is the cluster-wide Consul.
+  string datacenter = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "dcctl.webitel.com/Datacenter"
+  ];
 }
 
 // Error of an operation, step or system action, with the same meaning as an

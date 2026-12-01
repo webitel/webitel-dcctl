@@ -37,6 +37,13 @@ export interface WebitelDcctlV1Status {
 	readonly datacenters?: readonly WebitelDcctlV1Datacenter[];
 	/** Datacenter with the Patroni primary (warm_standby) or leader (stretch). */
 	readonly detected_active_datacenter?: string;
+	/**
+	 * The effective record with every voter that holds it, while its payload
+	 * is settled: on every voter of its revision or on a majority. Absent
+	 * when there is no effective record, when it does not tell the active
+	 * datacenter, and during a payload split.
+	 */
+	readonly effective_record?: WebitelDcctlV1StateRecord;
 	/** The effective state was written in FORCED mode. */
 	readonly forced?: boolean;
 	/** Generation of the effective state. */
@@ -79,6 +86,15 @@ export interface WebitelDcctlV1Status {
 	readonly profile?: WebitelDcctlV1StatusProfile;
 	/** Quorum. */
 	readonly quorum?: WebitelDcctlV1StatusQuorum;
+	/**
+	 * Uncommitted records: above the effective generation, or any record when
+	 * none is in effect, not forced, and not on a majority even if every voter
+	 * that does not answer or cannot be read held them; also the other records
+	 * of the generation of a forced effective record that is not on a
+	 * majority. With 2 datacenters and no arbiter, the record of the Consul KV
+	 * that kept the key is one when the other lost it; see ReseedVoter.
+	 */
+	readonly uncommitted_records?: readonly WebitelDcctlV1StateRecord[];
 	/** When the effective state was written. For display only. */
 	readonly update_time?: string;
 	/** Voters. */

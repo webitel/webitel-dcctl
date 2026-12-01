@@ -13,11 +13,12 @@ import type { WebitelDcctlV1StateRecord } from './webitelDcctlV1StateRecord';
  */
 export interface WebitelDcctlV1Confirmation {
 	/**
-	 * ChooseStateRecord: the payloads the choice discards, every other payload
-	 * of the revision of the chosen record, as the preflight lists them. The
-	 * choice is rejected with CONFIRMATION_REQUIRED unless they are exactly
-	 * the payloads it would discard. Compared by every field but `update_time`
-	 * and `voters`.
+	 * ChooseStateRecord: the payloads the choice discards, copied from
+	 * Status.payload_split_records: every entry other than the chosen one with
+	 * its `generation`, `revision` and `active_datacenter`. The choice is
+	 * rejected with CONFIRMATION_REQUIRED unless they are exactly the payloads
+	 * the voters hold besides the chosen one. Compared by every field but
+	 * `update_time` and `voters`.
 	 */
 	discarded_records?: WebitelDcctlV1StateRecord[];
 	/**
@@ -34,10 +35,12 @@ export interface WebitelDcctlV1Confirmation {
 	/** The failover target does not have the largest received LSN. */
 	not_max_lsn?: boolean;
 	/**
-	 * ReseedVoter: the record to copy, as the preflight shows it. The reseed
-	 * is rejected with CONFIRMATION_REQUIRED unless every voter that holds
-	 * `dcctl/state` holds exactly this payload. Compared by every field but
-	 * `update_time` and `voters`.
+	 * ReseedVoter: the record to copy, copied from Status.effective_record or,
+	 * without an effective record, from the only entry of
+	 * Status.uncommitted_records. The reseed is rejected with
+	 * CONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds
+	 * exactly this payload. Compared by every field but `update_time` and
+	 * `voters`.
 	 */
 	reseed_record?: WebitelDcctlV1StateRecord;
 }

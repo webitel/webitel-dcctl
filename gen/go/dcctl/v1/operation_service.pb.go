@@ -236,7 +236,9 @@ type ResumeOperationRequest struct {
 	// Run the preflight only.
 	ValidateOnly bool `protobuf:"varint,3,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`
 	// Idempotency key, UUID v4. A repeat with the same body returns the
-	// operation; with another body it fails with REQUEST_ID_MISMATCH.
+	// operation; with another body it fails with REQUEST_ID_MISMATCH. The
+	// server does not serve it yet: a request with it, other than
+	// validate_only, is answered UNIMPLEMENTED.
 	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -309,14 +311,20 @@ type AbandonOperationRequest struct {
 	// operation while voters that do not answer, or a Consul KV that lost the
 	// key, may hold it and make it committed (`op.generation_determined`). A
 	// committed generation stays. The record of a RESOLVE_CONFLICT or
-	// INITIALIZE is never reverted, so the isolation does not apply there:
-	// while voters hold or may hold such a record that is not committed, the
-	// abandon is rejected and the operation is resumed instead.
+	// INITIALIZE is never reverted, so the isolation does not apply there
+	// and the operation is resumed instead. A RESOLVE_CONFLICT is not
+	// abandoned while any voter holds its record, or a voter that does not
+	// answer, cannot be read or is a Consul KV without the key may hold it.
+	// An INITIALIZE is not abandoned while voters hold its record that is
+	// not committed, or, with no voter holding it, a voter that does not
+	// answer or cannot be read may hold it.
 	Confirmation *Confirmation `protobuf:"bytes,2,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// Run the preflight only.
 	ValidateOnly bool `protobuf:"varint,3,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`
 	// Idempotency key, UUID v4. A repeat with the same body returns the
-	// operation; with another body it fails with REQUEST_ID_MISMATCH.
+	// operation; with another body it fails with REQUEST_ID_MISMATCH. The
+	// server does not serve it yet: a request with it, other than
+	// validate_only, is answered UNIMPLEMENTED.
 	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -413,7 +421,7 @@ const file_webitel_dcctl_v1_operation_service_proto_rawDesc = "" +
 	"\fconfirmation\x18\x02 \x01(\v2\x1e.webitel.dcctl.v1.ConfirmationB\x04\xe2A\x01\x01R\fconfirmation\x12)\n" +
 	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\x12@\n" +
 	"\n" +
-	"request_id\x18\x04 \x01(\tB!\x92A\a\xa2\x02\x04uuid\xe2A\x01\x01\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId2\x81W\n" +
+	"request_id\x18\x04 \x01(\tB!\x92A\a\xa2\x02\x04uuid\xe2A\x01\x01\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId2\xabT\n" +
 	"\x10OperationService\x12\xf3\x16\n" +
 	"\x0eListOperations\x12'.webitel.dcctl.v1.ListOperationsRequest\x1a(.webitel.dcctl.v1.ListOperationsResponse\"\x8d\x16\x92A\xf3\x15J\x8e\x11\n" +
 	"\x03200\x12\x86\x11\n" +
@@ -461,8 +469,8 @@ const file_webitel_dcctl_v1_operation_service_proto_rawDesc = "" +
 	"\x03503\x12\xd9\x02\n" +
 	"nThe operation is not found, but a copy of `dcctl/op` that may hold it is not readable: `dcctl.kv.unavailable`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xc9\x01\n" +
-	"\x10application/json\x12\xb4\x01{\"id\":\"dcctl.kv.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the operation may be in a copy of dcctl/op that is not readable\",\"metadata\":{\"datacenters\":\"dc_b\"}}\x82\xd3\xe4\x93\x02\x1f\x12\x1d/v1/{name=operations/*}:watch0\x01\x12\xf4\r\n" +
-	"\x0fResumeOperation\x12(.webitel.dcctl.v1.ResumeOperationRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\x99\r\x92A\xec\fJ`\n" +
+	"\x10application/json\x12\xb4\x01{\"id\":\"dcctl.kv.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the operation may be in a copy of dcctl/op that is not readable\",\"metadata\":{\"datacenters\":\"dc_b\"}}\x82\xd3\xe4\x93\x02\x1f\x12\x1d/v1/{name=operations/*}:watch0\x01\x12\xd7\r\n" +
+	"\x0fResumeOperation\x12(.webitel.dcctl.v1.ResumeOperationRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\xfc\f\x92A\xcf\fJ`\n" +
 	"\x03200\x12Y\n" +
 	"WThe resumed operation. With validate_only, the operation with the checks of the resume.J\xaa\x03\n" +
 	"\x03400\x12\xa2\x03\n" +
@@ -472,17 +480,16 @@ const file_webitel_dcctl_v1_operation_service_proto_rawDesc = "" +
 	"\x03404\x12\xbb\x02\n" +
 	"/No such operation: `dcctl.operation.not_found`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xea\x01\n" +
-	"\x10application/json\x12\xd5\x01{\"id\":\"dcctl.operation.not_found\",\"code\":404,\"status\":\"Not Found\",\"detail\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 is not found\",\"metadata\":{\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"}}J\xa4\x03\n" +
-	"\x03409\x12\x9c\x03\n" +
-	"9Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.\x12\x1b\n" +
+	"\x10application/json\x12\xd5\x01{\"id\":\"dcctl.operation.not_found\",\"code\":404,\"status\":\"Not Found\",\"detail\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 is not found\",\"metadata\":{\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"}}J\x87\x03\n" +
+	"\x03409\x12\xff\x02\n" +
+	"\x1cConflict: `dcctl.lock.busy`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xc1\x02\n" +
 	"\x10application/json\x12\xac\x02{\"id\":\"dcctl.lock.busy\",\"code\":409,\"status\":\"Conflict\",\"detail\":\"dcctl/lock in dc_a is held by instance dcctl-b1 of dc_b for operation 0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\",\"metadata\":{\"holder\":\"dcctl-b1\",\"datacenter\":\"datacenters/dc_b\",\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"}}J\xed\x02\n" +
 	"\x03503\x12\xe5\x02\n" +
 	"\x89\x01The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`).\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xb9\x01\n" +
-	"\x10application/json\x12\xa4\x01{\"id\":\"dcctl.leader.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the leading instance is critical in Consul\",\"metadata\":{\"instance\":\"dcctl-b1\"}}\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/{name=operations/*}:resume\x12\x9c\n" +
-	"\n" +
-	"\x10AbandonOperation\x12).webitel.dcctl.v1.AbandonOperationRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\xbf\t\x92A\x91\tJc\n" +
+	"\x10application/json\x12\xa4\x01{\"id\":\"dcctl.leader.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the leading instance is critical in Consul\",\"metadata\":{\"instance\":\"dcctl-b1\"}}\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/{name=operations/*}:resume\x12\xe3\a\n" +
+	"\x10AbandonOperation\x12).webitel.dcctl.v1.AbandonOperationRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\x86\a\x92A\xd8\x06Jc\n" +
 	"\x03200\x12\\\n" +
 	"ZThe abandoned operation. With validate_only, the operation with the checks of the abandon.J\xaa\x03\n" +
 	"\x03400\x12\xa2\x03\n" +
@@ -492,11 +499,7 @@ const file_webitel_dcctl_v1_operation_service_proto_rawDesc = "" +
 	"\x03404\x12\xbb\x02\n" +
 	"/No such operation: `dcctl.operation.not_found`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xea\x01\n" +
-	"\x10application/json\x12\xd5\x01{\"id\":\"dcctl.operation.not_found\",\"code\":404,\"status\":\"Not Found\",\"detail\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 is not found\",\"metadata\":{\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"}}J\xb6\x02\n" +
-	"\x03409\x12\xae\x02\n" +
-	"9Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.\x12\x1b\n" +
-	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xd3\x01\n" +
-	"\x10application/json\x12\xbe\x01{\"id\":\"dcctl.request_id.mismatch\",\"code\":409,\"status\":\"Conflict\",\"detail\":\"request_id was used by another request\",\"metadata\":{\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"}}\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/{name=operations/*}:abandonB:Z8github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1b\x06proto3"
+	"\x10application/json\x12\xd5\x01{\"id\":\"dcctl.operation.not_found\",\"code\":404,\"status\":\"Not Found\",\"detail\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 is not found\",\"metadata\":{\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"}}\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/{name=operations/*}:abandonB:Z8github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1b\x06proto3"
 
 var (
 	file_webitel_dcctl_v1_operation_service_proto_rawDescOnce sync.Once

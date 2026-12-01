@@ -30,6 +30,8 @@ export const ListJournalEntriesQueryParams = zod.object({
 });
 
 export const listJournalEntriesResponseJournalEntriesItemAlarmTypeDefault = `TYPE_UNSPECIFIED`;
+export const listJournalEntriesResponseJournalEntriesItemConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listJournalEntriesResponseJournalEntriesItemConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listJournalEntriesResponseJournalEntriesItemOperationTypeDefault = `TYPE_UNSPECIFIED`;
 export const listJournalEntriesResponseJournalEntriesItemResultDefault = `RESULT_UNSPECIFIED`;
 export const listJournalEntriesResponseJournalEntriesItemStepTypeDefault = `TYPE_UNSPECIFIED`;
@@ -110,10 +112,33 @@ export const ListJournalEntriesResponse = zod
 														'When the payload was written. For display only.',
 													),
 												voters: zod
-													.array(zod.string())
+													.array(
+														zod
+															.object({
+																datacenter: zod
+																	.string()
+																	.optional()
+																	.describe(
+																		'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+																	),
+																type: zod
+																	.enum([
+																		'TYPE_UNSPECIFIED',
+																		'DATACENTER',
+																		'ARBITER',
+																	])
+																	.default(
+																		listJournalEntriesResponseJournalEntriesItemConfirmationDiscardedRecordsItemVotersItemTypeDefault,
+																	)
+																	.describe('Voter kind.'),
+															})
+															.describe(
+																'A voter: the Consul KV of a datacenter or the arbiter.',
+															),
+													)
 													.optional()
 													.describe(
-														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. A voter is named by the datacenter of its\nConsul KV in warm_standby (`dc_a`), `consul` for the Consul of stretch,\nor `arbiter`, as in the facts of the checks.',
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
 													),
 											})
 											.describe(
@@ -122,7 +147,7 @@ export const ListJournalEntriesResponse = zod
 									)
 									.optional()
 									.describe(
-										'ChooseStateRecord: the payloads the choice discards, every other payload\nof the revision of the chosen record, as the preflight lists them. The\nchoice is rejected with CONFIRMATION_REQUIRED unless they are exactly\nthe payloads it would discard. Compared by every field but `update_time`\nand `voters`.',
+										'ChooseStateRecord: the payloads the choice discards, copied from\nStatus.payload_split_records: every entry other than the chosen one with\nits `generation`, `revision` and `active_datacenter`. The choice is\nrejected with CONFIRMATION_REQUIRED unless they are exactly the payloads\nthe voters hold besides the chosen one. Compared by every field but\n`update_time` and `voters`.',
 									),
 								isolation: zod
 									.boolean()
@@ -179,15 +204,38 @@ export const ListJournalEntriesResponse = zod
 												'When the payload was written. For display only.',
 											),
 										voters: zod
-											.array(zod.string())
+											.array(
+												zod
+													.object({
+														datacenter: zod
+															.string()
+															.optional()
+															.describe(
+																'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+															),
+														type: zod
+															.enum([
+																'TYPE_UNSPECIFIED',
+																'DATACENTER',
+																'ARBITER',
+															])
+															.default(
+																listJournalEntriesResponseJournalEntriesItemConfirmationReseedRecordVotersItemTypeDefault,
+															)
+															.describe('Voter kind.'),
+													})
+													.describe(
+														'A voter: the Consul KV of a datacenter or the arbiter.',
+													),
+											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. A voter is named by the datacenter of its\nConsul KV in warm_standby (`dc_a`), `consul` for the Consul of stretch,\nor `arbiter`, as in the facts of the checks.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
 											),
 									})
 									.optional()
 									.describe(
-										'ReseedVoter: the record to copy, as the preflight shows it. The reseed\nis rejected with CONFIRMATION_REQUIRED unless every voter that holds\n`dcctl/state` holds exactly this payload. Compared by every field but\n`update_time` and `voters`.',
+										'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 									),
 							})
 							.optional()

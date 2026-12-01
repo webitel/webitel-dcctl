@@ -20,6 +20,8 @@
  * - `discard_bytes` (`patroni.candidate_loss`): the WAL a failover in
  *   stretch discards.
  *
- * Voters in `voters` are named as in StateRecord.voters.
+ * Facts name datacenters without `datacenters/` (`dc_a`), and a voter by
+ * the datacenter of its Consul KV in warm_standby, `consul` for the Consul
+ * of stretch, or `arbiter`.
  */
 export type WebitelDcctlV1CheckFacts = { [key: string]: unknown };

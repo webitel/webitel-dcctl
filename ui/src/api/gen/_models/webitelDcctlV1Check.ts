@@ -45,7 +45,9 @@ export interface WebitelDcctlV1Check {
 	 * - `discard_bytes` (`patroni.candidate_loss`): the WAL a failover in
 	 *   stretch discards.
 	 *
-	 * Voters in `voters` are named as in StateRecord.voters.
+	 * Facts name datacenters without `datacenters/` (`dc_a`), and a voter by
+	 * the datacenter of its Consul KV in warm_standby, `consul` for the Consul
+	 * of stretch, or `arbiter`.
 	 */
 	readonly facts?: WebitelDcctlV1CheckFacts;
 	/** Stable check identifier, for example `coord.lock_free`. */
