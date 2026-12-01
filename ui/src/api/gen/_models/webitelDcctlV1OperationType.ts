@@ -19,6 +19,8 @@
  *  - INITIALIZE: Create the initial dcctl state.
  *  - INITIALIZE_ARBITER: Initialize an empty arbiter.
  *  - SYNC_APPS: Bring the apps of the active datacenter to the desired state.
+ *  - CHOOSE_STATE_RECORD: Keep one payload of a record split between voters.
+ *  - RESEED_VOTER: Copy the state record to a Consul KV that lost it.
  */
 export type WebitelDcctlV1OperationType =
 	(typeof WebitelDcctlV1OperationType)[keyof typeof WebitelDcctlV1OperationType];
@@ -34,4 +36,6 @@ export const WebitelDcctlV1OperationType = {
 	Initialize: 'INITIALIZE',
 	InitializeArbiter: 'INITIALIZE_ARBITER',
 	SyncApps: 'SYNC_APPS',
+	ChooseStateRecord: 'CHOOSE_STATE_RECORD',
+	ReseedVoter: 'RESEED_VOTER',
 } as const;

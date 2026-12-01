@@ -9,6 +9,7 @@
 import { dcctlAxios } from '../../client/axiosMutator';
 import type {
 	ListDatacentersParams,
+	WebitelDcctlV1ChooseStateRecordRequest,
 	WebitelDcctlV1Datacenter,
 	WebitelDcctlV1DatacenterServiceDemoteDatacenterBody,
 	WebitelDcctlV1DatacenterServiceFailoverDatacenterBody,
@@ -19,9 +20,38 @@ import type {
 	WebitelDcctlV1InitializeDatacentersRequest,
 	WebitelDcctlV1ListDatacentersResponse,
 	WebitelDcctlV1Operation,
+	WebitelDcctlV1ReseedVoterRequest,
 	WebitelDcctlV1ResolveConflictRequest,
 	WebitelDcctlV1SyncAppsRequest,
 } from '../_models';
+
+// https://stackoverflow.com/questions/49579094/typescript-conditional-types-filter-out-readonly-properties-pick-only-requir/49579497#49579497
+type IfEquals<X, Y, A = X, B = never> =
+	(<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? A : B;
+
+type WritableKeys<T> = {
+	[P in keyof T]-?: IfEquals<
+		{ [Q in P]: T[P] },
+		{ -readonly [Q in P]: T[P] },
+		P
+	>;
+}[keyof T];
+
+type UnionToIntersection<U> = (U extends any ? (k: U) => void : never) extends (
+	k: infer I,
+) => void
+	? I
+	: never;
+type DistributeReadOnlyOverUnions<T> = T extends any ? NonReadonly<T> : never;
+
+type Writable<T> = Pick<T, WritableKeys<T>>;
+type NonReadonly<T> = [T] extends [UnionToIntersection<T>]
+	? {
+			[P in keyof Writable<T>]: T[P] extends object
+				? NonReadonly<NonNullable<T[P]>>
+				: T[P];
+		}
+	: DistributeReadOnlyOverUnions<T>;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -30,7 +60,7 @@ export const getDatacenterService = () => {
 	 * @summary Copies the dcctl state to an empty arbiter.
 	 */
 	const initializeArbiter = (
-		webitelDcctlV1InitializeArbiterRequest: WebitelDcctlV1InitializeArbiterRequest,
+		webitelDcctlV1InitializeArbiterRequest: NonReadonly<WebitelDcctlV1InitializeArbiterRequest>,
 		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,
 	) => {
 		return dcctlAxios<WebitelDcctlV1Operation>(
@@ -75,7 +105,7 @@ one. Clears the db_split alarm.
  */
 	const demoteDatacenter = (
 		datacenter: string,
-		webitelDcctlV1DatacenterServiceDemoteDatacenterBody: WebitelDcctlV1DatacenterServiceDemoteDatacenterBody,
+		webitelDcctlV1DatacenterServiceDemoteDatacenterBody: NonReadonly<WebitelDcctlV1DatacenterServiceDemoteDatacenterBody>,
 		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,
 	) => {
 		return dcctlAxios<WebitelDcctlV1Operation>(
@@ -93,7 +123,7 @@ one. Clears the db_split alarm.
 	 */
 	const failoverDatacenter = (
 		datacenter: string,
-		webitelDcctlV1DatacenterServiceFailoverDatacenterBody: WebitelDcctlV1DatacenterServiceFailoverDatacenterBody,
+		webitelDcctlV1DatacenterServiceFailoverDatacenterBody: NonReadonly<WebitelDcctlV1DatacenterServiceFailoverDatacenterBody>,
 		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,
 	) => {
 		return dcctlAxios<WebitelDcctlV1Operation>(
@@ -111,7 +141,7 @@ one. Clears the db_split alarm.
 	 */
 	const markDatacenterRecovered = (
 		datacenter: string,
-		webitelDcctlV1DatacenterServiceMarkDatacenterRecoveredBody: WebitelDcctlV1DatacenterServiceMarkDatacenterRecoveredBody,
+		webitelDcctlV1DatacenterServiceMarkDatacenterRecoveredBody: NonReadonly<WebitelDcctlV1DatacenterServiceMarkDatacenterRecoveredBody>,
 		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,
 	) => {
 		return dcctlAxios<WebitelDcctlV1Operation>(
@@ -129,7 +159,7 @@ one. Clears the db_split alarm.
 	 */
 	const repointDatacenter = (
 		datacenter: string,
-		webitelDcctlV1DatacenterServiceRepointDatacenterBody: WebitelDcctlV1DatacenterServiceRepointDatacenterBody,
+		webitelDcctlV1DatacenterServiceRepointDatacenterBody: NonReadonly<WebitelDcctlV1DatacenterServiceRepointDatacenterBody>,
 		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,
 	) => {
 		return dcctlAxios<WebitelDcctlV1Operation>(
@@ -147,7 +177,7 @@ one. Clears the db_split alarm.
 	 */
 	const switchDatacenter = (
 		datacenter: string,
-		webitelDcctlV1DatacenterServiceSwitchDatacenterBody: WebitelDcctlV1DatacenterServiceSwitchDatacenterBody,
+		webitelDcctlV1DatacenterServiceSwitchDatacenterBody: NonReadonly<WebitelDcctlV1DatacenterServiceSwitchDatacenterBody>,
 		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,
 	) => {
 		return dcctlAxios<WebitelDcctlV1Operation>(
@@ -161,10 +191,31 @@ one. Clears the db_split alarm.
 		);
 	};
 	/**
+ * @summary Ends a payload split: keeps one payload of a record whose voters hold
+different payloads of its revision, none of them on a majority. The
+record is the effective one, a side of a conflict or an undetermined
+one. The kept payload is written one revision above; the other payloads
+of that revision are lost.
+ */
+	const chooseStateRecord = (
+		webitelDcctlV1ChooseStateRecordRequest: NonReadonly<WebitelDcctlV1ChooseStateRecordRequest>,
+		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,
+	) => {
+		return dcctlAxios<WebitelDcctlV1Operation>(
+			{
+				url: `/v1/datacenters:chooseStateRecord`,
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				data: webitelDcctlV1ChooseStateRecordRequest,
+			},
+			options,
+		);
+	};
+	/**
 	 * @summary Creates the initial dcctl state in every datacenter.
 	 */
 	const initializeDatacenters = (
-		webitelDcctlV1InitializeDatacentersRequest: WebitelDcctlV1InitializeDatacentersRequest,
+		webitelDcctlV1InitializeDatacentersRequest: NonReadonly<WebitelDcctlV1InitializeDatacentersRequest>,
 		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,
 	) => {
 		return dcctlAxios<WebitelDcctlV1Operation>(
@@ -178,10 +229,31 @@ one. Clears the db_split alarm.
 		);
 	};
 	/**
+ * @summary Creates `dcctl/state` on a Consul KV voter that answers without it, as
+a copy of the record every other voter holds, when alignment does not
+copy it: with 2 datacenters and no arbiter, a record on one voter of two
+is not in effect. Rejected while the operation that wrote the record is
+not in a final state.
+ */
+	const reseedVoter = (
+		webitelDcctlV1ReseedVoterRequest: NonReadonly<WebitelDcctlV1ReseedVoterRequest>,
+		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,
+	) => {
+		return dcctlAxios<WebitelDcctlV1Operation>(
+			{
+				url: `/v1/datacenters:reseedVoter`,
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				data: webitelDcctlV1ReseedVoterRequest,
+			},
+			options,
+		);
+	};
+	/**
 	 * @summary Resolves a generation conflict in favor of the winner.
 	 */
 	const resolveConflict = (
-		webitelDcctlV1ResolveConflictRequest: WebitelDcctlV1ResolveConflictRequest,
+		webitelDcctlV1ResolveConflictRequest: NonReadonly<WebitelDcctlV1ResolveConflictRequest>,
 		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,
 	) => {
 		return dcctlAxios<WebitelDcctlV1Operation>(
@@ -198,7 +270,7 @@ one. Clears the db_split alarm.
 	 * @summary Brings the managed apps of the active datacenter to the desired state.
 	 */
 	const syncApps = (
-		webitelDcctlV1SyncAppsRequest: WebitelDcctlV1SyncAppsRequest,
+		webitelDcctlV1SyncAppsRequest: NonReadonly<WebitelDcctlV1SyncAppsRequest>,
 		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,
 	) => {
 		return dcctlAxios<WebitelDcctlV1Operation>(
@@ -220,7 +292,9 @@ one. Clears the db_split alarm.
 		markDatacenterRecovered,
 		repointDatacenter,
 		switchDatacenter,
+		chooseStateRecord,
 		initializeDatacenters,
+		reseedVoter,
 		resolveConflict,
 		syncApps,
 	};
@@ -265,10 +339,18 @@ export type SwitchDatacenterResult = NonNullable<
 		ReturnType<ReturnType<typeof getDatacenterService>['switchDatacenter']>
 	>
 >;
+export type ChooseStateRecordResult = NonNullable<
+	Awaited<
+		ReturnType<ReturnType<typeof getDatacenterService>['chooseStateRecord']>
+	>
+>;
 export type InitializeDatacentersResult = NonNullable<
 	Awaited<
 		ReturnType<ReturnType<typeof getDatacenterService>['initializeDatacenters']>
 	>
+>;
+export type ReseedVoterResult = NonNullable<
+	Awaited<ReturnType<ReturnType<typeof getDatacenterService>['reseedVoter']>>
 >;
 export type ResolveConflictResult = NonNullable<
 	Awaited<

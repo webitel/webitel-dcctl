@@ -6,6 +6,7 @@ import "buf/validate/validate.proto";
 import "google/api/annotations.proto";
 import "google/api/client.proto";
 import "google/api/field_behavior.proto";
+import "google/api/field_info.proto";
 import "google/api/resource.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 import "webitel/dcctl/v1/common.proto";
@@ -305,7 +306,7 @@ service OperationService {
       responses: {
         key: "409"
         value: {
-          description: "Conflict: `dcctl.lock.busy`."
+          description: "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`."
           schema: {
             json_schema: {ref: ".webitel.dcctl.v1.Error"}
           }
@@ -351,7 +352,7 @@ service OperationService {
       responses: {
         key: "400"
         value: {
-          description: "Rejected: `dcctl.request.invalid`, `dcctl.operation.not_interrupted`."
+          description: "Rejected: `dcctl.request.invalid`, `dcctl.operation.not_interrupted`, `dcctl.preflight.failed`, `dcctl.confirmation.required`."
           schema: {
             json_schema: {ref: ".webitel.dcctl.v1.Error"}
           }
@@ -375,6 +376,21 @@ service OperationService {
             key: "application/json"
             value:
               '{"id":"dcctl.operation.not_found","code":404,"status":"Not Found","detail":"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 is not found",'
+              '"metadata":{"operation":"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"}}'
+          }
+        }
+      }
+      responses: {
+        key: "409"
+        value: {
+          description: "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`."
+          schema: {
+            json_schema: {ref: ".webitel.dcctl.v1.Error"}
+          }
+          examples: {
+            key: "application/json"
+            value:
+              '{"id":"dcctl.request_id.mismatch","code":409,"status":"Conflict","detail":"request_id was used by another request",'
               '"metadata":{"operation":"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"}}'
           }
         }
@@ -444,6 +460,16 @@ message ResumeOperationRequest {
 
   // Run the preflight only.
   bool validate_only = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Idempotency key, UUID v4. A repeat with the same body returns the
+  // operation; with another body it fails with REQUEST_ID_MISMATCH.
+  string request_id = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_info).format = UUID4,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {format: "uuid"},
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
 }
 
 // Request message for OperationService.AbandonOperation.
@@ -455,9 +481,25 @@ message AbandonOperationRequest {
     (buf.validate.field).string.pattern = "^operations/[A-Za-z0-9._-]{1,128}$"
   ];
 
-  // Confirmations. Abandon needs none.
+  // Confirmations: `isolation` to revert the new generation of the
+  // operation while voters that do not answer, or a Consul KV that lost the
+  // key, may hold it and make it committed (`op.generation_determined`). A
+  // committed generation stays. The record of a RESOLVE_CONFLICT or
+  // INITIALIZE is never reverted, so the isolation does not apply there:
+  // while voters hold or may hold such a record that is not committed, the
+  // abandon is rejected and the operation is resumed instead.
   Confirmation confirmation = 2 [(google.api.field_behavior) = OPTIONAL];
 
   // Run the preflight only.
   bool validate_only = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Idempotency key, UUID v4. A repeat with the same body returns the
+  // operation; with another body it fails with REQUEST_ID_MISMATCH.
+  string request_id = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_info).format = UUID4,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {format: "uuid"},
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
 }

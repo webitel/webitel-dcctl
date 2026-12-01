@@ -49,6 +49,10 @@ message Operation {
     INITIALIZE_ARBITER = 8;
     // Bring the apps of the active datacenter to the desired state.
     SYNC_APPS = 9;
+    // Keep one payload of a record split between voters.
+    CHOOSE_STATE_RECORD = 10;
+    // Copy the state record to a Consul KV that lost it.
+    RESEED_VOTER = 11;
   }
 
   // Operation state.
@@ -103,7 +107,10 @@ message Operation {
       PATRONI_PROMOTE = 9;
       // Point a standby cluster at the new primary.
       PATRONI_REPOINT = 10;
-      // Wait for a standby cluster to follow the new primary.
+      // Wait for a standby cluster to follow the new primary. In stretch,
+      // after the switchover: wait for the members in `datacenter`, of the
+      // old leader, to stream from the new leader on its timeline once
+      // Patroni has rewound them; one that does not is a warning of the step.
       PATRONI_FOLLOW = 11;
       // Patroni switchover inside one cluster.
       PATRONI_SWITCHOVER = 12;
@@ -125,6 +132,19 @@ message Operation {
       FAILED = 4;
       // Not needed in this situation.
       SKIPPED = 5;
+    }
+
+    // Whether the engine undid the step when the step or a later one
+    // failed before the point of no return. It is not a state: the step
+    // keeps the state it ended in.
+    enum Rollback {
+      // The step was not rolled back.
+      ROLLBACK_UNSPECIFIED = 0;
+      // The step was rolled back.
+      ROLLBACK_DONE = 1;
+      // The rollback of the step failed and the operation was interrupted;
+      // `detail` has the error.
+      ROLLBACK_FAILED = 2;
     }
 
     // Position in the plan, starting from 0.
@@ -164,6 +184,10 @@ message Operation {
       (google.api.field_behavior) = OUTPUT_ONLY,
       (google.api.resource_reference).type = "dcctl.webitel.com/Datacenter"
     ];
+
+    // Whether the step was rolled back. An operation with a rolled back
+    // step cannot be resumed.
+    Rollback rollback = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
   }
 
   // Resource name: `operations/{operation}`. Empty in a validate_only
@@ -177,8 +201,9 @@ message Operation {
   State state = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Datacenter the action targets: the winner for RESOLVE_CONFLICT, the
-  // active datacenter for INITIALIZE and SYNC_APPS, empty for
-  // INITIALIZE_ARBITER.
+  // active datacenter for INITIALIZE and SYNC_APPS, the active datacenter of
+  // the chosen record for CHOOSE_STATE_RECORD, empty for INITIALIZE_ARBITER
+  // and RESEED_VOTER.
   string target = 4 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (google.api.resource_reference).type = "dcctl.webitel.com/Datacenter"
@@ -259,5 +284,9 @@ message Operation {
     InitializeArbiterRequest initialize_arbiter = 37 [(google.api.field_behavior) = OUTPUT_ONLY];
     // SYNC_APPS request.
     SyncAppsRequest sync_apps = 38 [(google.api.field_behavior) = OUTPUT_ONLY];
+    // CHOOSE_STATE_RECORD request.
+    ChooseStateRecordRequest choose_state_record = 39 [(google.api.field_behavior) = OUTPUT_ONLY];
+    // RESEED_VOTER request.
+    ReseedVoterRequest reseed_voter = 40 [(google.api.field_behavior) = OUTPUT_ONLY];
   }
 }

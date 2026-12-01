@@ -5,13 +5,25 @@
  * Datacenter switching for Webitel. Errors are `Error` objects; tell them apart by `id`, not by the HTTP status.
  * OpenAPI spec version: v1
  */
+import type { WebitelDcctlV1StateRecord } from './webitelDcctlV1StateRecord';
 
 /**
  * Operator confirmations of risky effects. A confirmation that does not apply
  * to the current situation is ignored and not stored in the operation.
  */
 export interface WebitelDcctlV1Confirmation {
-	/** The old primary is isolated (failover, resume into FORCED mode, resolve). */
+	/**
+	 * ChooseStateRecord: the payloads the choice discards, every other payload
+	 * of the revision of the chosen record, as the preflight lists them. The
+	 * choice is rejected with CONFIRMATION_REQUIRED unless they are exactly
+	 * the payloads it would discard. Compared by every field but `update_time`
+	 * and `voters`.
+	 */
+	discarded_records?: WebitelDcctlV1StateRecord[];
+	/**
+	 * The old primary is isolated (failover, resume into FORCED mode, resolve,
+	 * abandon of a generation that voters which do not answer may hold).
+	 */
 	isolation?: boolean;
 	/**
 	 * Upper bound of diverged or lagging WAL the operator agrees to discard.
@@ -21,4 +33,11 @@ export interface WebitelDcctlV1Confirmation {
 	max_discard_bytes?: string;
 	/** The failover target does not have the largest received LSN. */
 	not_max_lsn?: boolean;
+	/**
+	 * ReseedVoter: the record to copy, as the preflight shows it. The reseed
+	 * is rejected with CONFIRMATION_REQUIRED unless every voter that holds
+	 * `dcctl/state` holds exactly this payload. Compared by every field but
+	 * `update_time` and `voters`.
+	 */
+	reseed_record?: WebitelDcctlV1StateRecord;
 }

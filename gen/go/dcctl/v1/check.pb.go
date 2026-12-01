@@ -151,7 +151,8 @@ type Check struct {
 	// Effect of a failure.
 	Effect Check_Effect `protobuf:"varint,3,opt,name=effect,proto3,enum=webitel.dcctl.v1.Check_Effect" json:"effect,omitempty"`
 	// Confirmation field that accepts the failure, set when effect is CONFIRM:
-	// `isolation`, `not_max_lsn` or `max_discard_bytes`.
+	// `isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records` or
+	// `reseed_record`.
 	Confirmation string `protobuf:"bytes,4,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// Datacenter the check is about, when it is about one.
 	Datacenter string `protobuf:"bytes,5,opt,name=datacenter,proto3" json:"datacenter,omitempty"`
@@ -159,7 +160,27 @@ type Check struct {
 	Detail string `protobuf:"bytes,6,opt,name=detail,proto3" json:"detail,omitempty"`
 	// Data the result is based on. Keys depend on the check. Numbers inside
 	// are JSON numbers, unlike int64 fields of the API, which are JSON strings.
-	Facts         *structpb.Struct `protobuf:"bytes,7,opt,name=facts,proto3" json:"facts,omitempty"`
+	// Amounts of WAL are in bytes:
+	//
+	//   - `lag_bytes`: how far a datacenter or a Patroni member is behind its
+	//     leader;
+	//   - `limit_bytes` (`patroni.target_lag`): the lag a planned switch allows,
+	//     `patroni.planned_max_lag_bytes` of the config;
+	//   - `maximum_lag_bytes` (`patroni.target_candidate`): Patroni
+	//     `maximum_lag_on_failover`;
+	//   - `divergence_bytes`: the WAL a datacenter holds that a rewind
+	//     discards, past the point where it left the history of the active
+	//     datacenter (`patroni.divergence`) or past what the failover target
+	//     received (`patroni.source_discard`);
+	//   - `discard_bytes` (`patroni.candidate_loss`): the WAL a failover in
+	//     stretch discards.
+	//
+	// Voters in `voters` are named as in StateRecord.voters.
+	Facts *structpb.Struct `protobuf:"bytes,7,opt,name=facts,proto3" json:"facts,omitempty"`
+	// WAL in bytes a failed `max_discard_bytes` check discards: the least
+	// `max_discard_bytes` that accepts it. Not set when the check does not
+	// discard, and when the amount is not known, which no bound accepts.
+	DiscardBytes  *int64 `protobuf:"varint,8,opt,name=discard_bytes,json=discardBytes,proto3,oneof" json:"discard_bytes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -243,11 +264,18 @@ func (x *Check) GetFacts() *structpb.Struct {
 	return nil
 }
 
+func (x *Check) GetDiscardBytes() int64 {
+	if x != nil && x.DiscardBytes != nil {
+		return *x.DiscardBytes
+	}
+	return 0
+}
+
 var File_webitel_dcctl_v1_check_proto protoreflect.FileDescriptor
 
 const file_webitel_dcctl_v1_check_proto_rawDesc = "" +
 	"\n" +
-	"\x1cwebitel/dcctl/v1/check.proto\x12\x10webitel.dcctl.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xf0\x03\n" +
+	"\x1cwebitel/dcctl/v1/check.proto\x12\x10webitel.dcctl.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xb2\x04\n" +
 	"\x05Check\x12\x14\n" +
 	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x02id\x12<\n" +
 	"\x06result\x18\x02 \x01(\x0e2\x1e.webitel.dcctl.v1.Check.ResultB\x04\xe2A\x01\x03R\x06result\x12<\n" +
@@ -258,7 +286,8 @@ const file_webitel_dcctl_v1_check_proto_rawDesc = "" +
 	"\x1cdcctl.webitel.com/DatacenterR\n" +
 	"datacenter\x12\x1c\n" +
 	"\x06detail\x18\x06 \x01(\tB\x04\xe2A\x01\x03R\x06detail\x123\n" +
-	"\x05facts\x18\a \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x03R\x05facts\"H\n" +
+	"\x05facts\x18\a \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x03R\x05facts\x12.\n" +
+	"\rdiscard_bytes\x18\b \x01(\x03B\x04\xe2A\x01\x03H\x00R\fdiscardBytes\x88\x01\x01\"H\n" +
 	"\x06Result\x12\x16\n" +
 	"\x12RESULT_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04PASS\x10\x01\x12\b\n" +
@@ -269,7 +298,8 @@ const file_webitel_dcctl_v1_check_proto_rawDesc = "" +
 	"\x12EFFECT_UNSPECIFIED\x10\x00\x12\t\n" +
 	"\x05BLOCK\x10\x01\x12\r\n" +
 	"\tWARN_ONLY\x10\x02\x12\v\n" +
-	"\aCONFIRM\x10\x03B:Z8github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1b\x06proto3"
+	"\aCONFIRM\x10\x03B\x10\n" +
+	"\x0e_discard_bytesB:Z8github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1b\x06proto3"
 
 var (
 	file_webitel_dcctl_v1_check_proto_rawDescOnce sync.Once
@@ -307,6 +337,7 @@ func file_webitel_dcctl_v1_check_proto_init() {
 	if File_webitel_dcctl_v1_check_proto != nil {
 		return
 	}
+	file_webitel_dcctl_v1_check_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

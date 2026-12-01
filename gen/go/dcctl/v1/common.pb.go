@@ -11,6 +11,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -164,7 +165,8 @@ func (x *Initiator) GetSystem() bool {
 // to the current situation is ignored and not stored in the operation.
 type Confirmation struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The old primary is isolated (failover, resume into FORCED mode, resolve).
+	// The old primary is isolated (failover, resume into FORCED mode, resolve,
+	// abandon of a generation that voters which do not answer may hold).
 	Isolation bool `protobuf:"varint,1,opt,name=isolation,proto3" json:"isolation,omitempty"`
 	// The failover target does not have the largest received LSN.
 	NotMaxLsn bool `protobuf:"varint,2,opt,name=not_max_lsn,json=notMaxLsn,proto3" json:"not_max_lsn,omitempty"`
@@ -172,8 +174,19 @@ type Confirmation struct {
 	// The action is rejected with CONFIRMATION_REQUIRED when the actual amount
 	// is larger.
 	MaxDiscardBytes int64 `protobuf:"varint,3,opt,name=max_discard_bytes,json=maxDiscardBytes,proto3" json:"max_discard_bytes,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// ChooseStateRecord: the payloads the choice discards, every other payload
+	// of the revision of the chosen record, as the preflight lists them. The
+	// choice is rejected with CONFIRMATION_REQUIRED unless they are exactly
+	// the payloads it would discard. Compared by every field but `update_time`
+	// and `voters`.
+	DiscardedRecords []*StateRecord `protobuf:"bytes,4,rep,name=discarded_records,json=discardedRecords,proto3" json:"discarded_records,omitempty"`
+	// ReseedVoter: the record to copy, as the preflight shows it. The reseed
+	// is rejected with CONFIRMATION_REQUIRED unless every voter that holds
+	// `dcctl/state` holds exactly this payload. Compared by every field but
+	// `update_time` and `voters`.
+	ReseedRecord  *StateRecord `protobuf:"bytes,5,opt,name=reseed_record,json=reseedRecord,proto3" json:"reseed_record,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Confirmation) Reset() {
@@ -227,6 +240,145 @@ func (x *Confirmation) GetMaxDiscardBytes() int64 {
 	return 0
 }
 
+func (x *Confirmation) GetDiscardedRecords() []*StateRecord {
+	if x != nil {
+		return x.DiscardedRecords
+	}
+	return nil
+}
+
+func (x *Confirmation) GetReseedRecord() *StateRecord {
+	if x != nil {
+		return x.ReseedRecord
+	}
+	return nil
+}
+
+// A `dcctl/state` record as voters hold it: one payload of one revision of a
+// generation. Voters hold the same record when `generation` and
+// `active_datacenter` match, and the same payload when every field but
+// `update_time` and `voters` matches.
+type StateRecord struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Generation.
+	Generation int64 `protobuf:"varint,1,opt,name=generation,proto3" json:"generation,omitempty"`
+	// Revision within the generation: 0 when the generation is written, one
+	// more on every update within it.
+	Revision int64 `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	// Active datacenter.
+	ActiveDatacenter string `protobuf:"bytes,3,opt,name=active_datacenter,json=activeDatacenter,proto3" json:"active_datacenter,omitempty"`
+	// Operation that wrote the generation.
+	Operation string `protobuf:"bytes,4,opt,name=operation,proto3" json:"operation,omitempty"`
+	// The generation was written in FORCED mode.
+	Forced bool `protobuf:"varint,5,opt,name=forced,proto3" json:"forced,omitempty"`
+	// Patroni timeline.
+	PatroniTimeline int64 `protobuf:"varint,6,opt,name=patroni_timeline,json=patroniTimeline,proto3" json:"patroni_timeline,omitempty"`
+	// Datacenters waiting for recovery after a failover, sorted.
+	NeedsRecoveryDatacenters []string `protobuf:"bytes,7,rep,name=needs_recovery_datacenters,json=needsRecoveryDatacenters,proto3" json:"needs_recovery_datacenters,omitempty"`
+	// When the payload was written. For display only.
+	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	// Voters that hold the record; in Status.payload_split_records, the
+	// voters that hold this payload. A voter is named by the datacenter of its
+	// Consul KV in warm_standby (`dc_a`), `consul` for the Consul of stretch,
+	// or `arbiter`, as in the facts of the checks.
+	Voters        []string `protobuf:"bytes,9,rep,name=voters,proto3" json:"voters,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StateRecord) Reset() {
+	*x = StateRecord{}
+	mi := &file_webitel_dcctl_v1_common_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StateRecord) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StateRecord) ProtoMessage() {}
+
+func (x *StateRecord) ProtoReflect() protoreflect.Message {
+	mi := &file_webitel_dcctl_v1_common_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StateRecord.ProtoReflect.Descriptor instead.
+func (*StateRecord) Descriptor() ([]byte, []int) {
+	return file_webitel_dcctl_v1_common_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *StateRecord) GetGeneration() int64 {
+	if x != nil {
+		return x.Generation
+	}
+	return 0
+}
+
+func (x *StateRecord) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *StateRecord) GetActiveDatacenter() string {
+	if x != nil {
+		return x.ActiveDatacenter
+	}
+	return ""
+}
+
+func (x *StateRecord) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *StateRecord) GetForced() bool {
+	if x != nil {
+		return x.Forced
+	}
+	return false
+}
+
+func (x *StateRecord) GetPatroniTimeline() int64 {
+	if x != nil {
+		return x.PatroniTimeline
+	}
+	return 0
+}
+
+func (x *StateRecord) GetNeedsRecoveryDatacenters() []string {
+	if x != nil {
+		return x.NeedsRecoveryDatacenters
+	}
+	return nil
+}
+
+func (x *StateRecord) GetUpdateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdateTime
+	}
+	return nil
+}
+
+func (x *StateRecord) GetVoters() []string {
+	if x != nil {
+		return x.Voters
+	}
+	return nil
+}
+
 // Error of an operation, step or system action, with the same meaning as an
 // API error.
 type OperationError struct {
@@ -245,7 +397,7 @@ type OperationError struct {
 
 func (x *OperationError) Reset() {
 	*x = OperationError{}
-	mi := &file_webitel_dcctl_v1_common_proto_msgTypes[3]
+	mi := &file_webitel_dcctl_v1_common_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -257,7 +409,7 @@ func (x *OperationError) String() string {
 func (*OperationError) ProtoMessage() {}
 
 func (x *OperationError) ProtoReflect() protoreflect.Message {
-	mi := &file_webitel_dcctl_v1_common_proto_msgTypes[3]
+	mi := &file_webitel_dcctl_v1_common_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -270,7 +422,7 @@ func (x *OperationError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OperationError.ProtoReflect.Descriptor instead.
 func (*OperationError) Descriptor() ([]byte, []int) {
-	return file_webitel_dcctl_v1_common_proto_rawDescGZIP(), []int{3}
+	return file_webitel_dcctl_v1_common_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *OperationError) GetReason() string {
@@ -305,7 +457,7 @@ var File_webitel_dcctl_v1_common_proto protoreflect.FileDescriptor
 
 const file_webitel_dcctl_v1_common_proto_rawDesc = "" +
 	"\n" +
-	"\x1dwebitel/dcctl/v1/common.proto\x12\x10webitel.dcctl.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\"\x8b\x01\n" +
+	"\x1dwebitel/dcctl/v1/common.proto\x12\x10webitel.dcctl.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8b\x01\n" +
 	"\bInstance\x12\x18\n" +
 	"\x04node\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x04node\x12E\n" +
 	"\n" +
@@ -317,11 +469,29 @@ const file_webitel_dcctl_v1_common_proto_rawDesc = "" +
 	"\x04user\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x04user\x12\x1e\n" +
 	"\aaddress\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\aaddress\x12<\n" +
 	"\binstance\x18\x03 \x01(\v2\x1a.webitel.dcctl.v1.InstanceB\x04\xe2A\x01\x03R\binstance\x12\x1c\n" +
-	"\x06system\x18\x04 \x01(\bB\x04\xe2A\x01\x03R\x06system\"\x91\x01\n" +
+	"\x06system\x18\x04 \x01(\bB\x04\xe2A\x01\x03R\x06system\"\xb5\x02\n" +
 	"\fConfirmation\x12\"\n" +
 	"\tisolation\x18\x01 \x01(\bB\x04\xe2A\x01\x01R\tisolation\x12$\n" +
 	"\vnot_max_lsn\x18\x02 \x01(\bB\x04\xe2A\x01\x01R\tnotMaxLsn\x127\n" +
-	"\x11max_discard_bytes\x18\x03 \x01(\x03B\v\xe2A\x01\x01\xbaH\x04\"\x02(\x00R\x0fmaxDiscardBytes\"\xf1\x01\n" +
+	"\x11max_discard_bytes\x18\x03 \x01(\x03B\v\xe2A\x01\x01\xbaH\x04\"\x02(\x00R\x0fmaxDiscardBytes\x12X\n" +
+	"\x11discarded_records\x18\x04 \x03(\v2\x1d.webitel.dcctl.v1.StateRecordB\f\xe2A\x01\x01\xbaH\x05\x92\x01\x02\x10\x10R\x10discardedRecords\x12H\n" +
+	"\rreseed_record\x18\x05 \x01(\v2\x1d.webitel.dcctl.v1.StateRecordB\x04\xe2A\x01\x01R\freseedRecord\"\x9b\x05\n" +
+	"\vStateRecord\x12+\n" +
+	"\n" +
+	"generation\x18\x01 \x01(\x03B\v\xe2A\x01\x02\xbaH\x04\"\x02 \x00R\n" +
+	"generation\x12'\n" +
+	"\brevision\x18\x02 \x01(\x03B\v\xe2A\x01\x01\xbaH\x04\"\x02(\x00R\brevision\x12z\n" +
+	"\x11active_datacenter\x18\x03 \x01(\tBM\xe2A\x01\x02\xfaA\x1e\n" +
+	"\x1cdcctl.webitel.com/Datacenter\xbaH%r#2!^datacenters/[A-Za-z0-9_-]{1,63}$R\x10activeDatacenter\x12n\n" +
+	"\toperation\x18\x04 \x01(\tBP\xe2A\x01\x01\xfaA\x1d\n" +
+	"\x1bdcctl.webitel.com/Operation\xbaH)\xd8\x01\x01r$2\"^operations/[A-Za-z0-9._-]{1,128}$R\toperation\x12\x1c\n" +
+	"\x06forced\x18\x05 \x01(\bB\x04\xe2A\x01\x01R\x06forced\x126\n" +
+	"\x10patroni_timeline\x18\x06 \x01(\x03B\v\xe2A\x01\x01\xbaH\x04\"\x02(\x00R\x0fpatroniTimeline\x12\x92\x01\n" +
+	"\x1aneeds_recovery_datacenters\x18\a \x03(\tBT\xe2A\x01\x01\xfaA\x1e\n" +
+	"\x1cdcctl.webitel.com/Datacenter\xbaH,\x92\x01)\x10@\"%r#2!^datacenters/[A-Za-z0-9_-]{1,63}$R\x18needsRecoveryDatacenters\x12A\n" +
+	"\vupdate_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
+	"updateTime\x12\x1c\n" +
+	"\x06voters\x18\t \x03(\tB\x04\xe2A\x01\x03R\x06voters\"\xf1\x01\n" +
 	"\x0eOperationError\x12\x1c\n" +
 	"\x06reason\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x06reason\x12\x14\n" +
 	"\x02id\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x02id\x12\x1c\n" +
@@ -343,22 +513,27 @@ func file_webitel_dcctl_v1_common_proto_rawDescGZIP() []byte {
 	return file_webitel_dcctl_v1_common_proto_rawDescData
 }
 
-var file_webitel_dcctl_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_webitel_dcctl_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_webitel_dcctl_v1_common_proto_goTypes = []any{
-	(*Instance)(nil),       // 0: webitel.dcctl.v1.Instance
-	(*Initiator)(nil),      // 1: webitel.dcctl.v1.Initiator
-	(*Confirmation)(nil),   // 2: webitel.dcctl.v1.Confirmation
-	(*OperationError)(nil), // 3: webitel.dcctl.v1.OperationError
-	nil,                    // 4: webitel.dcctl.v1.OperationError.MetadataEntry
+	(*Instance)(nil),              // 0: webitel.dcctl.v1.Instance
+	(*Initiator)(nil),             // 1: webitel.dcctl.v1.Initiator
+	(*Confirmation)(nil),          // 2: webitel.dcctl.v1.Confirmation
+	(*StateRecord)(nil),           // 3: webitel.dcctl.v1.StateRecord
+	(*OperationError)(nil),        // 4: webitel.dcctl.v1.OperationError
+	nil,                           // 5: webitel.dcctl.v1.OperationError.MetadataEntry
+	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
 }
 var file_webitel_dcctl_v1_common_proto_depIdxs = []int32{
 	0, // 0: webitel.dcctl.v1.Initiator.instance:type_name -> webitel.dcctl.v1.Instance
-	4, // 1: webitel.dcctl.v1.OperationError.metadata:type_name -> webitel.dcctl.v1.OperationError.MetadataEntry
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	3, // 1: webitel.dcctl.v1.Confirmation.discarded_records:type_name -> webitel.dcctl.v1.StateRecord
+	3, // 2: webitel.dcctl.v1.Confirmation.reseed_record:type_name -> webitel.dcctl.v1.StateRecord
+	6, // 3: webitel.dcctl.v1.StateRecord.update_time:type_name -> google.protobuf.Timestamp
+	5, // 4: webitel.dcctl.v1.OperationError.metadata:type_name -> webitel.dcctl.v1.OperationError.MetadataEntry
+	5, // [5:5] is the sub-list for method output_type
+	5, // [5:5] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_webitel_dcctl_v1_common_proto_init() }
@@ -372,7 +547,7 @@ func file_webitel_dcctl_v1_common_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_webitel_dcctl_v1_common_proto_rawDesc), len(file_webitel_dcctl_v1_common_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

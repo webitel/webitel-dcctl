@@ -7,7 +7,19 @@
  */
 
 /**
- * Data the result is based on. Keys depend on the check. Numbers inside
- * are JSON numbers, unlike int64 fields of the API, which are JSON strings.
+ * - `lag_bytes`: how far a datacenter or a Patroni member is behind its
+ *   leader;
+ * - `limit_bytes` (`patroni.target_lag`): the lag a planned switch allows,
+ *   `patroni.planned_max_lag_bytes` of the config;
+ * - `maximum_lag_bytes` (`patroni.target_candidate`): Patroni
+ *   `maximum_lag_on_failover`;
+ * - `divergence_bytes`: the WAL a datacenter holds that a rewind
+ *   discards, past the point where it left the history of the active
+ *   datacenter (`patroni.divergence`) or past what the failover target
+ *   received (`patroni.source_discard`);
+ * - `discard_bytes` (`patroni.candidate_loss`): the WAL a failover in
+ *   stretch discards.
+ *
+ * Voters in `voters` are named as in StateRecord.voters.
  */
 export type WebitelDcctlV1CheckFacts = { [key: string]: unknown };

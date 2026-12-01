@@ -8,6 +8,7 @@
 import type { WebitelDcctlV1Datacenter } from './webitelDcctlV1Datacenter';
 import type { WebitelDcctlV1Instance } from './webitelDcctlV1Instance';
 import type { WebitelDcctlV1Operation } from './webitelDcctlV1Operation';
+import type { WebitelDcctlV1StateRecord } from './webitelDcctlV1StateRecord';
 import type { WebitelDcctlV1StatusAlarm } from './webitelDcctlV1StatusAlarm';
 import type { WebitelDcctlV1StatusLease } from './webitelDcctlV1StatusLease';
 import type { WebitelDcctlV1StatusProfile } from './webitelDcctlV1StatusProfile';
@@ -23,6 +24,13 @@ export interface WebitelDcctlV1Status {
 	readonly active_datacenter?: string;
 	/** Raised alarms. */
 	readonly alarms?: readonly WebitelDcctlV1StatusAlarm[];
+	/**
+	 * Sides of a generation conflict: the valid records of the highest valid
+	 * generation, one per active datacenter, with every voter that holds the
+	 * record. A side whose voters hold different payloads shows the payload
+	 * that goes first, see `payload_split_records`. Empty without a conflict.
+	 */
+	readonly conflict_records?: readonly WebitelDcctlV1StateRecord[];
 	/** Duration of the last collection cycle. */
 	readonly cycle_duration?: string;
 	/** Datacenters, summary fields only. */
@@ -58,6 +66,15 @@ export interface WebitelDcctlV1Status {
 	readonly operation?: WebitelDcctlV1Operation;
 	/** Patroni timeline of the effective state. */
 	readonly patroni_timeline?: string;
+	/**
+	 * Payload splits: the voters of a record hold different payloads of its
+	 * revision and none of them is on a majority. One entry per payload, with
+	 * the voters that hold it; the payloads of one record share `generation`,
+	 * `revision` and `active_datacenter`. Shown for the effective record, a
+	 * conflict side and an undetermined record. Actions that change the record
+	 * are rejected until one payload is kept with ChooseStateRecord.
+	 */
+	readonly payload_split_records?: readonly WebitelDcctlV1StateRecord[];
 	/** Deployment profile. */
 	readonly profile?: WebitelDcctlV1StatusProfile;
 	/** Quorum. */

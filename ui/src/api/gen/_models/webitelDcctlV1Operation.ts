@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { WebitelDcctlV1Check } from './webitelDcctlV1Check';
+import type { WebitelDcctlV1ChooseStateRecordRequest } from './webitelDcctlV1ChooseStateRecordRequest';
 import type { WebitelDcctlV1Confirmation } from './webitelDcctlV1Confirmation';
 import type { WebitelDcctlV1DemoteDatacenterRequest } from './webitelDcctlV1DemoteDatacenterRequest';
 import type { WebitelDcctlV1FailoverDatacenterRequest } from './webitelDcctlV1FailoverDatacenterRequest';
@@ -20,6 +21,7 @@ import type { WebitelDcctlV1OperationState } from './webitelDcctlV1OperationStat
 import type { WebitelDcctlV1OperationStep } from './webitelDcctlV1OperationStep';
 import type { WebitelDcctlV1OperationType } from './webitelDcctlV1OperationType';
 import type { WebitelDcctlV1RepointDatacenterRequest } from './webitelDcctlV1RepointDatacenterRequest';
+import type { WebitelDcctlV1ReseedVoterRequest } from './webitelDcctlV1ReseedVoterRequest';
 import type { WebitelDcctlV1ResolveConflictRequest } from './webitelDcctlV1ResolveConflictRequest';
 import type { WebitelDcctlV1SwitchDatacenterRequest } from './webitelDcctlV1SwitchDatacenterRequest';
 import type { WebitelDcctlV1SyncAppsRequest } from './webitelDcctlV1SyncAppsRequest';
@@ -39,6 +41,8 @@ export interface WebitelDcctlV1Operation {
 	 * the checks.
 	 */
 	readonly checks?: readonly WebitelDcctlV1Check[];
+	/** CHOOSE_STATE_RECORD request. */
+	readonly choose_state_record?: WebitelDcctlV1ChooseStateRecordRequest;
 	/** Accepted confirmations. Their facts are in the CONFIRM checks. */
 	readonly confirmation?: WebitelDcctlV1Confirmation;
 	/** When the operation was created. */
@@ -76,6 +80,8 @@ export interface WebitelDcctlV1Operation {
 	readonly repoint_datacenter?: WebitelDcctlV1RepointDatacenterRequest;
 	/** Idempotency key of the request that created the operation. */
 	readonly request_id?: string;
+	/** RESEED_VOTER request. */
+	readonly reseed_voter?: WebitelDcctlV1ReseedVoterRequest;
 	/** RESOLVE_CONFLICT request. */
 	readonly resolve_conflict?: WebitelDcctlV1ResolveConflictRequest;
 	/**
@@ -98,8 +104,9 @@ export interface WebitelDcctlV1Operation {
 	readonly sync_apps?: WebitelDcctlV1SyncAppsRequest;
 	/**
 	 * Datacenter the action targets: the winner for RESOLVE_CONFLICT, the
-	 * active datacenter for INITIALIZE and SYNC_APPS, empty for
-	 * INITIALIZE_ARBITER.
+	 * active datacenter for INITIALIZE and SYNC_APPS, the active datacenter of
+	 * the chosen record for CHOOSE_STATE_RECORD, empty for INITIALIZE_ARBITER
+	 * and RESEED_VOTER.
 	 */
 	readonly target?: string;
 	/** Action type. */

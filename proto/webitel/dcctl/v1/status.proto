@@ -295,4 +295,18 @@ message Status {
   //     aip.dev/not-precedent: the summary carries every datacenter so the UI
   //     renders it from one read. --)
   repeated Datacenter datacenters = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Sides of a generation conflict: the valid records of the highest valid
+  // generation, one per active datacenter, with every voter that holds the
+  // record. A side whose voters hold different payloads shows the payload
+  // that goes first, see `payload_split_records`. Empty without a conflict.
+  repeated StateRecord conflict_records = 21 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Payload splits: the voters of a record hold different payloads of its
+  // revision and none of them is on a majority. One entry per payload, with
+  // the voters that hold it; the payloads of one record share `generation`,
+  // `revision` and `active_datacenter`. Shown for the effective record, a
+  // conflict side and an undetermined record. Actions that change the record
+  // are rejected until one payload is kept with ChooseStateRecord.
+  repeated StateRecord payload_split_records = 22 [(google.api.field_behavior) = OUTPUT_ONLY];
 }

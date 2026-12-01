@@ -47,33 +47,41 @@ const (
 	Operation_INITIALIZE_ARBITER Operation_Type = 8
 	// Bring the apps of the active datacenter to the desired state.
 	Operation_SYNC_APPS Operation_Type = 9
+	// Keep one payload of a record split between voters.
+	Operation_CHOOSE_STATE_RECORD Operation_Type = 10
+	// Copy the state record to a Consul KV that lost it.
+	Operation_RESEED_VOTER Operation_Type = 11
 )
 
 // Enum value maps for Operation_Type.
 var (
 	Operation_Type_name = map[int32]string{
-		0: "TYPE_UNSPECIFIED",
-		1: "SWITCH",
-		2: "FAILOVER",
-		3: "DEMOTE",
-		4: "REPOINT",
-		5: "MARK_RECOVERED",
-		6: "RESOLVE_CONFLICT",
-		7: "INITIALIZE",
-		8: "INITIALIZE_ARBITER",
-		9: "SYNC_APPS",
+		0:  "TYPE_UNSPECIFIED",
+		1:  "SWITCH",
+		2:  "FAILOVER",
+		3:  "DEMOTE",
+		4:  "REPOINT",
+		5:  "MARK_RECOVERED",
+		6:  "RESOLVE_CONFLICT",
+		7:  "INITIALIZE",
+		8:  "INITIALIZE_ARBITER",
+		9:  "SYNC_APPS",
+		10: "CHOOSE_STATE_RECORD",
+		11: "RESEED_VOTER",
 	}
 	Operation_Type_value = map[string]int32{
-		"TYPE_UNSPECIFIED":   0,
-		"SWITCH":             1,
-		"FAILOVER":           2,
-		"DEMOTE":             3,
-		"REPOINT":            4,
-		"MARK_RECOVERED":     5,
-		"RESOLVE_CONFLICT":   6,
-		"INITIALIZE":         7,
-		"INITIALIZE_ARBITER": 8,
-		"SYNC_APPS":          9,
+		"TYPE_UNSPECIFIED":    0,
+		"SWITCH":              1,
+		"FAILOVER":            2,
+		"DEMOTE":              3,
+		"REPOINT":             4,
+		"MARK_RECOVERED":      5,
+		"RESOLVE_CONFLICT":    6,
+		"INITIALIZE":          7,
+		"INITIALIZE_ARBITER":  8,
+		"SYNC_APPS":           9,
+		"CHOOSE_STATE_RECORD": 10,
+		"RESEED_VOTER":        11,
 	}
 )
 
@@ -248,7 +256,10 @@ const (
 	Operation_Step_PATRONI_PROMOTE Operation_Step_Type = 9
 	// Point a standby cluster at the new primary.
 	Operation_Step_PATRONI_REPOINT Operation_Step_Type = 10
-	// Wait for a standby cluster to follow the new primary.
+	// Wait for a standby cluster to follow the new primary. In stretch,
+	// after the switchover: wait for the members in `datacenter`, of the
+	// old leader, to stream from the new leader on its timeline once
+	// Patroni has rewound them; one that does not is a warning of the step.
 	Operation_Step_PATRONI_FOLLOW Operation_Step_Type = 11
 	// Patroni switchover inside one cluster.
 	Operation_Step_PATRONI_SWITCHOVER Operation_Step_Type = 12
@@ -384,6 +395,62 @@ func (Operation_Step_State) EnumDescriptor() ([]byte, []int) {
 	return file_webitel_dcctl_v1_operation_proto_rawDescGZIP(), []int{0, 0, 1}
 }
 
+// Whether the engine undid the step when the step or a later one
+// failed before the point of no return. It is not a state: the step
+// keeps the state it ended in.
+type Operation_Step_Rollback int32
+
+const (
+	// The step was not rolled back.
+	Operation_Step_ROLLBACK_UNSPECIFIED Operation_Step_Rollback = 0
+	// The step was rolled back.
+	Operation_Step_ROLLBACK_DONE Operation_Step_Rollback = 1
+	// The rollback of the step failed and the operation was interrupted;
+	// `detail` has the error.
+	Operation_Step_ROLLBACK_FAILED Operation_Step_Rollback = 2
+)
+
+// Enum value maps for Operation_Step_Rollback.
+var (
+	Operation_Step_Rollback_name = map[int32]string{
+		0: "ROLLBACK_UNSPECIFIED",
+		1: "ROLLBACK_DONE",
+		2: "ROLLBACK_FAILED",
+	}
+	Operation_Step_Rollback_value = map[string]int32{
+		"ROLLBACK_UNSPECIFIED": 0,
+		"ROLLBACK_DONE":        1,
+		"ROLLBACK_FAILED":      2,
+	}
+)
+
+func (x Operation_Step_Rollback) Enum() *Operation_Step_Rollback {
+	p := new(Operation_Step_Rollback)
+	*p = x
+	return p
+}
+
+func (x Operation_Step_Rollback) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Operation_Step_Rollback) Descriptor() protoreflect.EnumDescriptor {
+	return file_webitel_dcctl_v1_operation_proto_enumTypes[5].Descriptor()
+}
+
+func (Operation_Step_Rollback) Type() protoreflect.EnumType {
+	return &file_webitel_dcctl_v1_operation_proto_enumTypes[5]
+}
+
+func (x Operation_Step_Rollback) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Operation_Step_Rollback.Descriptor instead.
+func (Operation_Step_Rollback) EnumDescriptor() ([]byte, []int) {
+	return file_webitel_dcctl_v1_operation_proto_rawDescGZIP(), []int{0, 0, 2}
+}
+
 // An action started through the API. The same message is stored as protojson
 // in the Consul KV key `dcctl/op`; field names are part of that KV format,
 // and the Ansible role `topology` reads `state` from it. Each Consul KV keeps
@@ -401,8 +468,9 @@ type Operation struct {
 	// Operation state.
 	State Operation_State `protobuf:"varint,3,opt,name=state,proto3,enum=webitel.dcctl.v1.Operation_State" json:"state,omitempty"`
 	// Datacenter the action targets: the winner for RESOLVE_CONFLICT, the
-	// active datacenter for INITIALIZE and SYNC_APPS, empty for
-	// INITIALIZE_ARBITER.
+	// active datacenter for INITIALIZE and SYNC_APPS, the active datacenter of
+	// the chosen record for CHOOSE_STATE_RECORD, empty for INITIALIZE_ARBITER
+	// and RESEED_VOTER.
 	Target string `protobuf:"bytes,4,opt,name=target,proto3" json:"target,omitempty"`
 	// Accepted confirmations. Their facts are in the CONFIRM checks.
 	Confirmation *Confirmation `protobuf:"bytes,5,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
@@ -454,6 +522,8 @@ type Operation struct {
 	//	*Operation_InitializeDatacenters
 	//	*Operation_InitializeArbiter
 	//	*Operation_SyncApps
+	//	*Operation_ChooseStateRecord
+	//	*Operation_ReseedVoter
 	Request       isOperation_Request `protobuf_oneof:"request"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -710,6 +780,24 @@ func (x *Operation) GetSyncApps() *SyncAppsRequest {
 	return nil
 }
 
+func (x *Operation) GetChooseStateRecord() *ChooseStateRecordRequest {
+	if x != nil {
+		if x, ok := x.Request.(*Operation_ChooseStateRecord); ok {
+			return x.ChooseStateRecord
+		}
+	}
+	return nil
+}
+
+func (x *Operation) GetReseedVoter() *ReseedVoterRequest {
+	if x != nil {
+		if x, ok := x.Request.(*Operation_ReseedVoter); ok {
+			return x.ReseedVoter
+		}
+	}
+	return nil
+}
+
 type isOperation_Request interface {
 	isOperation_Request()
 }
@@ -759,6 +847,16 @@ type Operation_SyncApps struct {
 	SyncApps *SyncAppsRequest `protobuf:"bytes,38,opt,name=sync_apps,json=syncApps,proto3,oneof"`
 }
 
+type Operation_ChooseStateRecord struct {
+	// CHOOSE_STATE_RECORD request.
+	ChooseStateRecord *ChooseStateRecordRequest `protobuf:"bytes,39,opt,name=choose_state_record,json=chooseStateRecord,proto3,oneof"`
+}
+
+type Operation_ReseedVoter struct {
+	// RESEED_VOTER request.
+	ReseedVoter *ReseedVoterRequest `protobuf:"bytes,40,opt,name=reseed_voter,json=reseedVoter,proto3,oneof"`
+}
+
 func (*Operation_SwitchDatacenter) isOperation_Request() {}
 
 func (*Operation_FailoverDatacenter) isOperation_Request() {}
@@ -776,6 +874,10 @@ func (*Operation_InitializeDatacenters) isOperation_Request() {}
 func (*Operation_InitializeArbiter) isOperation_Request() {}
 
 func (*Operation_SyncApps) isOperation_Request() {}
+
+func (*Operation_ChooseStateRecord) isOperation_Request() {}
+
+func (*Operation_ReseedVoter) isOperation_Request() {}
 
 // One step of the operation plan.
 type Operation_Step struct {
@@ -805,7 +907,10 @@ type Operation_Step struct {
 	// Datacenter the step acts on, for example the standby a
 	// PATRONI_REPOINT points at the new primary, or the datacenter whose
 	// apps APPS_STOP stops.
-	Datacenter    string `protobuf:"bytes,10,opt,name=datacenter,proto3" json:"datacenter,omitempty"`
+	Datacenter string `protobuf:"bytes,10,opt,name=datacenter,proto3" json:"datacenter,omitempty"`
+	// Whether the step was rolled back. An operation with a rolled back
+	// step cannot be resumed.
+	Rollback      Operation_Step_Rollback `protobuf:"varint,11,opt,name=rollback,proto3,enum=webitel.dcctl.v1.Operation_Step_Rollback" json:"rollback,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -910,11 +1015,18 @@ func (x *Operation_Step) GetDatacenter() string {
 	return ""
 }
 
+func (x *Operation_Step) GetRollback() Operation_Step_Rollback {
+	if x != nil {
+		return x.Rollback
+	}
+	return Operation_Step_ROLLBACK_UNSPECIFIED
+}
+
 var File_webitel_dcctl_v1_operation_proto protoreflect.FileDescriptor
 
 const file_webitel_dcctl_v1_operation_proto_rawDesc = "" +
 	"\n" +
-	" webitel/dcctl/v1/operation.proto\x12\x10webitel.dcctl.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dwebitel/dcctl/v1/action.proto\x1a\x1cwebitel/dcctl/v1/check.proto\x1a\x1dwebitel/dcctl/v1/common.proto\"\xc9\x19\n" +
+	" webitel/dcctl/v1/operation.proto\x12\x10webitel.dcctl.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dwebitel/dcctl/v1/action.proto\x1a\x1cwebitel/dcctl/v1/check.proto\x1a\x1dwebitel/dcctl/v1/common.proto\"\xc4\x1c\n" +
 	"\tOperation\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12:\n" +
 	"\x04type\x18\x02 \x01(\x0e2 .webitel.dcctl.v1.Operation.TypeB\x04\xe2A\x01\x03R\x04type\x12=\n" +
@@ -948,7 +1060,9 @@ const file_webitel_dcctl_v1_operation_proto_rawDesc = "" +
 	"\x10resolve_conflict\x18# \x01(\v2(.webitel.dcctl.v1.ResolveConflictRequestB\x04\xe2A\x01\x03H\x00R\x0fresolveConflict\x12m\n" +
 	"\x16initialize_datacenters\x18$ \x01(\v2..webitel.dcctl.v1.InitializeDatacentersRequestB\x04\xe2A\x01\x03H\x00R\x15initializeDatacenters\x12a\n" +
 	"\x12initialize_arbiter\x18% \x01(\v2*.webitel.dcctl.v1.InitializeArbiterRequestB\x04\xe2A\x01\x03H\x00R\x11initializeArbiter\x12F\n" +
-	"\tsync_apps\x18& \x01(\v2!.webitel.dcctl.v1.SyncAppsRequestB\x04\xe2A\x01\x03H\x00R\bsyncApps\x1a\xf8\x06\n" +
+	"\tsync_apps\x18& \x01(\v2!.webitel.dcctl.v1.SyncAppsRequestB\x04\xe2A\x01\x03H\x00R\bsyncApps\x12b\n" +
+	"\x13choose_state_record\x18' \x01(\v2*.webitel.dcctl.v1.ChooseStateRecordRequestB\x04\xe2A\x01\x03H\x00R\x11chooseStateRecord\x12O\n" +
+	"\freseed_voter\x18( \x01(\v2$.webitel.dcctl.v1.ReseedVoterRequestB\x04\xe2A\x01\x03H\x00R\vreseedVoter\x1a\x93\b\n" +
 	"\x04Step\x12\x1a\n" +
 	"\x05index\x18\x01 \x01(\x05B\x04\xe2A\x01\x03R\x05index\x12?\n" +
 	"\x04type\x18\x02 \x01(\x0e2%.webitel.dcctl.v1.Operation.Step.TypeB\x04\xe2A\x01\x03R\x04type\x12\x1a\n" +
@@ -964,7 +1078,8 @@ const file_webitel_dcctl_v1_operation_proto_rawDesc = "" +
 	"datacenter\x18\n" +
 	" \x01(\tB%\xe2A\x01\x03\xfaA\x1e\n" +
 	"\x1cdcctl.webitel.com/DatacenterR\n" +
-	"datacenter\"\x98\x02\n" +
+	"datacenter\x12K\n" +
+	"\brollback\x18\v \x01(\x0e2).webitel.dcctl.v1.Operation.Step.RollbackB\x04\xe2A\x01\x03R\brollback\"\x98\x02\n" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eAPPS_PREFLIGHT\x10\x01\x12\r\n" +
@@ -991,7 +1106,11 @@ const file_webitel_dcctl_v1_operation_proto_rawDesc = "" +
 	"\tSUCCEEDED\x10\x03\x12\n" +
 	"\n" +
 	"\x06FAILED\x10\x04\x12\v\n" +
-	"\aSKIPPED\x10\x05\"\xb0\x01\n" +
+	"\aSKIPPED\x10\x05\"L\n" +
+	"\bRollback\x12\x18\n" +
+	"\x14ROLLBACK_UNSPECIFIED\x10\x00\x12\x11\n" +
+	"\rROLLBACK_DONE\x10\x01\x12\x13\n" +
+	"\x0fROLLBACK_FAILED\x10\x02\"\xdb\x01\n" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
@@ -1005,7 +1124,10 @@ const file_webitel_dcctl_v1_operation_proto_rawDesc = "" +
 	"\n" +
 	"INITIALIZE\x10\a\x12\x16\n" +
 	"\x12INITIALIZE_ARBITER\x10\b\x12\r\n" +
-	"\tSYNC_APPS\x10\t\"f\n" +
+	"\tSYNC_APPS\x10\t\x12\x17\n" +
+	"\x13CHOOSE_STATE_RECORD\x10\n" +
+	"\x12\x10\n" +
+	"\fRESEED_VOTER\x10\v\"f\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\v\n" +
 	"\aRUNNING\x10\x01\x12\r\n" +
@@ -1036,7 +1158,7 @@ func file_webitel_dcctl_v1_operation_proto_rawDescGZIP() []byte {
 	return file_webitel_dcctl_v1_operation_proto_rawDescData
 }
 
-var file_webitel_dcctl_v1_operation_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_webitel_dcctl_v1_operation_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
 var file_webitel_dcctl_v1_operation_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_webitel_dcctl_v1_operation_proto_goTypes = []any{
 	(Operation_Type)(0),                    // 0: webitel.dcctl.v1.Operation.Type
@@ -1044,55 +1166,61 @@ var file_webitel_dcctl_v1_operation_proto_goTypes = []any{
 	(Operation_Mode)(0),                    // 2: webitel.dcctl.v1.Operation.Mode
 	(Operation_Step_Type)(0),               // 3: webitel.dcctl.v1.Operation.Step.Type
 	(Operation_Step_State)(0),              // 4: webitel.dcctl.v1.Operation.Step.State
-	(*Operation)(nil),                      // 5: webitel.dcctl.v1.Operation
-	(*Operation_Step)(nil),                 // 6: webitel.dcctl.v1.Operation.Step
-	(*Confirmation)(nil),                   // 7: webitel.dcctl.v1.Confirmation
-	(*Initiator)(nil),                      // 8: webitel.dcctl.v1.Initiator
-	(*Instance)(nil),                       // 9: webitel.dcctl.v1.Instance
-	(*Check)(nil),                          // 10: webitel.dcctl.v1.Check
-	(*OperationError)(nil),                 // 11: webitel.dcctl.v1.OperationError
-	(*timestamppb.Timestamp)(nil),          // 12: google.protobuf.Timestamp
-	(*SwitchDatacenterRequest)(nil),        // 13: webitel.dcctl.v1.SwitchDatacenterRequest
-	(*FailoverDatacenterRequest)(nil),      // 14: webitel.dcctl.v1.FailoverDatacenterRequest
-	(*DemoteDatacenterRequest)(nil),        // 15: webitel.dcctl.v1.DemoteDatacenterRequest
-	(*RepointDatacenterRequest)(nil),       // 16: webitel.dcctl.v1.RepointDatacenterRequest
-	(*MarkDatacenterRecoveredRequest)(nil), // 17: webitel.dcctl.v1.MarkDatacenterRecoveredRequest
-	(*ResolveConflictRequest)(nil),         // 18: webitel.dcctl.v1.ResolveConflictRequest
-	(*InitializeDatacentersRequest)(nil),   // 19: webitel.dcctl.v1.InitializeDatacentersRequest
-	(*InitializeArbiterRequest)(nil),       // 20: webitel.dcctl.v1.InitializeArbiterRequest
-	(*SyncAppsRequest)(nil),                // 21: webitel.dcctl.v1.SyncAppsRequest
+	(Operation_Step_Rollback)(0),           // 5: webitel.dcctl.v1.Operation.Step.Rollback
+	(*Operation)(nil),                      // 6: webitel.dcctl.v1.Operation
+	(*Operation_Step)(nil),                 // 7: webitel.dcctl.v1.Operation.Step
+	(*Confirmation)(nil),                   // 8: webitel.dcctl.v1.Confirmation
+	(*Initiator)(nil),                      // 9: webitel.dcctl.v1.Initiator
+	(*Instance)(nil),                       // 10: webitel.dcctl.v1.Instance
+	(*Check)(nil),                          // 11: webitel.dcctl.v1.Check
+	(*OperationError)(nil),                 // 12: webitel.dcctl.v1.OperationError
+	(*timestamppb.Timestamp)(nil),          // 13: google.protobuf.Timestamp
+	(*SwitchDatacenterRequest)(nil),        // 14: webitel.dcctl.v1.SwitchDatacenterRequest
+	(*FailoverDatacenterRequest)(nil),      // 15: webitel.dcctl.v1.FailoverDatacenterRequest
+	(*DemoteDatacenterRequest)(nil),        // 16: webitel.dcctl.v1.DemoteDatacenterRequest
+	(*RepointDatacenterRequest)(nil),       // 17: webitel.dcctl.v1.RepointDatacenterRequest
+	(*MarkDatacenterRecoveredRequest)(nil), // 18: webitel.dcctl.v1.MarkDatacenterRecoveredRequest
+	(*ResolveConflictRequest)(nil),         // 19: webitel.dcctl.v1.ResolveConflictRequest
+	(*InitializeDatacentersRequest)(nil),   // 20: webitel.dcctl.v1.InitializeDatacentersRequest
+	(*InitializeArbiterRequest)(nil),       // 21: webitel.dcctl.v1.InitializeArbiterRequest
+	(*SyncAppsRequest)(nil),                // 22: webitel.dcctl.v1.SyncAppsRequest
+	(*ChooseStateRecordRequest)(nil),       // 23: webitel.dcctl.v1.ChooseStateRecordRequest
+	(*ReseedVoterRequest)(nil),             // 24: webitel.dcctl.v1.ReseedVoterRequest
 }
 var file_webitel_dcctl_v1_operation_proto_depIdxs = []int32{
 	0,  // 0: webitel.dcctl.v1.Operation.type:type_name -> webitel.dcctl.v1.Operation.Type
 	1,  // 1: webitel.dcctl.v1.Operation.state:type_name -> webitel.dcctl.v1.Operation.State
-	7,  // 2: webitel.dcctl.v1.Operation.confirmation:type_name -> webitel.dcctl.v1.Confirmation
-	8,  // 3: webitel.dcctl.v1.Operation.initiator:type_name -> webitel.dcctl.v1.Initiator
-	9,  // 4: webitel.dcctl.v1.Operation.leader:type_name -> webitel.dcctl.v1.Instance
+	8,  // 2: webitel.dcctl.v1.Operation.confirmation:type_name -> webitel.dcctl.v1.Confirmation
+	9,  // 3: webitel.dcctl.v1.Operation.initiator:type_name -> webitel.dcctl.v1.Initiator
+	10, // 4: webitel.dcctl.v1.Operation.leader:type_name -> webitel.dcctl.v1.Instance
 	2,  // 5: webitel.dcctl.v1.Operation.mode:type_name -> webitel.dcctl.v1.Operation.Mode
-	10, // 6: webitel.dcctl.v1.Operation.checks:type_name -> webitel.dcctl.v1.Check
-	6,  // 7: webitel.dcctl.v1.Operation.steps:type_name -> webitel.dcctl.v1.Operation.Step
-	11, // 8: webitel.dcctl.v1.Operation.error:type_name -> webitel.dcctl.v1.OperationError
-	12, // 9: webitel.dcctl.v1.Operation.create_time:type_name -> google.protobuf.Timestamp
-	12, // 10: webitel.dcctl.v1.Operation.update_time:type_name -> google.protobuf.Timestamp
-	12, // 11: webitel.dcctl.v1.Operation.end_time:type_name -> google.protobuf.Timestamp
-	13, // 12: webitel.dcctl.v1.Operation.switch_datacenter:type_name -> webitel.dcctl.v1.SwitchDatacenterRequest
-	14, // 13: webitel.dcctl.v1.Operation.failover_datacenter:type_name -> webitel.dcctl.v1.FailoverDatacenterRequest
-	15, // 14: webitel.dcctl.v1.Operation.demote_datacenter:type_name -> webitel.dcctl.v1.DemoteDatacenterRequest
-	16, // 15: webitel.dcctl.v1.Operation.repoint_datacenter:type_name -> webitel.dcctl.v1.RepointDatacenterRequest
-	17, // 16: webitel.dcctl.v1.Operation.mark_datacenter_recovered:type_name -> webitel.dcctl.v1.MarkDatacenterRecoveredRequest
-	18, // 17: webitel.dcctl.v1.Operation.resolve_conflict:type_name -> webitel.dcctl.v1.ResolveConflictRequest
-	19, // 18: webitel.dcctl.v1.Operation.initialize_datacenters:type_name -> webitel.dcctl.v1.InitializeDatacentersRequest
-	20, // 19: webitel.dcctl.v1.Operation.initialize_arbiter:type_name -> webitel.dcctl.v1.InitializeArbiterRequest
-	21, // 20: webitel.dcctl.v1.Operation.sync_apps:type_name -> webitel.dcctl.v1.SyncAppsRequest
-	3,  // 21: webitel.dcctl.v1.Operation.Step.type:type_name -> webitel.dcctl.v1.Operation.Step.Type
-	4,  // 22: webitel.dcctl.v1.Operation.Step.state:type_name -> webitel.dcctl.v1.Operation.Step.State
-	12, // 23: webitel.dcctl.v1.Operation.Step.start_time:type_name -> google.protobuf.Timestamp
-	12, // 24: webitel.dcctl.v1.Operation.Step.end_time:type_name -> google.protobuf.Timestamp
-	25, // [25:25] is the sub-list for method output_type
-	25, // [25:25] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	11, // 6: webitel.dcctl.v1.Operation.checks:type_name -> webitel.dcctl.v1.Check
+	7,  // 7: webitel.dcctl.v1.Operation.steps:type_name -> webitel.dcctl.v1.Operation.Step
+	12, // 8: webitel.dcctl.v1.Operation.error:type_name -> webitel.dcctl.v1.OperationError
+	13, // 9: webitel.dcctl.v1.Operation.create_time:type_name -> google.protobuf.Timestamp
+	13, // 10: webitel.dcctl.v1.Operation.update_time:type_name -> google.protobuf.Timestamp
+	13, // 11: webitel.dcctl.v1.Operation.end_time:type_name -> google.protobuf.Timestamp
+	14, // 12: webitel.dcctl.v1.Operation.switch_datacenter:type_name -> webitel.dcctl.v1.SwitchDatacenterRequest
+	15, // 13: webitel.dcctl.v1.Operation.failover_datacenter:type_name -> webitel.dcctl.v1.FailoverDatacenterRequest
+	16, // 14: webitel.dcctl.v1.Operation.demote_datacenter:type_name -> webitel.dcctl.v1.DemoteDatacenterRequest
+	17, // 15: webitel.dcctl.v1.Operation.repoint_datacenter:type_name -> webitel.dcctl.v1.RepointDatacenterRequest
+	18, // 16: webitel.dcctl.v1.Operation.mark_datacenter_recovered:type_name -> webitel.dcctl.v1.MarkDatacenterRecoveredRequest
+	19, // 17: webitel.dcctl.v1.Operation.resolve_conflict:type_name -> webitel.dcctl.v1.ResolveConflictRequest
+	20, // 18: webitel.dcctl.v1.Operation.initialize_datacenters:type_name -> webitel.dcctl.v1.InitializeDatacentersRequest
+	21, // 19: webitel.dcctl.v1.Operation.initialize_arbiter:type_name -> webitel.dcctl.v1.InitializeArbiterRequest
+	22, // 20: webitel.dcctl.v1.Operation.sync_apps:type_name -> webitel.dcctl.v1.SyncAppsRequest
+	23, // 21: webitel.dcctl.v1.Operation.choose_state_record:type_name -> webitel.dcctl.v1.ChooseStateRecordRequest
+	24, // 22: webitel.dcctl.v1.Operation.reseed_voter:type_name -> webitel.dcctl.v1.ReseedVoterRequest
+	3,  // 23: webitel.dcctl.v1.Operation.Step.type:type_name -> webitel.dcctl.v1.Operation.Step.Type
+	4,  // 24: webitel.dcctl.v1.Operation.Step.state:type_name -> webitel.dcctl.v1.Operation.Step.State
+	13, // 25: webitel.dcctl.v1.Operation.Step.start_time:type_name -> google.protobuf.Timestamp
+	13, // 26: webitel.dcctl.v1.Operation.Step.end_time:type_name -> google.protobuf.Timestamp
+	5,  // 27: webitel.dcctl.v1.Operation.Step.rollback:type_name -> webitel.dcctl.v1.Operation.Step.Rollback
+	28, // [28:28] is the sub-list for method output_type
+	28, // [28:28] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_webitel_dcctl_v1_operation_proto_init() }
@@ -1113,13 +1241,15 @@ func file_webitel_dcctl_v1_operation_proto_init() {
 		(*Operation_InitializeDatacenters)(nil),
 		(*Operation_InitializeArbiter)(nil),
 		(*Operation_SyncApps)(nil),
+		(*Operation_ChooseStateRecord)(nil),
+		(*Operation_ReseedVoter)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_webitel_dcctl_v1_operation_proto_rawDesc), len(file_webitel_dcctl_v1_operation_proto_rawDesc)),
-			NumEnums:      5,
+			NumEnums:      6,
 			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,

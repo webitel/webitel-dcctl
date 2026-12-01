@@ -69,11 +69,66 @@ export const ListJournalEntriesResponse = zod
 							.describe('ALARM: the alarm type.'),
 						confirmation: zod
 							.object({
+								discarded_records: zod
+									.array(
+										zod
+											.object({
+												active_datacenter: zod
+													.string()
+													.describe('Active datacenter.'),
+												forced: zod
+													.boolean()
+													.optional()
+													.describe(
+														'The generation was written in FORCED mode.',
+													),
+												generation: zod.string().describe('Generation.'),
+												needs_recovery_datacenters: zod
+													.array(zod.string())
+													.optional()
+													.describe(
+														'Datacenters waiting for recovery after a failover, sorted.',
+													),
+												operation: zod
+													.string()
+													.optional()
+													.describe('Operation that wrote the generation.'),
+												patroni_timeline: zod
+													.string()
+													.optional()
+													.describe('Patroni timeline.'),
+												revision: zod
+													.string()
+													.optional()
+													.describe(
+														'Revision within the generation: 0 when the generation is written, one\nmore on every update within it.',
+													),
+												update_time: zod.iso
+													.datetime({ offset: true })
+													.optional()
+													.describe(
+														'When the payload was written. For display only.',
+													),
+												voters: zod
+													.array(zod.string())
+													.optional()
+													.describe(
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. A voter is named by the datacenter of its\nConsul KV in warm_standby (`dc_a`), `consul` for the Consul of stretch,\nor `arbiter`, as in the facts of the checks.',
+													),
+											})
+											.describe(
+												'A `dcctl/state` record as voters hold it: one payload of one revision of a\ngeneration. Voters hold the same record when `generation` and\n`active_datacenter` match, and the same payload when every field but\n`update_time` and `voters` matches.',
+											),
+									)
+									.optional()
+									.describe(
+										'ChooseStateRecord: the payloads the choice discards, every other payload\nof the revision of the chosen record, as the preflight lists them. The\nchoice is rejected with CONFIRMATION_REQUIRED unless they are exactly\nthe payloads it would discard. Compared by every field but `update_time`\nand `voters`.',
+									),
 								isolation: zod
 									.boolean()
 									.optional()
 									.describe(
-										'The old primary is isolated (failover, resume into FORCED mode, resolve).',
+										'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 									),
 								max_discard_bytes: zod
 									.string()
@@ -86,6 +141,53 @@ export const ListJournalEntriesResponse = zod
 									.optional()
 									.describe(
 										'The failover target does not have the largest received LSN.',
+									),
+								reseed_record: zod
+									.object({
+										active_datacenter: zod
+											.string()
+											.describe('Active datacenter.'),
+										forced: zod
+											.boolean()
+											.optional()
+											.describe('The generation was written in FORCED mode.'),
+										generation: zod.string().describe('Generation.'),
+										needs_recovery_datacenters: zod
+											.array(zod.string())
+											.optional()
+											.describe(
+												'Datacenters waiting for recovery after a failover, sorted.',
+											),
+										operation: zod
+											.string()
+											.optional()
+											.describe('Operation that wrote the generation.'),
+										patroni_timeline: zod
+											.string()
+											.optional()
+											.describe('Patroni timeline.'),
+										revision: zod
+											.string()
+											.optional()
+											.describe(
+												'Revision within the generation: 0 when the generation is written, one\nmore on every update within it.',
+											),
+										update_time: zod.iso
+											.datetime({ offset: true })
+											.optional()
+											.describe(
+												'When the payload was written. For display only.',
+											),
+										voters: zod
+											.array(zod.string())
+											.optional()
+											.describe(
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. A voter is named by the datacenter of its\nConsul KV in warm_standby (`dc_a`), `consul` for the Consul of stretch,\nor `arbiter`, as in the facts of the checks.',
+											),
+									})
+									.optional()
+									.describe(
+										'ReseedVoter: the record to copy, as the preflight shows it. The reseed\nis rejected with CONFIRMATION_REQUIRED unless every voter that holds\n`dcctl/state` holds exactly this payload. Compared by every field but\n`update_time` and `voters`.',
 									),
 							})
 							.optional()
@@ -195,6 +297,8 @@ export const ListJournalEntriesResponse = zod
 								'INITIALIZE',
 								'INITIALIZE_ARBITER',
 								'SYNC_APPS',
+								'CHOOSE_STATE_RECORD',
+								'RESEED_VOTER',
 							])
 							.default(
 								listJournalEntriesResponseJournalEntriesItemOperationTypeDefault,

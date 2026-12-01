@@ -13,6 +13,11 @@ import type { WebitelDcctlV1Confirmation } from './webitelDcctlV1Confirmation';
 export interface WebitelDcctlV1OperationServiceResumeOperationBody {
 	/** Confirmations: `isolation` to continue in FORCED mode. */
 	confirmation?: WebitelDcctlV1Confirmation;
+	/**
+	 * Idempotency key, UUID v4. A repeat with the same body returns the
+	 * operation; with another body it fails with REQUEST_ID_MISMATCH.
+	 */
+	request_id?: string;
 	/** Run the preflight only. */
 	validate_only?: boolean;
 }

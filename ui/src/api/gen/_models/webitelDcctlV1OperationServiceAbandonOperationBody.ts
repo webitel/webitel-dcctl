@@ -11,8 +11,21 @@ import type { WebitelDcctlV1Confirmation } from './webitelDcctlV1Confirmation';
  * Request message for OperationService.AbandonOperation.
  */
 export interface WebitelDcctlV1OperationServiceAbandonOperationBody {
-	/** Confirmations. Abandon needs none. */
+	/**
+	 * Confirmations: `isolation` to revert the new generation of the
+	 * operation while voters that do not answer, or a Consul KV that lost the
+	 * key, may hold it and make it committed (`op.generation_determined`). A
+	 * committed generation stays. The record of a RESOLVE_CONFLICT or
+	 * INITIALIZE is never reverted, so the isolation does not apply there:
+	 * while voters hold or may hold such a record that is not committed, the
+	 * abandon is rejected and the operation is resumed instead.
+	 */
 	confirmation?: WebitelDcctlV1Confirmation;
+	/**
+	 * Idempotency key, UUID v4. A repeat with the same body returns the
+	 * operation; with another body it fails with REQUEST_ID_MISMATCH.
+	 */
+	request_id?: string;
 	/** Run the preflight only. */
 	validate_only?: boolean;
 }
