@@ -7,7 +7,6 @@ import (
 	"crypto/x509/pkix"
 	"encoding/base64"
 	"net"
-	"strconv"
 	"sync"
 	"testing"
 
@@ -25,10 +24,8 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/auth"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/config"
-	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
-	"github.com/webitel/webitel-dcctl/internal/source/consul"
 	dcstatus "github.com/webitel/webitel-dcctl/internal/status"
 )
 
@@ -41,38 +38,6 @@ const (
 )
 
 var selfA = operation.Instance{Node: "node-a", Datacenter: "dc_a", Address: "10.0.0.1:10023"}
-
-// memOperations is dcctl/op of one KV in memory.
-type memOperations struct {
-	mu  sync.Mutex
-	ops []*dcctlv1.Operation
-	err error
-}
-
-func (m *memOperations) Read(context.Context) (coord.OpView, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	if m.err != nil {
-		return coord.OpView{}, m.err
-	}
-
-	view := coord.OpView{}
-	for i, op := range m.ops {
-		view.Copies = append(view.Copies, coord.OpCopy{
-			Name: "kv" + string(rune('0'+i)), Status: coord.StatusPresent, Operation: proto.CloneOf(op),
-		})
-	}
-
-	return view, nil
-}
-
-func (m *memOperations) put(op *dcctlv1.Operation) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	m.ops = append(m.ops, proto.CloneOf(op))
-}
 
 // fakePreflight decides every action with the checks of its action.
 type fakePreflight struct {
@@ -238,71 +203,6 @@ func testPlanners() Planners {
 	}
 }
 
-// fakeCatalog lists the passing instances of each datacenter.
-type fakeCatalog struct {
-	mu    sync.Mutex
-	nodes map[string][]consul.ServiceNode
-}
-
-func (c *fakeCatalog) Instances(_ context.Context, dc string) ([]consul.ServiceNode, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	return c.nodes[dc], nil
-}
-
-func (c *fakeCatalog) set(dc, node, hostPort string) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	if c.nodes == nil {
-		c.nodes = make(map[string][]consul.ServiceNode)
-	}
-
-	host, port, _ := net.SplitHostPort(hostPort)
-	p, _ := strconv.Atoi(port)
-
-	c.nodes[dc] = append(c.nodes[dc], consul.ServiceNode{Node: node, Address: host, Port: p, Status: "passing"})
-}
-
-// fakeForwarder answers every forwarded call with resp or err and records
-// them.
-type fakeForwarder struct {
-	mu    sync.Mutex
-	calls []forwardedCall
-	resp  *dcctlv1.Operation
-	err   error
-}
-
-type forwardedCall struct {
-	address, method string
-	req             proto.Message
-	md              metadata.MD
-}
-
-func (f *fakeForwarder) Forward(ctx context.Context, address, method string, req, resp proto.Message) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	md, _ := metadata.FromOutgoingContext(ctx)
-	f.calls = append(f.calls, forwardedCall{address: address, method: method, req: proto.Clone(req), md: md})
-
-	if f.err != nil {
-		return f.err
-	}
-
-	proto.Merge(resp, f.resp)
-
-	return nil
-}
-
-func (f *fakeForwarder) forwarded() []forwardedCall {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	return append([]forwardedCall(nil), f.calls...)
-}
-
 // actionEnv is the action servers of instance node-a of dc_a over fakes.
 type actionEnv struct {
 	ops       *memOperations
@@ -418,15 +318,6 @@ func admitted(t *testing.T, interceptor grpc.UnaryServerInterceptor, ctx context
 	require.NoError(t, err)
 
 	return <-got
-}
-
-// staticPeers lists the same dcctl addresses in dc_a and dc_b.
-type staticPeers []string
-
-func (staticPeers) Datacenters() []string { return []string{"dc_a", "dc_b"} }
-
-func (p staticPeers) RegisteredAddrs(context.Context, string, string) ([]string, error) {
-	return p, nil
 }
 
 func aliceFrom(node, dc string) *dcctlv1.Initiator {
