@@ -1,6 +1,7 @@
 import type {
 	WebitelDcctlV1Confirmation as Confirmation,
 	WebitelDcctlV1Operation as Operation,
+	WebitelDcctlV1StateRecord as StateRecord,
 } from '@/api/gen/_models';
 import { getDatacenterService } from '@/api/gen/datacenter-service/datacenter-service';
 import { getOperationService } from '@/api/gen/operation-service/operation-service';
@@ -13,6 +14,8 @@ export interface ActionTarget {
 	datacenter?: string;
 	/** `resolve`: the datacenter whose record wins. */
 	winner?: string;
+	/** `chooseRecord`: the payload to keep, as the status returned it. */
+	record?: StateRecord;
 	/** `resume` and `abandon`. */
 	operation?: string;
 }
@@ -56,6 +59,13 @@ export const callAction = (
 				{ ...body, winner: datacenterName(target.winner) },
 				options,
 			);
+		case 'chooseRecord':
+			return dc.chooseStateRecord(
+				{ ...body, record: target.record as StateRecord },
+				options,
+			);
+		case 'reseed':
+			return dc.reseedVoter(target.datacenter ?? '', body, options);
 		case 'resume':
 			return operations.resumeOperation(
 				target.operation ?? '',

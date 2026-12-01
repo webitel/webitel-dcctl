@@ -4,6 +4,7 @@ import type {
 	WebitelDcctlV1OperationMode as Mode,
 	WebitelDcctlV1Operation as Operation,
 	WebitelDcctlV1Preflight as Preflight,
+	WebitelDcctlV1StateRecord as StateRecord,
 	WebitelDcctlV1OperationStep as Step,
 } from '@/api/gen/_models';
 
@@ -20,6 +21,11 @@ export type ConfirmationField = keyof Confirmation;
 export interface ConfirmationNeed {
 	field: ConfirmationField;
 	checks: Check[];
+	/**
+	 * `discarded_records`, `reseed_record`: the records the operator saw, as
+	 * the status returned them. This is what is sent.
+	 */
+	records?: StateRecord[];
 	/** `max_discard_bytes`: the amount the dry run shows; this is the bound that is sent. */
 	bytes?: string;
 }
@@ -28,6 +34,14 @@ const KNOWN_FIELDS: readonly ConfirmationField[] = [
 	'isolation',
 	'not_max_lsn',
 	'max_discard_bytes',
+	'discarded_records',
+	'reseed_record',
+];
+
+/** Confirmations about records: not raised by a check, the dialog asks for them from the status. */
+export const RECORD_FIELDS: readonly ConfirmationField[] = [
+	'discarded_records',
+	'reseed_record',
 ];
 
 const isConfirmationField = (value: unknown): value is ConfirmationField =>
@@ -95,6 +109,7 @@ export const requiredConfirmations = (
 	const needs = new Map<ConfirmationField, ConfirmationNeed>();
 	for (const check of checks.filter(isConfirmCheck)) {
 		const field = check.confirmation as ConfirmationField;
+		if (RECORD_FIELDS.includes(field)) continue;
 		const bytes = field === 'max_discard_bytes' ? discardBytes(check) : null;
 		if (field === 'max_discard_bytes' && bytes === null) continue;
 		const need = needs.get(field) ?? { field, checks: [] };
@@ -119,10 +134,14 @@ export const needSignature = (need: ConfirmationNeed): string =>
 	JSON.stringify([
 		need.field,
 		need.bytes ?? null,
+		need.records ?? null,
 		need.checks.map((check) => [check.id, check.detail, check.facts ?? null]),
 	]);
 
-/** Failed checks that no confirmation accepts: they reject the action. */
+/**
+ * Failed checks that no confirmation accepts: they reject the action. A check
+ * that asks for a record confirmation is not one: the dialog asks for it.
+ */
 export const blockingChecks = (checks: readonly Check[]): Check[] =>
 	checks.filter(
 		(check) =>
@@ -143,8 +162,12 @@ export const buildConfirmation = (
 	for (const need of needs) {
 		if (!accepted.has(need.field)) continue;
 		if (need.field === 'isolation') confirmation.isolation = true;
-		else if (need.field === 'not_max_lsn') confirmation.not_max_lsn = true;
-		else if (need.bytes !== undefined) {
+		else if (need.field === 'discarded_records') {
+			if (need.records) confirmation.discarded_records = need.records;
+		} else if (need.field === 'reseed_record') {
+			if (need.records?.[0]) confirmation.reseed_record = need.records[0];
+		} else if (need.field === 'not_max_lsn') confirmation.not_max_lsn = true;
+		else if (need.field === 'max_discard_bytes' && need.bytes !== undefined) {
 			confirmation.max_discard_bytes = need.bytes;
 		}
 	}

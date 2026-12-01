@@ -6,6 +6,7 @@ import type {
 
 import { resourceId } from './datacenterSummary';
 import { isOperationShown } from './operationLine';
+import { payloadChoices, reseedSource, voterHasNoRecord } from './stateRecords';
 
 export type ActionKind =
 	| 'switch'
@@ -15,6 +16,8 @@ export type ActionKind =
 	| 'markRecovered'
 	| 'syncApps'
 	| 'resolve'
+	| 'chooseRecord'
+	| 'reseed'
 	| 'initArbiter'
 	| 'resume'
 	| 'abandon';
@@ -30,7 +33,9 @@ export type UnavailableReason =
 	| 'roleNotStandbyLeader'
 	| 'notNeedsRecovery'
 	| 'notActive'
-	| 'notInterrupted';
+	| 'notInterrupted'
+	| 'reseedNoRecord'
+	| 'reseedSeveralRecords';
 
 export interface Availability {
 	/** Shown at all. A hidden action has no reason. */
@@ -143,6 +148,31 @@ export const actionAvailability = (
 		}
 		case 'resolve':
 			return hasAlarm(status, 'CONFLICT') ? OK : HIDDEN;
+		case 'chooseRecord': {
+			if (!payloadChoices(status).length) return HIDDEN;
+			return isOperationShown(status?.operation)
+				? refuse('operationRunning')
+				: OK;
+		}
+		case 'reseed': {
+			// Stretch has one Consul KV voter with nothing to copy from.
+			if (status?.profile !== 'WARM_STANDBY') return HIDDEN;
+			if (!ctx.datacenterId || !voterHasNoRecord(status, ctx.datacenterId)) {
+				return HIDDEN;
+			}
+			if (isOperationShown(status.operation)) {
+				return refuse('operationRunning');
+			}
+			const source = reseedSource(status);
+			if ('reason' in source) {
+				return refuse(
+					source.reason === 'noRecord'
+						? 'reseedNoRecord'
+						: 'reseedSeveralRecords',
+				);
+			}
+			return OK;
+		}
 		case 'initArbiter':
 			return hasAlarm(status, 'ARBITER_UNINITIALIZED') ? OK : HIDDEN;
 	}

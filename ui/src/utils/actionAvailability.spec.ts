@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type {
 	WebitelDcctlV1Datacenter as Datacenter,
 	WebitelDcctlV1Operation as Operation,
+	WebitelDcctlV1StateRecord as StateRecord,
 	WebitelDcctlV1Status as Status,
 } from '@/api/gen/_models';
 
@@ -34,6 +35,28 @@ const onB = (extra: ActionContext = {}): ActionContext => ({
 	datacenter: standby(),
 	datacenterId: 'dc_b',
 	...extra,
+});
+
+const record = (): StateRecord => ({
+	generation: '7',
+	active_datacenter: 'datacenters/dc_a',
+});
+
+/** dc_b answers without a state record; dc_a holds generation 7. */
+const lost = (extra: Status = {}): ActionContext => ({
+	status: status({
+		voters: [
+			{
+				type: 'DATACENTER',
+				datacenter: 'datacenters/dc_a',
+				reachable: true,
+				generation: '7',
+			},
+			{ type: 'DATACENTER', datacenter: 'datacenters/dc_b', reachable: true },
+		],
+		...extra,
+	}),
+	datacenterId: 'dc_b',
 });
 
 const running: Operation = { name: 'operations/x', state: 'RUNNING' };
@@ -273,6 +296,64 @@ const cases: [string, ActionKind, ActionContext, Expected][] = [
 		'ok',
 	],
 	['initArbiter: initialized', 'initArbiter', { status: status() }, 'hidden'],
+	[
+		'chooseRecord: a payload split',
+		'chooseRecord',
+		{ status: status({ payload_split_records: [record(), record()] }) },
+		'ok',
+	],
+	['chooseRecord: no split', 'chooseRecord', { status: status() }, 'hidden'],
+	[
+		'chooseRecord: an operation runs',
+		'chooseRecord',
+		{
+			status: status({
+				payload_split_records: [record(), record()],
+				operation: running,
+			}),
+		},
+		'operationRunning',
+	],
+	[
+		'reseed: the voter lost its record, an effective record exists',
+		'reseed',
+		lost({ effective_record: record() }),
+		'ok',
+	],
+	[
+		'reseed: the only uncommitted record',
+		'reseed',
+		lost({ uncommitted_records: [record()] }),
+		'ok',
+	],
+	['reseed: nothing to copy', 'reseed', lost(), 'reseedNoRecord'],
+	[
+		'reseed: several uncommitted records',
+		'reseed',
+		lost({ uncommitted_records: [record(), record()] }),
+		'reseedSeveralRecords',
+	],
+	[
+		'reseed: the voter holds a record',
+		'reseed',
+		{
+			...lost({ effective_record: record() }),
+			datacenterId: 'dc_a',
+		},
+		'hidden',
+	],
+	[
+		'reseed: stretch',
+		'reseed',
+		lost({ profile: 'STRETCH', effective_record: record() }),
+		'hidden',
+	],
+	[
+		'reseed: an operation runs',
+		'reseed',
+		lost({ effective_record: record(), operation: running }),
+		'operationRunning',
+	],
 ];
 
 describe('actionAvailability', () => {
