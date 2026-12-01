@@ -441,3 +441,74 @@ type outcome struct {
 	res apps.Result
 	err error
 }
+
+// remoteGuard is a guard that asks a remote store and takes d to answer.
+func remoteGuard(d time.Duration) apps.Guard {
+	return func(ctx context.Context) error {
+		t := time.NewTimer(d)
+		defer t.Stop()
+
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-t.C:
+			return nil
+		}
+	}
+}
+
+// slowAfter makes the reads or the stops of the fake hang until their context ends,
+// once the given time has passed.
+type slowAfter struct {
+	*fakeNomad
+
+	from      time.Time
+	slowJobs  bool
+	slowStops bool
+}
+
+func (s slowAfter) hang(ctx context.Context, on bool) error {
+	if !on || time.Now().Before(s.from) {
+		return nil
+	}
+
+	<-ctx.Done()
+
+	return ctx.Err()
+}
+
+func (s slowAfter) Jobs(ctx context.Context) (managed, unmanaged []nomad.Job, err error) {
+	if err := s.hang(ctx, s.slowJobs); err != nil {
+		return nil, nil, err
+	}
+
+	return s.fakeNomad.Jobs(ctx)
+}
+
+func (s slowAfter) Stop(ctx context.Context, jobID string) error {
+	if err := s.hang(ctx, s.slowStops); err != nil {
+		return err
+	}
+
+	return s.fakeNomad.Stop(ctx, jobID)
+}
+
+// slowNodes answers the node list after d.
+type slowNodes struct {
+	*fakeNomad
+
+	d time.Duration
+}
+
+func (s slowNodes) Nodes(ctx context.Context) ([]nomad.Node, error) {
+	time.Sleep(s.d)
+
+	return s.fakeNomad.Nodes(ctx)
+}
+
+// noopStart answers every start after the check and changes nothing.
+type noopStart struct{ *fakeNomad }
+
+func (s noopStart) Start(ctx context.Context, _ string, check func(context.Context) error) error {
+	return check(ctx)
+}
