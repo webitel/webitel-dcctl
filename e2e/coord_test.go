@@ -179,17 +179,20 @@ func TestIntegrationLockDelay(t *testing.T) {
 	assert.True(t, busy.LockDelay)
 	assert.Equal(t, kv.Lock{}, busy.Holder, "the holder whose session ended is not named")
 
+	// A deadline loop, not assert.Eventually: it runs in this goroutine, so no late
+	// Acquire can outlive the test with a lock nobody releases.
 	var got *coord.Lock
 
-	assert.Eventually(t, func() bool {
-		got, err = other.Acquire(ctx, lockHolder("node-b", "op-b"))
+	for deadline := time.Now().Add(2 * integrationLockDelay); got == nil && time.Now().Before(deadline); {
+		if got, err = other.Acquire(ctx, lockHolder("node-b", "op-b")); err != nil {
+			got = nil
 
-		return err == nil
-	}, 2*integrationLockDelay, 500*time.Millisecond, "the lock is free after the lock delay")
-
-	if got != nil {
-		got.Release(ctx)
+			time.Sleep(500 * time.Millisecond)
+		}
 	}
+
+	require.NotNil(t, got, "the lock is free after the lock delay: %v", err)
+	got.Release(ctx)
 
 	lk.Release(ctx)
 }
