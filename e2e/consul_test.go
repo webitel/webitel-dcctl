@@ -1,7 +1,9 @@
-package consul
+package e2e
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -9,53 +11,38 @@ import (
 	"github.com/hashicorp/consul/api"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/testcontainers/testcontainers-go"
-	"github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/webitel/webitel-go-kit/infra/discovery"
 	kit "github.com/webitel/webitel-go-kit/infra/discovery/consul"
 
 	"github.com/webitel/webitel-dcctl/internal/config"
+	"github.com/webitel/webitel-dcctl/internal/source/consul"
 )
 
-// startConsul runs `consul agent -dev` in a container and returns its HTTP address.
-// The test is skipped when Docker is not available.
-func startConsul(t *testing.T) string {
+// refusedAddr returns an address nothing listens on.
+func refusedAddr(t *testing.T) string {
 	t.Helper()
 
-	if testing.Short() {
-		t.Skip("integration test needs Docker")
-	}
+	srv := httptest.NewServer(http.NotFoundHandler())
+	addr := srv.Listener.Addr().String()
+	srv.Close()
 
-	testcontainers.SkipIfProviderIsNotHealthy(t)
-
-	ctx := context.Background()
-
-	c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
-		ContainerRequest: testcontainers.ContainerRequest{
-			Image:        "hashicorp/consul:1.15",
-			ExposedPorts: []string{"8500/tcp"},
-			WaitingFor:   wait.ForHTTP("/v1/status/leader").WithPort("8500/tcp"),
-			Cmd:          []string{"agent", "-dev", "-client", "0.0.0.0"},
-		},
-		Started: true,
-	})
-	testcontainers.CleanupContainer(t, c)
-	require.NoError(t, err)
-
-	host, err := c.Host(ctx)
-	require.NoError(t, err)
-
-	port, err := c.MappedPort(ctx, "8500")
-	require.NoError(t, err)
-
-	return host + ":" + port.Port()
+	return addr
 }
 
-func integrationClients(t *testing.T, profile config.Profile, addr string) *Clients {
+func mustClient(t *testing.T, c *consul.Clients, dc string) *consul.Client {
 	t.Helper()
 
-	c, err := New(Options{
+	cl, err := c.Client(dc)
+	require.NoError(t, err)
+
+	return cl
+}
+
+func integrationClients(t *testing.T, profile config.Profile, addr string) *consul.Clients {
+	t.Helper()
+
+	c, err := consul.New(consul.Options{
 		Profile:     profile,
 		NodeMetaKey: "webitel_datacenter",
 		Servers: []config.ConsulServer{
@@ -74,10 +61,10 @@ func integrationClients(t *testing.T, profile config.Profile, addr string) *Clie
 
 func TestIntegrationKVCAS(t *testing.T) {
 	ctx := t.Context()
-	c := integrationClients(t, config.ProfileWarmStandby, startConsul(t)).mustClient(t, "dc_a")
+	c := mustClient(t, integrationClients(t, config.ProfileWarmStandby, startConsul(t)), "dc_a")
 
 	_, _, err := c.KVGet(ctx, "dcctl/state")
-	require.ErrorIs(t, err, ErrKeyNotFound)
+	require.ErrorIs(t, err, consul.ErrKeyNotFound)
 
 	ok, err := c.KVCAS(ctx, "dcctl/state", []byte("v1"), 0)
 	require.NoError(t, err)
@@ -103,7 +90,7 @@ func TestIntegrationKVCAS(t *testing.T) {
 func TestIntegrationSessionLock(t *testing.T) {
 	ctx := t.Context()
 	addr := startConsul(t)
-	c := integrationClients(t, config.ProfileWarmStandby, addr).mustClient(t, "dc_a")
+	c := mustClient(t, integrationClients(t, config.ProfileWarmStandby, addr), "dc_a")
 
 	s1, err := c.CreateSession(ctx, "op-1")
 	require.NoError(t, err)
@@ -146,7 +133,7 @@ func TestIntegrationSessionLock(t *testing.T) {
 	}, 5*time.Second, 200*time.Millisecond, "the key is free after the lock delay")
 
 	require.NoError(t, c.DestroySession(ctx, s1))
-	require.ErrorIs(t, c.RenewSession(ctx, s1), ErrSessionNotFound)
+	require.ErrorIs(t, c.RenewSession(ctx, s1), consul.ErrSessionNotFound)
 
 	raw, err := api.NewClient(&api.Config{Address: addr, Scheme: "http"})
 	require.NoError(t, err)
@@ -223,7 +210,7 @@ func TestIntegrationStretch(t *testing.T) {
 		}, nil)
 		require.NoError(t, err)
 
-		cl := integrationClients(t, config.ProfileStretch, addr).mustClient(t, "dc_b")
+		cl := mustClient(t, integrationClients(t, config.ProfileStretch, addr), "dc_b")
 
 		nodes, _, err := cl.ExecuteQuery(ctx, "webitel-api")
 		require.NoError(t, err)

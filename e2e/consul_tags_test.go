@@ -1,4 +1,4 @@
-package consul
+package e2e
 
 import (
 	"testing"
@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/webitel/webitel-dcctl/internal/config"
+	"github.com/webitel/webitel-dcctl/internal/source/consul"
 )
 
 func TestIntegrationServiceTags(t *testing.T) {
@@ -68,12 +69,12 @@ func TestIntegrationKVListDeleteCASAndGoneSession(t *testing.T) {
 	require.NoError(t, c.DestroySession(ctx, sid))
 
 	_, err = c.Acquire(ctx, "dcctl/lock", []byte("me"), sid)
-	require.ErrorIs(t, err, ErrSessionNotFound)
+	require.ErrorIs(t, err, consul.ErrSessionNotFound)
 
 	// Consul 1.15 answers false, not an error, to a release of a key the gone session does not hold.
 	ok, err = c.Release(ctx, "dcctl/lock", []byte("me"), sid)
 	if err != nil {
-		require.ErrorIs(t, err, ErrSessionNotFound)
+		require.ErrorIs(t, err, consul.ErrSessionNotFound)
 	} else {
 		assert.False(t, ok)
 	}

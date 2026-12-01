@@ -1,7 +1,6 @@
-package coord_test
+package e2e
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -11,8 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/testcontainers/testcontainers-go"
-	"github.com/testcontainers/testcontainers-go/wait"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/config"
@@ -29,40 +27,6 @@ const (
 )
 
 var integrationLock = coord.LockOptions{TTL: integrationTTL, LockDelay: integrationLockDelay, Timeout: 2 * time.Second}
-
-// startConsul runs `consul agent -dev` in a container and returns its HTTP
-// address. The test is skipped when Docker is not available.
-func startConsul(t *testing.T) string {
-	t.Helper()
-
-	if testing.Short() {
-		t.Skip("integration test needs Docker")
-	}
-
-	testcontainers.SkipIfProviderIsNotHealthy(t)
-
-	ctx := context.Background()
-
-	c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
-		ContainerRequest: testcontainers.ContainerRequest{
-			Image:        "hashicorp/consul:1.15",
-			ExposedPorts: []string{"8500/tcp"},
-			WaitingFor:   wait.ForHTTP("/v1/status/leader").WithPort("8500/tcp"),
-			Cmd:          []string{"agent", "-dev", "-client", "0.0.0.0"},
-		},
-		Started: true,
-	})
-	testcontainers.CleanupContainer(t, c)
-	require.NoError(t, err)
-
-	host, err := c.Host(ctx)
-	require.NoError(t, err)
-
-	port, err := c.MappedPort(ctx, "8500")
-	require.NoError(t, err)
-
-	return host + ":" + port.Port()
-}
 
 func integrationKVs(t *testing.T, profile config.Profile, servers ...config.ConsulServer) ([]coord.KV, *consul.Clients) {
 	t.Helper()
@@ -265,4 +229,39 @@ func TestIntegrationOpRecord(t *testing.T) {
 
 	var running *coord.OperationRunningError
 	require.ErrorAs(t, v.CheckIdle(), &running)
+}
+
+func lockHolder(instance, op string) kv.Lock {
+	return kv.Lock{Instance: instance, Datacenter: "dc_a", Operation: op}
+}
+
+func outcomes(rs []coord.Released) map[string]coord.ReleaseOutcome {
+	out := map[string]coord.ReleaseOutcome{}
+	for _, r := range rs {
+		out[r.Name] = r.Outcome
+	}
+
+	return out
+}
+
+var opTime = time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC)
+
+func operation(id string, state dcctlv1.Operation_State, leader string) *dcctlv1.Operation {
+	return &dcctlv1.Operation{
+		Name:       "operations/" + id,
+		Type:       dcctlv1.Operation_SWITCH,
+		State:      state,
+		Leader:     &dcctlv1.Instance{Node: "node-" + leader, Datacenter: "datacenters/" + leader},
+		CreateTime: timestamppb.New(opTime),
+		UpdateTime: timestamppb.New(opTime),
+	}
+}
+
+func opJSON(t *testing.T, op *dcctlv1.Operation) []byte {
+	t.Helper()
+
+	b, err := kv.EncodeProto(op)
+	require.NoError(t, err)
+
+	return b
 }

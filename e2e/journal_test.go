@@ -1,58 +1,25 @@
-package journal_test
+package e2e
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/testcontainers/testcontainers-go"
-	"github.com/testcontainers/testcontainers-go/wait"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/config"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/journal"
 	"github.com/webitel/webitel-dcctl/internal/kv"
+	"github.com/webitel/webitel-dcctl/internal/source"
 	"github.com/webitel/webitel-dcctl/internal/source/consul"
 )
-
-// startConsul runs `consul agent -dev` in a container and returns its HTTP
-// address. The test is skipped when Docker is not available.
-func startConsul(t *testing.T) string {
-	t.Helper()
-
-	if testing.Short() {
-		t.Skip("integration test needs Docker")
-	}
-
-	testcontainers.SkipIfProviderIsNotHealthy(t)
-
-	ctx := context.Background()
-
-	c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
-		ContainerRequest: testcontainers.ContainerRequest{
-			Image:        "hashicorp/consul:1.15",
-			ExposedPorts: []string{"8500/tcp"},
-			WaitingFor:   wait.ForHTTP("/v1/status/leader").WithPort("8500/tcp"),
-			Cmd:          []string{"agent", "-dev", "-client", "0.0.0.0"},
-		},
-		Started: true,
-	})
-	testcontainers.CleanupContainer(t, c)
-	require.NoError(t, err)
-
-	host, err := c.Host(ctx)
-	require.NoError(t, err)
-
-	port, err := c.MappedPort(ctx, "8500")
-	require.NoError(t, err)
-
-	return host + ":" + port.Port()
-}
 
 // gate is a Consul client that can be cut off, as a datacenter that does not
 // answer.
@@ -175,4 +142,61 @@ func TestIntegrationJournal(t *testing.T) {
 	alarms := list(t, j, 0, `type = "ALARM"`, "")
 	require.Len(t, alarms.GetJournalEntries(), 1)
 	assert.Equal(t, dcctlv1.JournalEntry_ERROR, alarms.GetJournalEntries()[0].GetResult())
+}
+
+const testTimeout = 3 * time.Second
+
+func unreachable() error {
+	return source.Classify("fake:8500", fmt.Errorf("dial: %w", syscall.ECONNREFUSED))
+}
+
+// operationEntry is a valid OPERATION entry.
+func operationEntry() *dcctlv1.JournalEntry {
+	return &dcctlv1.JournalEntry{
+		Type:       dcctlv1.JournalEntry_OPERATION,
+		Initiator:  &dcctlv1.Initiator{User: "support", Address: "10.1.0.15"},
+		Datacenter: "datacenters/dc_b",
+		Operation:  "operations/0b9f3c2e",
+		Action:     &dcctlv1.JournalEntry_OperationType{OperationType: dcctlv1.Operation_SWITCH},
+		Result:     dcctlv1.JournalEntry_OK,
+		Detail:     "switch to dc_b started",
+	}
+}
+
+func alarmEntry() *dcctlv1.JournalEntry {
+	return &dcctlv1.JournalEntry{
+		Type:       dcctlv1.JournalEntry_ALARM,
+		Initiator:  &dcctlv1.Initiator{System: true},
+		Datacenter: "datacenters/dc_a",
+		Action:     &dcctlv1.JournalEntry_AlarmType{AlarmType: dcctlv1.Status_Alarm_SPLIT_BRAIN},
+		Result:     dcctlv1.JournalEntry_ERROR,
+		Detail:     "managed jobs run in two datacenters",
+	}
+}
+
+func newJournal(t *testing.T, maxEntries int, kvs ...journal.KV) *journal.Journal {
+	t.Helper()
+
+	j, err := journal.New(kvs, journal.Options{MaxEntries: maxEntries, Timeout: testTimeout}, quietLog())
+	require.NoError(t, err)
+
+	return j
+}
+
+func list(t *testing.T, j *journal.Journal, size int32, filter, token string) *dcctlv1.ListJournalEntriesResponse {
+	t.Helper()
+
+	got, err := j.List(t.Context(), &dcctlv1.ListJournalEntriesRequest{PageSize: size, Filter: filter, PageToken: token})
+	require.NoError(t, err)
+
+	return got
+}
+
+func ids(r *dcctlv1.ListJournalEntriesResponse) []string {
+	out := make([]string, 0, len(r.GetJournalEntries()))
+	for _, e := range r.GetJournalEntries() {
+		out = append(out, e.GetName()[len(e.GetName())-8:])
+	}
+
+	return out
 }
