@@ -1,7 +1,6 @@
 package operation
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -295,22 +294,17 @@ func matchSteps(recorded []*dcctlv1.Operation_Step, steps []Step) error {
 	return validateSteps(steps)
 }
 
-// mergeConfirmations returns the confirmations of a and b: the records of b replace
-// those of a when b gives them.
+// mergeConfirmations returns the confirmations of a, those the operation records, and
+// b, those of a resume. The records are those of a: what the operation writes was
+// confirmed at its start, and a resume does not change it.
 func mergeConfirmations(a, b check.Confirmations) check.Confirmations {
-	out := check.Confirmations{
+	return check.Confirmations{
 		Isolation:        a.Isolation || b.Isolation,
 		NotMaxLSN:        a.NotMaxLSN || b.NotMaxLSN,
 		MaxDiscardBytes:  max(a.MaxDiscardBytes, b.MaxDiscardBytes),
 		DiscardedRecords: a.DiscardedRecords,
-		ReseedRecord:     cmp.Or(b.ReseedRecord, a.ReseedRecord),
+		ReseedRecord:     a.ReseedRecord,
 	}
-
-	if len(b.DiscardedRecords) > 0 {
-		out.DiscardedRecords = b.DiscardedRecords
-	}
-
-	return out
 }
 
 // mergeConfirmation adds the confirmations a resume took to those the

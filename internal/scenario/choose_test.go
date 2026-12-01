@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
+	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
@@ -255,6 +256,33 @@ func TestChooseStateRecord_abandonAndResume(t *testing.T) {
 			assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
 			assert.Equal(t, before, w.voterStates())
 		})
+	})
+}
+
+// The records a resume names do not replace those the choice was confirmed with at its
+// start: the resume finishes the choice the operation recorded.
+func TestChooseStateRecord_resumeKeepsConfirmedRecords(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newSplitWorld(t)
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		id := w.interruptChoice(e, w.choosePlan(payloadX, payloadY), 1, 2)
+
+		other := payloadY
+		other.PatroniTimeline = 9
+
+		op := w.resume(e, id, operation.ResumeRequest{Confirmations: check.Confirmations{DiscardedRecords: []kv.State{other}}})
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
+		assert.Equal(t, []kv.State{payloadY}, statesOf(op.GetConfirmation().GetDiscardedRecords()))
+
+		for _, s := range w.voterStates() {
+			assert.Equal(t, recoveredState(2), withoutTime(s))
+		}
 	})
 }
 
