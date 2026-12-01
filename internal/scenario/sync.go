@@ -141,7 +141,8 @@ func syncPlanOf(op *dcctlv1.Operation) (syncPlan, error) {
 	for i, st := range op.GetSteps() {
 		dc := datacenterID(st.GetDatacenter())
 
-		//exhaustive:ignore // apps sync has no other steps
+		// apps sync has no other steps
+		//exhaustive:ignore
 		switch st.GetType() {
 		case dcctlv1.Operation_Step_APPS_STOP:
 			if dc == "" || dc == p.active {

@@ -58,7 +58,8 @@ func failoverRouteOf(op *dcctlv1.Operation) (failoverRoute, bool) {
 	for _, st := range op.GetSteps() {
 		dc := datacenterID(st.GetDatacenter())
 
-		//exhaustive:ignore // the other steps do not tell the route
+		// the other steps do not tell the route
+		//exhaustive:ignore
 		switch st.GetType() {
 		case dcctlv1.Operation_Step_PATRONI_DEMOTE, dcctlv1.Operation_Step_APPS_STOP:
 			r.source = dc
@@ -429,7 +430,8 @@ func NotRolledBack(op *dcctlv1.Operation) check.Check {
 // wrote, see [Abandonable]: a resolve, an initialization, a choice of a payload and a
 // reseed.
 func NeverReverted(t dcctlv1.Operation_Type) bool {
-	//exhaustive:ignore // the other operations revert their new generation
+	// the other operations revert their new generation
+	//exhaustive:ignore
 	switch t {
 	case dcctlv1.Operation_RESOLVE_CONFLICT, dcctlv1.Operation_INITIALIZE, dcctlv1.Operation_CHOOSE_STATE_RECORD,
 		dcctlv1.Operation_RESEED_VOTER:
@@ -491,7 +493,8 @@ func writtenBy(op *dcctlv1.Operation) kv.State {
 // taken it and lost it since. While there is one, the operation is resumed, or
 // abandoned once every voter answers.
 func Abandonable(op *dcctlv1.Operation, view coord.View) check.Check {
-	//exhaustive:ignore // a resolve and an initialization are decided below
+	// a resolve and an initialization are decided below
+	//exhaustive:ignore
 	switch op.GetType() {
 	case dcctlv1.Operation_CHOOSE_STATE_RECORD:
 		return choiceAbandonable(op, view)

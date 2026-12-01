@@ -32,7 +32,8 @@ func (f fakePreflight) installationChecks(ctx context.Context, req preflight.Req
 
 	dc := req.Params.Datacenter
 
-	//exhaustive:ignore // the other actions are decided elsewhere
+	// the other actions are decided elsewhere
+	//exhaustive:ignore
 	switch req.Action {
 	case preflight.AppsSync:
 		base := coord.Base(view, false)

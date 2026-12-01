@@ -206,7 +206,8 @@ func (in *Input) noConflict() check.Check {
 	}
 
 	if in.Action == Resume {
-		//exhaustive:ignore // the other operations do not act on a conflict
+		// the other operations do not act on a conflict
+		//exhaustive:ignore
 		switch in.operation().GetType() {
 		case dcctlv1.Operation_RESOLVE_CONFLICT:
 			return s.skip("a resolve writes over the conflict")

@@ -212,7 +212,8 @@ func routeOf(op *dcctlv1.Operation, typ dcctlv1.Operation_Type, stretch bool) (r
 			err = fmt.Errorf("step %d of type %s is not a step of %s", i, st.GetType(), typ)
 		}
 
-		//exhaustive:ignore // stepOf refuses the steps of another scenario
+		// stepOf refuses the steps of another scenario
+		//exhaustive:ignore
 		switch st.GetType() {
 		case dcctlv1.Operation_Step_APPS_STOP:
 			r.stop = append(r.stop, int(st.GetStage()))

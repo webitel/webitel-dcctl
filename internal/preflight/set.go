@@ -116,7 +116,8 @@ func Checks(in *Input) ([]check.Check, error) {
 func (in *Input) resumeAnew(op *dcctlv1.Operation) []check.Check {
 	target := datacenterID(op.GetTarget())
 
-	//exhaustive:ignore // the other operations decide nothing more on resume
+	// the other operations decide nothing more on resume
+	//exhaustive:ignore
 	switch op.GetType() {
 	case dcctlv1.Operation_SWITCH, dcctlv1.Operation_FAILOVER:
 		if Unfinished(op, dcctlv1.Operation_Step_GENERATION) {
