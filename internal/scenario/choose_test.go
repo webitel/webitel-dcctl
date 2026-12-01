@@ -260,6 +260,48 @@ func TestChooseStateRecord_abandonAndResume(t *testing.T) {
 	})
 }
 
+// A voter that holds the choice and stops answering keeps the abandon refused, also
+// while the voters that answer look settled on a discarded payload: it would bring the
+// choice back over them. Once it answers, the resume finishes the choice.
+func TestChooseStateRecord_abandonWaitsForHolder(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newSplitWorld(t)
+		w.voters[1].set(func(v *fakeVoter) { v.getErr = unreachable() })
+
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		id := w.interruptChoice(e, w.choosePlan(payloadX, payloadY), 2)
+		require.Equal(t, recoveredState(2), withoutTime(w.voters[0].state(t)), "dc_a took the choice")
+		require.Equal(t, payloadY, withoutTime(w.voters[2].state(t)), "the write to the arbiter did not land")
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = unreachable() })
+		w.voters[1].set(func(v *fakeVoter) { v.getErr = nil })
+
+		view, err := w.coord.Read(t.Context())
+		require.NoError(t, err)
+		require.True(t, view.Effective.Settled, "dc_b and the arbiter look settled on payloadY")
+
+		_, err = e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+		require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
+		assert.Contains(t, preflight.GenerationDetermined(w.op(), view).Detail, "abandon once every voter answers")
+		assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op().GetState())
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = nil })
+
+		op := w.resume(e, id, operation.ResumeRequest{})
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
+
+		for _, s := range w.voterStates() {
+			assert.Equal(t, recoveredState(2), withoutTime(s))
+		}
+	})
+}
+
 // The records a resume names do not replace those the choice was confirmed with at its
 // start: the resume finishes the choice the operation recorded.
 func TestChooseStateRecord_resumeKeepsConfirmedRecords(t *testing.T) {

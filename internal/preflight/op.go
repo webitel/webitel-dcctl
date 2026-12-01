@@ -545,10 +545,11 @@ func Abandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 
 // choiceAbandonable is op.generation_determined of a choice op on view. The payload it
 // keeps, written one revision above the split, ends the split on every voter that holds
-// it and is never reverted: while the resume can still finish the choice, it is resumed
-// when a voter holds that payload, and also while a voter that does not answer, or whose
-// record cannot be read, may hold it, until every voter answers. A choice the resume can
-// no longer write, as the record moved on, is abandoned.
+// it and is never reverted. A voter that does not answer, or whose record cannot be
+// read, may hold it and bring it back over whatever the record holds then: while there
+// is one, the choice is resumed, or abandoned once every voter answers. Otherwise a
+// choice the resume can no longer write, as the record moved on, is abandoned, and one
+// it can write is resumed while a voter holds that payload.
 func choiceAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 	c := block(check.OpGenerationDetermined, "")
 	chosen := answer.StateOf(op.GetChooseStateRecord().GetRecord())
@@ -575,14 +576,14 @@ func choiceAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 	resumable := coord.ChoiceWritable(view, chosen, discarded)
 
 	switch {
+	case len(unknown) > 0:
+		return c.fail(fmt.Sprintf("%s may hold %s and bring it back over the record: resume, or abandon once every voter "+
+			"answers", strings.Join(unknown, ", "), what), facts)
 	case !resumable:
 		return c.pass(fmt.Sprintf("the resume can no longer write %s; nothing is reverted", what), facts)
 	case len(holders) > 0:
 		return c.fail(fmt.Sprintf("%s, is held by %s; a choice is never reverted: resume the operation", what,
 			strings.Join(holders, ", ")), facts)
-	case len(unknown) > 0:
-		return c.fail(fmt.Sprintf("no voter that answers holds %s, but %s may hold it: resume, or abandon once every voter "+
-			"answers", what, strings.Join(unknown, ", ")), facts)
 	}
 
 	return c.pass(fmt.Sprintf("no voter holds %s; nothing is reverted", what), facts)

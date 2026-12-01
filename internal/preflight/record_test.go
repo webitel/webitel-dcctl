@@ -281,6 +281,10 @@ func TestAbandonable_choiceAndReseed(t *testing.T) {
 		{name: "choice_written_in_part", op: choice, voters: []coord.VoterState{present(dcA, kept), present(dcC, y)}, want: check.Fail},
 		{name: "choice_may_be_held", op: choice, voters: []coord.VoterState{present(dcA, x), present(dcC, y), down(dcB)}, want: check.Fail},
 		{
+			name: "choice_held_where_not_read", op: choice,
+			voters: []coord.VoterState{down(dcA), present(dcC, y), present(dcB, y)}, want: check.Fail,
+		},
+		{
 			name: "choice_record_moved_on", op: choice,
 			voters: []coord.VoterState{present(dcA, kept), present(dcC, later), present(dcB, later)}, want: check.Pass,
 		},
