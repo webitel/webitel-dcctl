@@ -45,6 +45,8 @@ const en = {
 		INITIALIZE: 'Initialize',
 		INITIALIZE_ARBITER: 'Initialize arbiter',
 		SYNC_APPS: 'Sync apps',
+		CHOOSE_STATE_RECORD: 'Choose state record',
+		RESEED_VOTER: 'Reseed voter',
 		TYPE_UNSPECIFIED: 'Unknown',
 	},
 	stepType: {
@@ -83,6 +85,11 @@ const en = {
 		FAILED: 'Failed',
 		SKIPPED: 'Skipped',
 		STATE_UNSPECIFIED: 'Unknown',
+	},
+	stepRollback: {
+		ROLLBACK_DONE: 'rolled back',
+		ROLLBACK_FAILED: 'rollback failed',
+		ROLLBACK_UNSPECIFIED: 'not rolled back',
 	},
 	journalType: {
 		OPERATION: 'Operation',
@@ -679,6 +686,8 @@ const uk: typeof en = {
 		INITIALIZE: 'Ініціалізація',
 		INITIALIZE_ARBITER: 'Ініціалізація арбітра',
 		SYNC_APPS: 'Синхронізація застосунків',
+		CHOOSE_STATE_RECORD: 'Вибір запису стану',
+		RESEED_VOTER: 'Відновлення запису voter',
 		TYPE_UNSPECIFIED: 'Невідомо',
 	},
 	stepType: {
@@ -717,6 +726,11 @@ const uk: typeof en = {
 		FAILED: 'Невдало',
 		SKIPPED: 'Пропущено',
 		STATE_UNSPECIFIED: 'Невідомо',
+	},
+	stepRollback: {
+		ROLLBACK_DONE: 'відкочено',
+		ROLLBACK_FAILED: 'відкат не вдався',
+		ROLLBACK_UNSPECIFIED: 'не відкочено',
 	},
 	journalType: {
 		OPERATION: 'Операція',

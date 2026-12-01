@@ -456,6 +456,38 @@ describe('a running step of an operation that does not run', () => {
 	});
 });
 
+describe('a rolled back step', () => {
+	it('keeps its state and says it was rolled back, or that the rollback failed', async () => {
+		const mounted = await mountWith(
+			operation({
+				state: 'INTERRUPTED',
+				steps: [
+					{ ...steps[0], rollback: 'ROLLBACK_FAILED' },
+					{
+						...steps[1],
+						state: 'SUCCEEDED',
+						end_time: at(-20),
+						rollback: 'ROLLBACK_DONE',
+					},
+					{
+						index: 2,
+						type: 'PATRONI_DEMOTE',
+						datacenter: 'datacenters/dc_a',
+						state: 'PENDING',
+					},
+				],
+			}),
+		);
+		const rows = stepRows(mounted);
+		const rollback = (i: number) =>
+			rows[i]?.find('[data-test="step-rollback"]');
+		expect(rows[0]?.find('[data-test="step-state"]').text()).toBe('Succeeded');
+		expect(rollback(0)?.text()).toBe('rollback failed');
+		expect(rollback(1)?.text()).toBe('rolled back');
+		expect(rollback(2)?.exists()).toBe(false);
+	});
+});
+
 describe('stage expansion', () => {
 	const dc = (id: string): Datacenter => {
 		const built = buildDatacenter('normal', id);
