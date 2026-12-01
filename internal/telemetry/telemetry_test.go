@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	"go.uber.org/goleak"
 
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/status"
@@ -328,4 +329,8 @@ func TestStatusMetrics_consulPartial(t *testing.T) {
 			assert.Equal(t, 1.0, points[dcB+",webitel.dcctl.source.state="+tt.wantState+",webitel.dcctl.source.system=consul"])
 		})
 	}
+}
+
+func TestMain(m *testing.M) {
+	goleak.VerifyTestMain(m)
 }

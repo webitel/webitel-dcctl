@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	bolt "go.etcd.io/bbolt"
+	"go.uber.org/goleak"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -327,4 +328,8 @@ func TestCorruptRecord(t *testing.T) {
 	_, err = s.GetRecord(t.Context(), &dcctlv1.GetRecordRequest{Name: "records/lease"})
 	require.Equal(t, codes.Internal, status.Code(err), "GetRecord() error = %v", err)
 	assert.NotContains(t, status.Convert(err).Message(), dir, "the message must not leak the store path")
+}
+
+func TestMain(m *testing.M) {
+	goleak.VerifyTestMain(m)
 }

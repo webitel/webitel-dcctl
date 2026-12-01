@@ -13,6 +13,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/goleak"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -961,4 +962,8 @@ func TestExecSetMode(t *testing.T) {
 		assert.Equal(t, dcctlv1.Operation_FORCED, op.GetMode())
 		assert.Greater(t, op.GetRevision(), before+1)
 	})
+}
+
+func TestMain(m *testing.M) {
+	goleak.VerifyTestMain(m)
 }

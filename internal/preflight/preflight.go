@@ -1,3 +1,12 @@
+// Package preflight evaluates the checks dcctl runs before an action (switch, failover,
+// demote and the others) and the checks of verify. Every check is a function of a
+// snapshot collected for the action alone and of the parameters of the action, so the
+// dry-run, the confirmation dialog and the start of the operation see the same checks.
+//
+// The checks fail closed. A condition whose source does not answer is not met, and
+// the last known data of a source never makes a check pass; only the facts of
+// coord.isolation show it, marked as such. A check is skipped only when it does not
+// apply to the situation.
 package preflight
 
 import (

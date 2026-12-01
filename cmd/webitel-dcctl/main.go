@@ -1,3 +1,5 @@
+// Command webitel-dcctl controls which datacenter of a Webitel installation is
+// active: it runs the dcctl and arbiter daemons and is the CLI client of the dcctl API.
 package main
 
 import (

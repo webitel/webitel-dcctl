@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/goleak"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -460,4 +461,8 @@ func TestRefusal_planUnchanged(t *testing.T) {
 	assert.EqualValues(t, 7, steps[0].GetIndex())
 	assert.Equal(t, dcctlv1.Operation_Step_PENDING, got.preflight.GetSteps()[0].GetState())
 	assert.EqualValues(t, 0, got.preflight.GetSteps()[0].GetIndex())
+}
+
+func TestMain(m *testing.M) {
+	goleak.VerifyTestMain(m)
 }

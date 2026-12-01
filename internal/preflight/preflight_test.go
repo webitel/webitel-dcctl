@@ -12,6 +12,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/goleak"
 
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/collect"
@@ -256,4 +257,8 @@ func TestConfigFrom(t *testing.T) {
 	cfg := &config.Serve{Status: config.Status{RequestTimeout: 3 * time.Second}}
 
 	assert.Equal(t, 6*time.Second, ConfigFrom(cfg).Timeout)
+}
+
+func TestMain(m *testing.M) {
+	goleak.VerifyTestMain(m)
 }

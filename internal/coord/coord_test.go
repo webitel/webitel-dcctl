@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/goleak"
 
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 	"github.com/webitel/webitel-go-kit/pkg/logging/logtest"
@@ -760,4 +761,8 @@ func TestAlignArbiterUninitializedOnReread(t *testing.T) {
 
 	_, calls := arb.state()
 	assert.Empty(t, calls)
+}
+
+func TestMain(m *testing.M) {
+	goleak.VerifyTestMain(m)
 }
