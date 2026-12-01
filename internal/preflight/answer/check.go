@@ -7,7 +7,6 @@ import (
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
-	"github.com/webitel/webitel-dcctl/internal/coord"
 )
 
 // Check returns c as the API message. It fails when the facts hold a value
@@ -60,11 +59,11 @@ func Confirmation(c check.Confirmations) *dcctlv1.Confirmation {
 	out := &dcctlv1.Confirmation{Isolation: c.Isolation, NotMaxLsn: c.NotMaxLSN, MaxDiscardBytes: c.MaxDiscardBytes}
 
 	for _, s := range c.DiscardedRecords {
-		out.DiscardedRecords = append(out.DiscardedRecords, coord.StateRecord(s))
+		out.DiscardedRecords = append(out.DiscardedRecords, StateRecord(s))
 	}
 
 	if c.ReseedRecord != nil {
-		out.ReseedRecord = coord.StateRecord(*c.ReseedRecord)
+		out.ReseedRecord = StateRecord(*c.ReseedRecord)
 	}
 
 	return out
@@ -76,11 +75,11 @@ func ConfirmationsOf(c *dcctlv1.Confirmation) check.Confirmations {
 	out := check.Confirmations{Isolation: c.GetIsolation(), NotMaxLSN: c.GetNotMaxLsn(), MaxDiscardBytes: c.GetMaxDiscardBytes()}
 
 	for _, r := range c.GetDiscardedRecords() {
-		out.DiscardedRecords = append(out.DiscardedRecords, coord.StateOf(r))
+		out.DiscardedRecords = append(out.DiscardedRecords, StateOf(r))
 	}
 
 	if r := c.GetReseedRecord(); r != nil {
-		s := coord.StateOf(r)
+		s := StateOf(r)
 		out.ReseedRecord = &s
 	}
 

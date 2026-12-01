@@ -260,13 +260,13 @@ func TestAbandonable_choiceAndReseed(t *testing.T) {
 	choice := &dcctlv1.Operation{
 		Name: "operations/op-c", Type: dcctlv1.Operation_CHOOSE_STATE_RECORD, Target: "datacenters/" + dcA,
 		PreviousGeneration: 5,
-		Request:            &dcctlv1.Operation_ChooseStateRecord{ChooseStateRecord: &dcctlv1.ChooseStateRecordRequest{Record: coord.StateRecord(x)}},
+		Request:            &dcctlv1.Operation_ChooseStateRecord{ChooseStateRecord: &dcctlv1.ChooseStateRecordRequest{Record: answer.StateRecord(x)}},
 	}
 
 	held := state(5, dcA)
 	reseed := &dcctlv1.Operation{
 		Name: "operations/op-s", Type: dcctlv1.Operation_RESEED_VOTER, Target: "datacenters/" + dcB,
-		PreviousGeneration: 5, Confirmation: &dcctlv1.Confirmation{ReseedRecord: coord.StateRecord(held)},
+		PreviousGeneration: 5, Confirmation: &dcctlv1.Confirmation{ReseedRecord: answer.StateRecord(held)},
 	}
 
 	tests := []struct {

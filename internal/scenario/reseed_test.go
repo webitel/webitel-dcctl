@@ -13,6 +13,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
+	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 	"github.com/webitel/webitel-dcctl/internal/scenario"
 )
 
@@ -35,7 +36,7 @@ func newLostKeyWorld(t *testing.T) *world {
 func reseedRequest(confirmed *kv.State) *dcctlv1.ReseedVoterRequest {
 	req := &dcctlv1.ReseedVoterRequest{Name: "datacenters/" + dcB, RequestId: "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d"}
 	if confirmed != nil {
-		req.Confirmation = &dcctlv1.Confirmation{ReseedRecord: coord.StateRecord(*confirmed)}
+		req.Confirmation = &dcctlv1.Confirmation{ReseedRecord: answer.StateRecord(*confirmed)}
 	}
 
 	return req
@@ -67,7 +68,7 @@ func TestReseedVoter_succeeds(t *testing.T) {
 
 		require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
 		assert.Equal(t, dcctlv1.Operation_RESEED_VOTER, op.GetType())
-		assert.Equal(t, held, coord.StateOf(op.GetConfirmation().GetReseedRecord()))
+		assert.Equal(t, held, answer.StateOf(op.GetConfirmation().GetReseedRecord()))
 		assert.Empty(t, w.infra.allCalls(), "a reseed changes neither apps nor Patroni")
 		assert.Equal(t, []kv.State{held, held}, withoutTimes(w.voterStates()))
 

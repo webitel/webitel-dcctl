@@ -13,6 +13,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
+	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 	"github.com/webitel/webitel-dcctl/internal/scenario"
 )
 
@@ -36,13 +37,13 @@ func newSplitWorld(t *testing.T) *world {
 }
 
 func chooseRequest(chosen kv.State, discarded ...kv.State) *dcctlv1.ChooseStateRecordRequest {
-	req := &dcctlv1.ChooseStateRecordRequest{Record: coord.StateRecord(chosen), RequestId: "8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f"}
+	req := &dcctlv1.ChooseStateRecordRequest{Record: answer.StateRecord(chosen), RequestId: "8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f"}
 
 	if len(discarded) > 0 {
 		req.Confirmation = &dcctlv1.Confirmation{}
 
 		for _, s := range discarded {
-			req.Confirmation.DiscardedRecords = append(req.Confirmation.DiscardedRecords, coord.StateRecord(s))
+			req.Confirmation.DiscardedRecords = append(req.Confirmation.DiscardedRecords, answer.StateRecord(s))
 		}
 	}
 
@@ -87,7 +88,7 @@ func TestChooseStateRecord_succeeds(t *testing.T) {
 func statesOf(rs []*dcctlv1.StateRecord) []kv.State {
 	out := make([]kv.State, 0, len(rs))
 	for _, r := range rs {
-		out = append(out, coord.StateOf(r))
+		out = append(out, answer.StateOf(r))
 	}
 
 	return out

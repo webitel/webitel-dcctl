@@ -1,4 +1,4 @@
-package coord_test
+package answer_test
 
 import (
 	"testing"
@@ -8,8 +8,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/kv"
+	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 )
 
 // A payload goes to the API by resource names and back by IDs; what the status shows
@@ -21,12 +21,14 @@ func TestStateRecord(t *testing.T) {
 		PatroniTimeline: 6, NeedsRecoveryDatacenters: []string{"datacenters/dc_b"},
 	}
 
-	got := coord.StateRecord(s)
+	got := answer.StateRecord(s)
 	assert.True(t, proto.Equal(want, got), "StateRecord() = %v; want %v", got, want)
 
 	got.UpdateTime = timestamppb.Now()
 	got.Voters = []*dcctlv1.VoterRef{{Type: dcctlv1.VoterRef_ARBITER}}
-	assert.Equal(t, s, coord.StateOf(got))
+	assert.Equal(t, s, answer.StateOf(got))
 
-	assert.Empty(t, coord.StateRecord(kv.State{Generation: 1, ActiveDatacenter: "dc_a"}).GetOperation())
+	empty := answer.StateRecord(kv.State{Generation: 1})
+	assert.Empty(t, empty.GetOperation())
+	assert.Empty(t, empty.GetActiveDatacenter())
 }

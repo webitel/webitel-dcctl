@@ -11,6 +11,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/kv"
+	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 	"github.com/webitel/webitel-dcctl/internal/status"
 )
 
@@ -550,7 +551,7 @@ func Abandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 // abandoned once every voter answers.
 func choiceAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 	c := block(check.OpGenerationDetermined, "")
-	next := coord.StateOf(op.GetChooseStateRecord().GetRecord())
+	next := answer.StateOf(op.GetChooseStateRecord().GetRecord())
 	next.Revision++
 
 	var holders, unknown []string
@@ -590,7 +591,7 @@ func choiceAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 func reseedAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 	dc := datacenterID(op.GetTarget())
 	c := block(check.OpGenerationDetermined, dc)
-	copied := coord.StateOf(op.GetConfirmation().GetReseedRecord())
+	copied := answer.StateOf(op.GetConfirmation().GetReseedRecord())
 	facts := map[string]any{"generation": copied.Generation, "active_datacenter": copied.ActiveDatacenter, "voters": voterFacts(view)}
 
 	i := slices.IndexFunc(view.Voters, func(vs coord.VoterState) bool { return vs.Name == dc && vs.Kind == coord.KindKV })

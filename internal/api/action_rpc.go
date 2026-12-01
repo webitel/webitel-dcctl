@@ -9,7 +9,6 @@ import (
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/auth"
-	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
@@ -91,7 +90,7 @@ func (s *DatacenterServer) InitializeArbiter(ctx context.Context, req *dcctlv1.I
 
 // ChooseStateRecord keeps the payload of the request out of a payload split.
 func (s *DatacenterServer) ChooseStateRecord(ctx context.Context, req *dcctlv1.ChooseStateRecordRequest) (*dcctlv1.Operation, error) {
-	chosen := coord.StateOf(req.GetRecord())
+	chosen := answer.StateOf(req.GetRecord())
 
 	return runAction(ctx, s.actions, action[*dcctlv1.ChooseStateRecordRequest]{
 		typ: dcctlv1.Operation_CHOOSE_STATE_RECORD, method: dcctlv1.DatacenterService_ChooseStateRecord_FullMethodName,

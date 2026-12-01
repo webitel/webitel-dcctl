@@ -1,4 +1,4 @@
-package coord
+package answer
 
 import (
 	"strings"
@@ -13,7 +13,7 @@ func StateRecord(s kv.State) *dcctlv1.StateRecord {
 	out := &dcctlv1.StateRecord{
 		Generation:       s.Generation,
 		Revision:         s.Revision,
-		ActiveDatacenter: "datacenters/" + s.ActiveDatacenter,
+		ActiveDatacenter: datacenterName(s.ActiveDatacenter),
 		Forced:           s.Forced,
 		PatroniTimeline:  s.PatroniTimeline,
 	}
@@ -23,7 +23,7 @@ func StateRecord(s kv.State) *dcctlv1.StateRecord {
 	}
 
 	for _, dc := range s.NeedsRecovery {
-		out.NeedsRecoveryDatacenters = append(out.NeedsRecoveryDatacenters, "datacenters/"+dc)
+		out.NeedsRecoveryDatacenters = append(out.NeedsRecoveryDatacenters, datacenterName(dc))
 	}
 
 	return out

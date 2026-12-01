@@ -38,7 +38,7 @@ func NewChooseStateRecord(d Deps) (*ChooseStateRecord, error) {
 func (c *ChooseStateRecord) Plan(req *dcctlv1.ChooseStateRecordRequest, initiator *dcctlv1.Initiator, _ preflight.Result) (
 	operation.Plan, error,
 ) {
-	chosen := coord.StateOf(req.GetRecord())
+	chosen := answer.StateOf(req.GetRecord())
 	if err := c.d.known(chosen.ActiveDatacenter); err != nil {
 		return operation.Plan{}, fmt.Errorf("%w: %w", ErrCannotPlan, err)
 	}
@@ -63,7 +63,7 @@ func (c *ChooseStateRecord) Plan(req *dcctlv1.ChooseStateRecordRequest, initiato
 
 // Resume rebuilds the steps of the interrupted choice op, see [operation.Resumer].
 func (c *ChooseStateRecord) Resume(_ context.Context, op *dcctlv1.Operation) ([]operation.Step, error) {
-	chosen := coord.StateOf(op.GetChooseStateRecord().GetRecord())
+	chosen := answer.StateOf(op.GetChooseStateRecord().GetRecord())
 
 	switch {
 	case op.GetType() != dcctlv1.Operation_CHOOSE_STATE_RECORD:
@@ -90,7 +90,7 @@ func (c *ChooseStateRecord) steps(dc string) []operation.Step {
 // refusal after an earlier run may have written some voters interrupts the operation.
 func (c *ChooseStateRecord) write(ctx context.Context, x *operation.Exec) error {
 	op := x.Operation()
-	chosen := coord.StateOf(op.GetChooseStateRecord().GetRecord())
+	chosen := answer.StateOf(op.GetChooseStateRecord().GetRecord())
 	discarded := answer.ConfirmationsOf(op.GetConfirmation()).DiscardedRecords
 
 	x.Progress(fmt.Sprintf("keeping a payload of revision %d of generation %d of %s, %d other payloads are lost, at revision %d",
