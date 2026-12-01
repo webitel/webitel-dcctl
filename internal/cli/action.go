@@ -78,7 +78,8 @@ func actionFlags() []cli.Flag {
 		&cli.BoolFlag{Name: flagYes, Usage: "do not check first and do not ask to type the name: " +
 			"the confirmations are only those of the flags"},
 		&cli.BoolFlag{Name: flagDetach, Usage: "print the operation and return, do not follow it"},
-		&cli.StringFlag{Name: flagRequestID, Usage: "UUID that makes a repeat of the command return the operation it started (default: a new one)"},
+		&cli.StringFlag{Name: flagRequestID, Usage: "UUID that makes a repeat of the command return the operation it started " +
+			"(default: a new one); not supported by the server for resume and abandon yet"},
 	}
 }
 

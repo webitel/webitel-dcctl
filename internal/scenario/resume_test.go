@@ -107,7 +107,7 @@ func TestSwitch_resumeUndeterminedTwice(t *testing.T) {
 		assert.Equal(t, failed, stepOf(t, op, dcctlv1.Operation_Step_GENERATION, 0).GetState())
 
 		for _, st := range op.GetSteps() {
-			assert.False(t, kv.StepRolledBack(st), "%s stage %d: %s", st.GetType(), st.GetStage(), st.GetDetail())
+			assert.Equal(t, dcctlv1.Operation_Step_ROLLBACK_UNSPECIFIED, st.GetRollback(), "%s stage %d: %s", st.GetType(), st.GetStage(), st.GetDetail())
 		}
 
 		assert.Equal(t, upTo(t, noPrimary), w.infra.allCalls())

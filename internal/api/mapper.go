@@ -10,6 +10,8 @@ import (
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/config"
+	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/status"
 )
 
@@ -122,6 +124,58 @@ func (m *mapper) status() *dcctlv1.Status {
 
 	for i := range st.Datacenters {
 		out.Datacenters = append(out.Datacenters, m.datacenter(&st.Datacenters[i], false))
+	}
+
+	if coord.ActiveKnown(st.View) && st.View.Effective.Settled {
+		out.EffectiveRecord = m.stateRecord(st.View.Effective.State, st.View.Effective.Members)
+	}
+
+	for _, r := range st.View.Uncommitted {
+		out.UncommittedRecords = append(out.UncommittedRecords, m.stateRecord(r.State, r.Members))
+	}
+
+	for _, r := range st.View.Conflict {
+		out.ConflictRecords = append(out.ConflictRecords, m.stateRecord(r.State, r.Members))
+	}
+
+	for _, p := range coord.Splits(st.View) {
+		out.PayloadSplitRecords = append(out.PayloadSplitRecords, m.stateRecord(p.State, p.Members))
+	}
+
+	return out
+}
+
+// stateRecord returns the payload s held by the voters at the indexes
+// members of the evaluated voters, which are in the order of the voters of
+// the status.
+func (m *mapper) stateRecord(s kv.State, members []int) *dcctlv1.StateRecord {
+	out := &dcctlv1.StateRecord{
+		Generation:       s.Generation,
+		Revision:         s.Revision,
+		ActiveDatacenter: datacenterName(s.ActiveDatacenter),
+		Forced:           s.Forced,
+		PatroniTimeline:  s.PatroniTimeline,
+		UpdateTime:       timestamp(s.UpdatedAt),
+		Voters:           make([]*dcctlv1.VoterRef, 0, len(members)),
+	}
+
+	if s.OpID != "" {
+		out.Operation = "operations/" + s.OpID
+	}
+
+	for _, dc := range s.NeedsRecovery {
+		out.NeedsRecoveryDatacenters = append(out.NeedsRecoveryDatacenters, datacenterName(dc))
+	}
+
+	for _, i := range members {
+		if i >= len(m.st.Voters) {
+			m.fail(fmt.Errorf("voter %d of a record is not a voter of the status", i))
+
+			continue
+		}
+
+		v := m.st.Voters[i]
+		out.Voters = append(out.Voters, &dcctlv1.VoterRef{Type: voterTypeOf(v.Type), Datacenter: datacenterName(v.Datacenter)})
 	}
 
 	return out

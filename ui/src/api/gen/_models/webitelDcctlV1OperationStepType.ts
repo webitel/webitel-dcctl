@@ -20,7 +20,10 @@
  *  - PATRONI_NO_PRIMARY: Make sure no Patroni primary is left.
  *  - PATRONI_PROMOTE: Promote the target Patroni cluster.
  *  - PATRONI_REPOINT: Point a standby cluster at the new primary.
- *  - PATRONI_FOLLOW: Wait for a standby cluster to follow the new primary.
+ *  - PATRONI_FOLLOW: Wait for a standby cluster to follow the new primary. In stretch,
+ * after the switchover: wait for the members in `datacenter`, of the
+ * old leader, to stream from the new leader on its timeline once
+ * Patroni has rewound them; one that does not is a warning of the step.
  *  - PATRONI_SWITCHOVER: Patroni switchover inside one cluster.
  *  - PATRONI_FAILOVER: Patroni failover inside one cluster without a leader (stretch).
  */

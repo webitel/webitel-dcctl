@@ -761,7 +761,7 @@ func TestFailover_interrupts(t *testing.T) {
 				assert.Equal(t, failed, stepOf(t, op, tt.step, tt.stage).GetState())
 
 				for _, st := range op.GetSteps() {
-					assert.False(t, kv.StepRolledBack(st), "%s stage %d", st.GetType(), st.GetStage())
+					assert.Equal(t, dcctlv1.Operation_Step_ROLLBACK_UNSPECIFIED, st.GetRollback(), "%s stage %d", st.GetType(), st.GetStage())
 				}
 
 				assert.NotEqual(t, patroni.RolePrimary, w.infra.dc(dcB).role, "dc_b is not promoted")
@@ -946,7 +946,7 @@ func TestFailover_resumeFinishesUndeterminedGeneration(t *testing.T) {
 		op := w.op()
 		require.Equal(t, dcctlv1.Operation_INTERRUPTED, op.GetState(), op.GetError().GetDetail())
 		assert.Equal(t, failed, stepOf(t, op, dcctlv1.Operation_Step_GENERATION, 0).GetState())
-		assert.False(t, kv.StepRolledBack(stepOf(t, op, dcctlv1.Operation_Step_GENERATION, 0)))
+		assert.Equal(t, dcctlv1.Operation_Step_ROLLBACK_UNSPECIFIED, stepOf(t, op, dcctlv1.Operation_Step_GENERATION, 0).GetRollback())
 		assert.Empty(t, w.infra.allCalls())
 		assert.Equal(t, []string{dcA}, w.voters[0].state(t).NeedsRecovery)
 

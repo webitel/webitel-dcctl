@@ -5,6 +5,7 @@
  * Datacenter switching for Webitel. Errors are `Error` objects; tell them apart by `id`, not by the HTTP status.
  * OpenAPI spec version: v1
  */
+import type { WebitelDcctlV1OperationStepRollback } from './webitelDcctlV1OperationStepRollback';
 import type { WebitelDcctlV1OperationStepState } from './webitelDcctlV1OperationStepState';
 import type { WebitelDcctlV1OperationStepType } from './webitelDcctlV1OperationStepType';
 
@@ -26,6 +27,11 @@ export interface WebitelDcctlV1OperationStep {
 	readonly index?: number;
 	/** After this step the operation cannot be rolled back. */
 	readonly point_of_no_return?: boolean;
+	/**
+	 * Whether the step was rolled back. An operation with a rolled back
+	 * step cannot be resumed.
+	 */
+	readonly rollback?: WebitelDcctlV1OperationStepRollback;
 	/** Nomad stage for APPS_STOP and APPS_START. */
 	readonly stage?: number;
 	/** When the step started. */

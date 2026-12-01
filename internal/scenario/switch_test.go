@@ -235,7 +235,7 @@ func TestSwitch_failureBeforePointOfNoReturnRollsBack(t *testing.T) {
 				assert.Equal(t, dcctlv1.Operation_FAILED, op.GetState())
 				assert.Equal(t, tt.calls, w.infra.allCalls())
 				assert.Equal(t, failed, stepOf(t, op, tt.step, tt.stage).GetState())
-				assert.True(t, kv.StepRolledBack(stepOf(t, op, dcctlv1.Operation_Step_APPS_STOP, 3)), "the apps of dc_a start again")
+				assert.Equal(t, dcctlv1.Operation_Step_ROLLBACK_DONE, stepOf(t, op, dcctlv1.Operation_Step_APPS_STOP, 3).GetRollback(), "the apps of dc_a start again")
 
 				a, b := w.infra.dc(dcA), w.infra.dc(dcB)
 				assert.True(t, allRunning(a))
@@ -424,7 +424,7 @@ func TestSwitch_interrupts(t *testing.T) {
 				assert.Contains(t, op.GetError().GetDetail(), tt.detail)
 				assert.Equal(t, tt.calls, w.infra.allCalls(), "nothing is rolled back")
 				assert.Equal(t, failed, stepOf(t, op, tt.step, tt.stage).GetState())
-				assert.False(t, kv.StepRolledBack(stepOf(t, op, tt.step, tt.stage)))
+				assert.Equal(t, dcctlv1.Operation_Step_ROLLBACK_UNSPECIFIED, stepOf(t, op, tt.step, tt.stage).GetRollback())
 
 				for _, s := range w.voterStates()[:2] {
 					assert.Equal(t, tt.generation, s.Generation)

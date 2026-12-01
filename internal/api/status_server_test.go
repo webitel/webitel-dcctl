@@ -28,7 +28,7 @@ func exampleAlarm(t *testing.T) *dcctlv1.Status_Alarm {
 
 	return &dcctlv1.Status_Alarm{
 		Type: dcctlv1.Status_Alarm_VOTER_UNREACHABLE, Severity: dcctlv1.Status_Alarm_WARNING,
-		VoterType: dcctlv1.Status_Voter_ARBITER,
+		VoterType: dcctlv1.VoterRef_ARBITER,
 		StartTime: timestamppb.New(time.Date(2026, 11, 23, 10, 12, 40, 0, time.UTC)),
 		Detail:    "arbiter does not answer", Facts: facts,
 	}

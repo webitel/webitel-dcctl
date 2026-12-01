@@ -150,7 +150,7 @@ func TestResumeRefused(t *testing.T) {
 
 	// The rollback of the first step failed after the third step failed.
 	rolledBack := interruptedOp("op1", 3)
-	rolledBack.Steps[0].Detail = kv.RollbackDetail("", errors.New("start refused"))
+	rolledBack.Steps[0].Rollback = dcctlv1.Operation_Step_ROLLBACK_FAILED
 	rolledBack.Steps[2].State = failed
 
 	demote := interruptedOp("op1", 3)
@@ -439,8 +439,10 @@ func TestResumeRefusedAfterFailedRollback(t *testing.T) {
 		op := w.op("dc_a")
 		require.Equal(t, dcctlv1.Operation_INTERRUPTED, op.GetState())
 		assert.Equal(t, "rollback failed: start refused", op.GetSteps()[0].GetDetail())
-		assert.Equal(t, "rolled back", op.GetSteps()[1].GetDetail())
-		assert.Equal(t, "lag does not shrink; rolled back", op.GetSteps()[2].GetDetail())
+		assert.Equal(t, []dcctlv1.Operation_Step_Rollback{
+			dcctlv1.Operation_Step_ROLLBACK_FAILED, dcctlv1.Operation_Step_ROLLBACK_DONE, dcctlv1.Operation_Step_ROLLBACK_DONE,
+		}, stepRollbacks(op))
+		assert.Equal(t, "lag does not shrink", op.GetSteps()[2].GetDetail())
 
 		ran := len(tr.all())
 

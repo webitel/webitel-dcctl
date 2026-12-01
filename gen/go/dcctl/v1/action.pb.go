@@ -673,6 +673,156 @@ func (x *SyncAppsRequest) GetRequestId() string {
 	return ""
 }
 
+// Request message for DatacenterService.ChooseStateRecord.
+type ChooseStateRecordRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Payload to keep, copied from an entry of Status.payload_split_records.
+	// Compared by every field but `update_time` and `voters`.
+	Record *StateRecord `protobuf:"bytes,1,opt,name=record,proto3" json:"record,omitempty"`
+	// Confirmations: `discarded_records`.
+	Confirmation *Confirmation `protobuf:"bytes,2,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
+	// Run the preflight only and return the plan.
+	ValidateOnly bool `protobuf:"varint,3,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`
+	// Idempotency key, UUID v4. A repeat with the same body returns the
+	// existing operation; with another body it fails with REQUEST_ID_MISMATCH.
+	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChooseStateRecordRequest) Reset() {
+	*x = ChooseStateRecordRequest{}
+	mi := &file_webitel_dcctl_v1_action_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChooseStateRecordRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChooseStateRecordRequest) ProtoMessage() {}
+
+func (x *ChooseStateRecordRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_webitel_dcctl_v1_action_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChooseStateRecordRequest.ProtoReflect.Descriptor instead.
+func (*ChooseStateRecordRequest) Descriptor() ([]byte, []int) {
+	return file_webitel_dcctl_v1_action_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ChooseStateRecordRequest) GetRecord() *StateRecord {
+	if x != nil {
+		return x.Record
+	}
+	return nil
+}
+
+func (x *ChooseStateRecordRequest) GetConfirmation() *Confirmation {
+	if x != nil {
+		return x.Confirmation
+	}
+	return nil
+}
+
+func (x *ChooseStateRecordRequest) GetValidateOnly() bool {
+	if x != nil {
+		return x.ValidateOnly
+	}
+	return false
+}
+
+func (x *ChooseStateRecordRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+// Request message for DatacenterService.ReseedVoter.
+type ReseedVoterRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Datacenter whose Consul KV answers without `dcctl/state`:
+	// `datacenters/{datacenter}`.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Confirmations: `reseed_record`.
+	Confirmation *Confirmation `protobuf:"bytes,2,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
+	// Run the preflight only and return the plan.
+	ValidateOnly bool `protobuf:"varint,3,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`
+	// Idempotency key, UUID v4. A repeat with the same body returns the
+	// existing operation; with another body it fails with REQUEST_ID_MISMATCH.
+	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReseedVoterRequest) Reset() {
+	*x = ReseedVoterRequest{}
+	mi := &file_webitel_dcctl_v1_action_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReseedVoterRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReseedVoterRequest) ProtoMessage() {}
+
+func (x *ReseedVoterRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_webitel_dcctl_v1_action_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReseedVoterRequest.ProtoReflect.Descriptor instead.
+func (*ReseedVoterRequest) Descriptor() ([]byte, []int) {
+	return file_webitel_dcctl_v1_action_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ReseedVoterRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ReseedVoterRequest) GetConfirmation() *Confirmation {
+	if x != nil {
+		return x.Confirmation
+	}
+	return nil
+}
+
+func (x *ReseedVoterRequest) GetValidateOnly() bool {
+	if x != nil {
+		return x.ValidateOnly
+	}
+	return false
+}
+
+func (x *ReseedVoterRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
 var File_webitel_dcctl_v1_action_proto protoreflect.FileDescriptor
 
 const file_webitel_dcctl_v1_action_proto_rawDesc = "" +
@@ -736,7 +886,21 @@ const file_webitel_dcctl_v1_action_proto_rawDesc = "" +
 	"\fconfirmation\x18\x01 \x01(\v2\x1e.webitel.dcctl.v1.ConfirmationB\x04\xe2A\x01\x01R\fconfirmation\x12)\n" +
 	"\rvalidate_only\x18\x02 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\x12@\n" +
 	"\n" +
-	"request_id\x18\x03 \x01(\tB!\x92A\a\xa2\x02\x04uuid\xe2A\x01\x01\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestIdB:Z8github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1b\x06proto3"
+	"request_id\x18\x03 \x01(\tB!\x92A\a\xa2\x02\x04uuid\xe2A\x01\x01\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\"\x94\x02\n" +
+	"\x18ChooseStateRecordRequest\x12A\n" +
+	"\x06record\x18\x01 \x01(\v2\x1d.webitel.dcctl.v1.StateRecordB\n" +
+	"\xe2A\x01\x02\xbaH\x03\xc8\x01\x01R\x06record\x12H\n" +
+	"\fconfirmation\x18\x02 \x01(\v2\x1e.webitel.dcctl.v1.ConfirmationB\x04\xe2A\x01\x01R\fconfirmation\x12)\n" +
+	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\x12@\n" +
+	"\n" +
+	"request_id\x18\x04 \x01(\tB!\x92A\a\xa2\x02\x04uuid\xe2A\x01\x01\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\"\xae\x02\n" +
+	"\x12ReseedVoterRequest\x12a\n" +
+	"\x04name\x18\x01 \x01(\tBM\xe2A\x01\x02\xfaA\x1e\n" +
+	"\x1cdcctl.webitel.com/Datacenter\xbaH%r#2!^datacenters/[A-Za-z0-9_-]{1,63}$R\x04name\x12H\n" +
+	"\fconfirmation\x18\x02 \x01(\v2\x1e.webitel.dcctl.v1.ConfirmationB\x04\xe2A\x01\x01R\fconfirmation\x12)\n" +
+	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\x12@\n" +
+	"\n" +
+	"request_id\x18\x04 \x01(\tB!\x92A\a\xa2\x02\x04uuid\xe2A\x01\x01\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestIdB:Z8github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1b\x06proto3"
 
 var (
 	file_webitel_dcctl_v1_action_proto_rawDescOnce sync.Once
@@ -750,7 +914,7 @@ func file_webitel_dcctl_v1_action_proto_rawDescGZIP() []byte {
 	return file_webitel_dcctl_v1_action_proto_rawDescData
 }
 
-var file_webitel_dcctl_v1_action_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_webitel_dcctl_v1_action_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_webitel_dcctl_v1_action_proto_goTypes = []any{
 	(*SwitchDatacenterRequest)(nil),        // 0: webitel.dcctl.v1.SwitchDatacenterRequest
 	(*FailoverDatacenterRequest)(nil),      // 1: webitel.dcctl.v1.FailoverDatacenterRequest
@@ -761,23 +925,29 @@ var file_webitel_dcctl_v1_action_proto_goTypes = []any{
 	(*InitializeDatacentersRequest)(nil),   // 6: webitel.dcctl.v1.InitializeDatacentersRequest
 	(*InitializeArbiterRequest)(nil),       // 7: webitel.dcctl.v1.InitializeArbiterRequest
 	(*SyncAppsRequest)(nil),                // 8: webitel.dcctl.v1.SyncAppsRequest
-	(*Confirmation)(nil),                   // 9: webitel.dcctl.v1.Confirmation
+	(*ChooseStateRecordRequest)(nil),       // 9: webitel.dcctl.v1.ChooseStateRecordRequest
+	(*ReseedVoterRequest)(nil),             // 10: webitel.dcctl.v1.ReseedVoterRequest
+	(*Confirmation)(nil),                   // 11: webitel.dcctl.v1.Confirmation
+	(*StateRecord)(nil),                    // 12: webitel.dcctl.v1.StateRecord
 }
 var file_webitel_dcctl_v1_action_proto_depIdxs = []int32{
-	9, // 0: webitel.dcctl.v1.SwitchDatacenterRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
-	9, // 1: webitel.dcctl.v1.FailoverDatacenterRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
-	9, // 2: webitel.dcctl.v1.DemoteDatacenterRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
-	9, // 3: webitel.dcctl.v1.RepointDatacenterRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
-	9, // 4: webitel.dcctl.v1.MarkDatacenterRecoveredRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
-	9, // 5: webitel.dcctl.v1.ResolveConflictRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
-	9, // 6: webitel.dcctl.v1.InitializeDatacentersRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
-	9, // 7: webitel.dcctl.v1.InitializeArbiterRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
-	9, // 8: webitel.dcctl.v1.SyncAppsRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
-	9, // [9:9] is the sub-list for method output_type
-	9, // [9:9] is the sub-list for method input_type
-	9, // [9:9] is the sub-list for extension type_name
-	9, // [9:9] is the sub-list for extension extendee
-	0, // [0:9] is the sub-list for field type_name
+	11, // 0: webitel.dcctl.v1.SwitchDatacenterRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
+	11, // 1: webitel.dcctl.v1.FailoverDatacenterRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
+	11, // 2: webitel.dcctl.v1.DemoteDatacenterRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
+	11, // 3: webitel.dcctl.v1.RepointDatacenterRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
+	11, // 4: webitel.dcctl.v1.MarkDatacenterRecoveredRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
+	11, // 5: webitel.dcctl.v1.ResolveConflictRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
+	11, // 6: webitel.dcctl.v1.InitializeDatacentersRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
+	11, // 7: webitel.dcctl.v1.InitializeArbiterRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
+	11, // 8: webitel.dcctl.v1.SyncAppsRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
+	12, // 9: webitel.dcctl.v1.ChooseStateRecordRequest.record:type_name -> webitel.dcctl.v1.StateRecord
+	11, // 10: webitel.dcctl.v1.ChooseStateRecordRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
+	11, // 11: webitel.dcctl.v1.ReseedVoterRequest.confirmation:type_name -> webitel.dcctl.v1.Confirmation
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_webitel_dcctl_v1_action_proto_init() }
@@ -792,7 +962,7 @@ func file_webitel_dcctl_v1_action_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_webitel_dcctl_v1_action_proto_rawDesc), len(file_webitel_dcctl_v1_action_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

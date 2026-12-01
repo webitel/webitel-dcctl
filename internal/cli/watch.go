@@ -301,7 +301,7 @@ func (p *progress) update(op *dcctlv1.Operation) (bool, error) {
 	}
 
 	for _, st := range op.GetSteps() {
-		line := fmt.Sprintf("step %d %s %s: %s", st.GetIndex(), st.GetType(), dash(shortName(st.GetDatacenter())), st.GetState())
+		line := fmt.Sprintf("step %d %s %s: %s", st.GetIndex(), st.GetType(), dash(shortName(st.GetDatacenter())), stepState(st))
 		if st.GetDetail() != "" {
 			line += " - " + st.GetDetail()
 		}

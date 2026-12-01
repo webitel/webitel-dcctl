@@ -194,7 +194,7 @@ const file_webitel_dcctl_v1_datacenter_service_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\rnextPageToken\"y\n" +
 	"\x14GetDatacenterRequest\x12a\n" +
 	"\x04name\x18\x01 \x01(\tBM\xe2A\x01\x02\xfaA\x1e\n" +
-	"\x1cdcctl.webitel.com/Datacenter\xbaH%r#2!^datacenters/[A-Za-z0-9_-]{1,63}$R\x04name2\xc5\xc5\x01\n" +
+	"\x1cdcctl.webitel.com/Datacenter\xbaH%r#2!^datacenters/[A-Za-z0-9_-]{1,63}$R\x04name2\xeb\xdc\x01\n" +
 	"\x11DatacenterService\x12\xde\x0f\n" +
 	"\x0fListDatacenters\x12(.webitel.dcctl.v1.ListDatacentersRequest\x1a).webitel.dcctl.v1.ListDatacentersResponse\"\xf5\x0e\x92A\xda\x0eJ\x91\n" +
 	"\n" +
@@ -285,15 +285,15 @@ const file_webitel_dcctl_v1_datacenter_service_proto_rawDesc = "" +
 	"\x03503\x12\xe5\x02\n" +
 	"\x89\x01The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`).\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xb9\x01\n" +
-	"\x10application/json\x12\xa4\x01{\"id\":\"dcctl.leader.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the leading instance is critical in Consul\",\"metadata\":{\"instance\":\"dcctl-b1\"}}\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/{name=datacenters/*}:demote\x12\x87\x18\n" +
-	"\x11RepointDatacenter\x12*.webitel.dcctl.v1.RepointDatacenterRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\xa8\x17\x92A\xf9\x16J\xbf\x06\n" +
+	"\x10application/json\x12\xa4\x01{\"id\":\"dcctl.leader.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the leading instance is critical in Consul\",\"metadata\":{\"instance\":\"dcctl-b1\"}}\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/{name=datacenters/*}:demote\x12\xa1\x18\n" +
+	"\x11RepointDatacenter\x12*.webitel.dcctl.v1.RepointDatacenterRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\xc2\x17\x92A\x93\x17J\xbf\x06\n" +
 	"\x03200\x12\xb7\x06\n" +
 	"\xa7\x01The operation: started, or the existing one for the same request_id. With validate_only, the checks and the plan of the operation that would start, with an empty name.\"\x8a\x05\n" +
-	"\x10application/json\x12\xf5\x04{\"type\":\"REPOINT\",\"target\":\"datacenters/dc_b\",\"mode\":\"QUORUM\",\"checks\":[{\"id\":\"coord.lock_free\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"detail\":\"the lock is free\",\"facts\":{\"unreachable\":[]}},{\"id\":\"patroni.divergence\",\"result\":\"PASS\",\"effect\":\"CONFIRM\",\"confirmation\":\"max_discard_bytes\",\"datacenter\":\"datacenters/dc_b\",\"detail\":\"dc_b did not diverge from the active datacenter\",\"facts\":{\"known\":true,\"diverged\":false,\"timeline\":5,\"xlog_location\":\"0/5000060\"}}],\"steps\":[{\"type\":\"PATRONI_REPOINT\",\"datacenter\":\"datacenters/dc_b\",\"state\":\"PENDING\"},{\"index\":1,\"type\":\"PATRONI_FOLLOW\",\"datacenter\":\"datacenters/dc_b\",\"state\":\"PENDING\"}]}J\xf9\a\n" +
-	"\x03400\x12\xf1\a\n" +
+	"\x10application/json\x12\xf5\x04{\"type\":\"REPOINT\",\"target\":\"datacenters/dc_b\",\"mode\":\"QUORUM\",\"checks\":[{\"id\":\"coord.lock_free\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"detail\":\"the lock is free\",\"facts\":{\"unreachable\":[]}},{\"id\":\"patroni.divergence\",\"result\":\"PASS\",\"effect\":\"CONFIRM\",\"confirmation\":\"max_discard_bytes\",\"datacenter\":\"datacenters/dc_b\",\"detail\":\"dc_b did not diverge from the active datacenter\",\"facts\":{\"known\":true,\"diverged\":false,\"timeline\":5,\"xlog_location\":\"0/5000060\"}}],\"steps\":[{\"type\":\"PATRONI_REPOINT\",\"datacenter\":\"datacenters/dc_b\",\"state\":\"PENDING\"},{\"index\":1,\"type\":\"PATRONI_FOLLOW\",\"datacenter\":\"datacenters/dc_b\",\"state\":\"PENDING\"}]}J\x93\b\n" +
+	"\x03400\x12\x8b\b\n" +
 	"vRejected: `dcctl.request.invalid`, `dcctl.preflight.failed`, `dcctl.confirmation.required`, `dcctl.operation.running`.\x12\x1b\n" +
-	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xd9\x06\n" +
-	"\x10application/json\x12\xc4\x06{\"id\":\"dcctl.confirmation.required\",\"code\":400,\"status\":\"Bad Request\",\"detail\":\"confirmation required: max_discard_bytes\",\"violations\":[{\"type\":\"confirmation\",\"subject\":\"max_discard_bytes\",\"description\":\"dc_b diverged, a rewind discards 1048576 bytes; max_discard_bytes must be at least 1048576\"}],\"preflight\":{\"mode\":\"QUORUM\",\"checks\":[{\"id\":\"patroni.divergence\",\"result\":\"FAIL\",\"effect\":\"CONFIRM\",\"confirmation\":\"max_discard_bytes\",\"datacenter\":\"datacenters/dc_b\",\"detail\":\"dc_b diverged, a rewind discards 1048576 bytes\",\"facts\":{\"known\":true,\"diverged\":true,\"timeline\":4,\"xlog_location\":\"0/5100060\",\"divergence_lsn\":\"0/5000060\",\"divergence_bytes\":1048576}}],\"steps\":[{\"type\":\"PATRONI_REPOINT\",\"datacenter\":\"datacenters/dc_b\",\"state\":\"PENDING\"},{\"index\":1,\"type\":\"PATRONI_FOLLOW\",\"datacenter\":\"datacenters/dc_b\",\"state\":\"PENDING\"}]}}J\xa1\x02\n" +
+	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xf3\x06\n" +
+	"\x10application/json\x12\xde\x06{\"id\":\"dcctl.confirmation.required\",\"code\":400,\"status\":\"Bad Request\",\"detail\":\"confirmation required: max_discard_bytes\",\"violations\":[{\"type\":\"confirmation\",\"subject\":\"max_discard_bytes\",\"description\":\"dc_b diverged, a rewind discards 1048576 bytes; max_discard_bytes must be at least 1048576\"}],\"preflight\":{\"mode\":\"QUORUM\",\"checks\":[{\"id\":\"patroni.divergence\",\"result\":\"FAIL\",\"effect\":\"CONFIRM\",\"confirmation\":\"max_discard_bytes\",\"datacenter\":\"datacenters/dc_b\",\"detail\":\"dc_b diverged, a rewind discards 1048576 bytes\",\"facts\":{\"known\":true,\"diverged\":true,\"timeline\":4,\"xlog_location\":\"0/5100060\",\"divergence_lsn\":\"0/5000060\",\"divergence_bytes\":1048576},\"discard_bytes\":\"1048576\"}],\"steps\":[{\"type\":\"PATRONI_REPOINT\",\"datacenter\":\"datacenters/dc_b\",\"state\":\"PENDING\"},{\"index\":1,\"type\":\"PATRONI_FOLLOW\",\"datacenter\":\"datacenters/dc_b\",\"state\":\"PENDING\"}]}}J\xa1\x02\n" +
 	"\x03404\x12\x99\x02\n" +
 	"BThe datacenter is not in the config: `dcctl.datacenter.not_found`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xb5\x01\n" +
@@ -391,7 +391,40 @@ const file_webitel_dcctl_v1_datacenter_service_proto_rawDesc = "" +
 	"\x03503\x12\xb6\x02\n" +
 	"RNo Consul KV answered to tell whether an operation runs: `dcctl.lock.unavailable`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xc2\x01\n" +
-	"\x10application/json\x12\xad\x01{\"id\":\"dcctl.lock.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"dcctl/lock not taken: no kv answered (dc_a, dc_b)\",\"metadata\":{\"datacenters\":\"dc_a,dc_b\"}}\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/v1/arbiter:initializeB:Z8github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1b\x06proto3"
+	"\x10application/json\x12\xad\x01{\"id\":\"dcctl.lock.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"dcctl/lock not taken: no kv answered (dc_a, dc_b)\",\"metadata\":{\"datacenters\":\"dc_a,dc_b\"}}\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/v1/arbiter:initialize\x12\x96\v\n" +
+	"\x11ChooseStateRecord\x12*.webitel.dcctl.v1.ChooseStateRecordRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\xb7\n" +
+	"\x92A\x87\n" +
+	"J\xb2\x01\n" +
+	"\x03200\x12\xaa\x01\n" +
+	"\xa7\x01The operation: started, or the existing one for the same request_id. With validate_only, the checks and the plan of the operation that would start, with an empty name.J\xa6\x03\n" +
+	"\x03400\x12\x9e\x03\n" +
+	"vRejected: `dcctl.request.invalid`, `dcctl.preflight.failed`, `dcctl.confirmation.required`, `dcctl.operation.running`.\x12\x1b\n" +
+	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\x86\x02\n" +
+	"\x10application/json\x12\xf1\x01{\"id\":\"dcctl.request.invalid\",\"code\":400,\"status\":\"Bad Request\",\"detail\":\"invalid request\",\"violations\":[{\"type\":\"field\",\"subject\":\"record.active_datacenter\",\"description\":\"does not match regex pattern `^datacenters/[A-Za-z0-9_-]{1,63}$`\"}]}J\xb6\x02\n" +
+	"\x03409\x12\xae\x02\n" +
+	"9Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.\x12\x1b\n" +
+	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xd3\x01\n" +
+	"\x10application/json\x12\xbe\x01{\"id\":\"dcctl.request_id.mismatch\",\"code\":409,\"status\":\"Conflict\",\"detail\":\"request_id was used by another request\",\"metadata\":{\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"}}J\xed\x02\n" +
+	"\x03503\x12\xe5\x02\n" +
+	"\x89\x01The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`).\x12\x1b\n" +
+	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xb9\x01\n" +
+	"\x10application/json\x12\xa4\x01{\"id\":\"dcctl.leader.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the leading instance is critical in Consul\",\"metadata\":{\"instance\":\"dcctl-b1\"}}\x82\xd3\xe4\x93\x02&:\x01*\"!/v1/datacenters:chooseStateRecord\x12\xf0\v\n" +
+	"\vReseedVoter\x12$.webitel.dcctl.v1.ReseedVoterRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\x9d\v\x92A\xea\n" +
+	"J\xb2\x01\n" +
+	"\x03200\x12\xaa\x01\n" +
+	"\xa7\x01The operation: started, or the existing one for the same request_id. With validate_only, the checks and the plan of the operation that would start, with an empty name.J\x92\x03\n" +
+	"\x03400\x12\x8a\x03\n" +
+	"vRejected: `dcctl.request.invalid`, `dcctl.preflight.failed`, `dcctl.confirmation.required`, `dcctl.operation.running`.\x12\x1b\n" +
+	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xf2\x01\n" +
+	"\x10application/json\x12\xdd\x01{\"id\":\"dcctl.operation.running\",\"code\":400,\"status\":\"Bad Request\",\"detail\":\"operation operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 is running\",\"metadata\":{\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"}}J\xa4\x03\n" +
+	"\x03409\x12\x9c\x03\n" +
+	"9Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.\x12\x1b\n" +
+	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xc1\x02\n" +
+	"\x10application/json\x12\xac\x02{\"id\":\"dcctl.lock.busy\",\"code\":409,\"status\":\"Conflict\",\"detail\":\"dcctl/lock in dc_a is held by instance dcctl-b1 of dc_b for operation 0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\",\"metadata\":{\"holder\":\"dcctl-b1\",\"datacenter\":\"datacenters/dc_b\",\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"}}J\xf6\x02\n" +
+	"\x03503\x12\xee\x02\n" +
+	"\x89\x01The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`).\x12\x1b\n" +
+	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xc2\x01\n" +
+	"\x10application/json\x12\xad\x01{\"id\":\"dcctl.lock.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"dcctl/lock not taken: no kv answered (dc_a, dc_b)\",\"metadata\":{\"datacenters\":\"dc_a,dc_b\"}}\x82\xd3\xe4\x93\x02):\x01*\"$/v1/{name=datacenters/*}:reseedVoterB:Z8github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1b\x06proto3"
 
 var (
 	file_webitel_dcctl_v1_datacenter_service_proto_rawDescOnce sync.Once
@@ -420,7 +453,9 @@ var file_webitel_dcctl_v1_datacenter_service_proto_goTypes = []any{
 	(*InitializeDatacentersRequest)(nil),   // 10: webitel.dcctl.v1.InitializeDatacentersRequest
 	(*SyncAppsRequest)(nil),                // 11: webitel.dcctl.v1.SyncAppsRequest
 	(*InitializeArbiterRequest)(nil),       // 12: webitel.dcctl.v1.InitializeArbiterRequest
-	(*Operation)(nil),                      // 13: webitel.dcctl.v1.Operation
+	(*ChooseStateRecordRequest)(nil),       // 13: webitel.dcctl.v1.ChooseStateRecordRequest
+	(*ReseedVoterRequest)(nil),             // 14: webitel.dcctl.v1.ReseedVoterRequest
+	(*Operation)(nil),                      // 15: webitel.dcctl.v1.Operation
 }
 var file_webitel_dcctl_v1_datacenter_service_proto_depIdxs = []int32{
 	3,  // 0: webitel.dcctl.v1.ListDatacentersResponse.datacenters:type_name -> webitel.dcctl.v1.Datacenter
@@ -435,19 +470,23 @@ var file_webitel_dcctl_v1_datacenter_service_proto_depIdxs = []int32{
 	10, // 9: webitel.dcctl.v1.DatacenterService.InitializeDatacenters:input_type -> webitel.dcctl.v1.InitializeDatacentersRequest
 	11, // 10: webitel.dcctl.v1.DatacenterService.SyncApps:input_type -> webitel.dcctl.v1.SyncAppsRequest
 	12, // 11: webitel.dcctl.v1.DatacenterService.InitializeArbiter:input_type -> webitel.dcctl.v1.InitializeArbiterRequest
-	1,  // 12: webitel.dcctl.v1.DatacenterService.ListDatacenters:output_type -> webitel.dcctl.v1.ListDatacentersResponse
-	3,  // 13: webitel.dcctl.v1.DatacenterService.GetDatacenter:output_type -> webitel.dcctl.v1.Datacenter
-	13, // 14: webitel.dcctl.v1.DatacenterService.SwitchDatacenter:output_type -> webitel.dcctl.v1.Operation
-	13, // 15: webitel.dcctl.v1.DatacenterService.FailoverDatacenter:output_type -> webitel.dcctl.v1.Operation
-	13, // 16: webitel.dcctl.v1.DatacenterService.DemoteDatacenter:output_type -> webitel.dcctl.v1.Operation
-	13, // 17: webitel.dcctl.v1.DatacenterService.RepointDatacenter:output_type -> webitel.dcctl.v1.Operation
-	13, // 18: webitel.dcctl.v1.DatacenterService.MarkDatacenterRecovered:output_type -> webitel.dcctl.v1.Operation
-	13, // 19: webitel.dcctl.v1.DatacenterService.ResolveConflict:output_type -> webitel.dcctl.v1.Operation
-	13, // 20: webitel.dcctl.v1.DatacenterService.InitializeDatacenters:output_type -> webitel.dcctl.v1.Operation
-	13, // 21: webitel.dcctl.v1.DatacenterService.SyncApps:output_type -> webitel.dcctl.v1.Operation
-	13, // 22: webitel.dcctl.v1.DatacenterService.InitializeArbiter:output_type -> webitel.dcctl.v1.Operation
-	12, // [12:23] is the sub-list for method output_type
-	1,  // [1:12] is the sub-list for method input_type
+	13, // 12: webitel.dcctl.v1.DatacenterService.ChooseStateRecord:input_type -> webitel.dcctl.v1.ChooseStateRecordRequest
+	14, // 13: webitel.dcctl.v1.DatacenterService.ReseedVoter:input_type -> webitel.dcctl.v1.ReseedVoterRequest
+	1,  // 14: webitel.dcctl.v1.DatacenterService.ListDatacenters:output_type -> webitel.dcctl.v1.ListDatacentersResponse
+	3,  // 15: webitel.dcctl.v1.DatacenterService.GetDatacenter:output_type -> webitel.dcctl.v1.Datacenter
+	15, // 16: webitel.dcctl.v1.DatacenterService.SwitchDatacenter:output_type -> webitel.dcctl.v1.Operation
+	15, // 17: webitel.dcctl.v1.DatacenterService.FailoverDatacenter:output_type -> webitel.dcctl.v1.Operation
+	15, // 18: webitel.dcctl.v1.DatacenterService.DemoteDatacenter:output_type -> webitel.dcctl.v1.Operation
+	15, // 19: webitel.dcctl.v1.DatacenterService.RepointDatacenter:output_type -> webitel.dcctl.v1.Operation
+	15, // 20: webitel.dcctl.v1.DatacenterService.MarkDatacenterRecovered:output_type -> webitel.dcctl.v1.Operation
+	15, // 21: webitel.dcctl.v1.DatacenterService.ResolveConflict:output_type -> webitel.dcctl.v1.Operation
+	15, // 22: webitel.dcctl.v1.DatacenterService.InitializeDatacenters:output_type -> webitel.dcctl.v1.Operation
+	15, // 23: webitel.dcctl.v1.DatacenterService.SyncApps:output_type -> webitel.dcctl.v1.Operation
+	15, // 24: webitel.dcctl.v1.DatacenterService.InitializeArbiter:output_type -> webitel.dcctl.v1.Operation
+	15, // 25: webitel.dcctl.v1.DatacenterService.ChooseStateRecord:output_type -> webitel.dcctl.v1.Operation
+	15, // 26: webitel.dcctl.v1.DatacenterService.ReseedVoter:output_type -> webitel.dcctl.v1.Operation
+	14, // [14:27] is the sub-list for method output_type
+	1,  // [1:14] is the sub-list for method input_type
 	1,  // [1:1] is the sub-list for extension type_name
 	1,  // [1:1] is the sub-list for extension extendee
 	0,  // [0:1] is the sub-list for field type_name

@@ -6,6 +6,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/collect"
 	"github.com/webitel/webitel-dcctl/internal/config"
+	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/source"
 	"github.com/webitel/webitel-dcctl/internal/status"
@@ -96,6 +97,11 @@ func exampleDCB() status.Datacenter {
 }
 
 func exampleStatus() status.Status {
+	effective := kv.State{
+		Generation: 7, ActiveDatacenter: "dc_a", OpID: "4e2a7d10-93c6-4b8f-a1d2-7c5e9f0b3a61", PatroniTimeline: 5,
+		UpdatedAt: time.Date(2026, 11, 20, 16, 2, 11, 0, time.UTC),
+	}
+
 	return status.Status{
 		Observer:                 collect.Instance{Datacenter: "dc_a", Node: "dcctl-a1"},
 		ObserveTime:              observeTime,
@@ -104,10 +110,12 @@ func exampleStatus() status.Status {
 		Profile:                  config.ProfileWarmStandby,
 		Initialized:              true,
 		DetectedActiveDatacenter: "dc_a",
-		Effective: &kv.State{
-			Generation: 7, ActiveDatacenter: "dc_a", PatroniTimeline: 5,
-			UpdatedAt: time.Date(2026, 11, 20, 16, 2, 11, 0, time.UTC),
-		},
+		Effective:                &effective,
+		View: coord.Evaluate([]coord.VoterState{
+			{Name: "dc_a", Kind: coord.KindKV, Status: coord.StatusPresent, State: effective},
+			{Name: "dc_b", Kind: coord.KindKV, Status: coord.StatusPresent, State: effective},
+			{Name: coord.ArbiterName, Kind: coord.KindArbiter, Status: coord.StatusUnreachable, Reason: source.ReasonTimeout},
+		}),
 		Voters: []status.Voter{
 			{
 				Name: "dc_a", Type: status.VoterDatacenter, Datacenter: "dc_a", Reachable: true,

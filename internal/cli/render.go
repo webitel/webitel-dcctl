@@ -128,7 +128,7 @@ func printSteps(w io.Writer, steps []*dcctlv1.Operation_Step) {
 			detail = strings.TrimSpace(detail + " (point of no return)")
 		}
 
-		row(tw, fmt.Sprint(st.GetIndex()), st.GetType().String(), stage, st.GetState().String(),
+		row(tw, fmt.Sprint(st.GetIndex()), st.GetType().String(), stage, stepState(st),
 			dash(shortName(st.GetDatacenter())), detail)
 
 		for _, w2 := range st.GetWarnings() {
@@ -137,6 +137,19 @@ func printSteps(w io.Writer, steps []*dcctlv1.Operation_Step) {
 	}
 
 	_ = tw.Flush()
+}
+
+// stepState returns the state of st, with its rollback when it was rolled back.
+func stepState(st *dcctlv1.Operation_Step) string {
+	switch st.GetRollback() {
+	case dcctlv1.Operation_Step_ROLLBACK_DONE:
+		return st.GetState().String() + " (rolled back)"
+	case dcctlv1.Operation_Step_ROLLBACK_FAILED:
+		return st.GetState().String() + " (rollback failed)"
+	case dcctlv1.Operation_Step_ROLLBACK_UNSPECIFIED:
+	}
+
+	return st.GetState().String()
 }
 
 // printCheckFacts writes the facts of the checks that did not pass, under the

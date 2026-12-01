@@ -13,11 +13,13 @@ import type {
 } from 'msw';
 import { HttpResponse, http } from 'msw';
 import type {
+	WebitelDcctlV1ChooseStateRecordRequest,
 	WebitelDcctlV1Datacenter,
 	WebitelDcctlV1DatacenterServiceDemoteDatacenterBody,
 	WebitelDcctlV1DatacenterServiceFailoverDatacenterBody,
 	WebitelDcctlV1DatacenterServiceMarkDatacenterRecoveredBody,
 	WebitelDcctlV1DatacenterServiceRepointDatacenterBody,
+	WebitelDcctlV1DatacenterServiceReseedVoterBody,
 	WebitelDcctlV1DatacenterServiceSwitchDatacenterBody,
 	WebitelDcctlV1InitializeArbiterRequest,
 	WebitelDcctlV1InitializeDatacentersRequest,
@@ -39,11 +41,13 @@ import {
 	WebitelDcctlV1DatacenterState,
 	WebitelDcctlV1OperationMode,
 	WebitelDcctlV1OperationState,
+	WebitelDcctlV1OperationStepRollback,
 	WebitelDcctlV1OperationStepState,
 	WebitelDcctlV1OperationStepType,
 	WebitelDcctlV1OperationType,
 	WebitelDcctlV1SourceError,
 	WebitelDcctlV1SourceSystem,
+	WebitelDcctlV1VoterRefType,
 } from '../_models';
 
 export const getInitializeArbiterResponseMock = (
@@ -66,6 +70,10 @@ export const getInitializeArbiterResponseMock = (
 				faker.string.alpha({ length: { min: 10, max: 20 } }),
 				undefined,
 			]),
+			discard_bytes: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
 			effect: faker.helpers.arrayElement([
 				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckEffect)),
 				undefined,
@@ -82,8 +90,256 @@ export const getInitializeArbiterResponseMock = (
 		})),
 		undefined,
 	]),
+	choose_state_record: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			record: {
+				active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				forced: faker.helpers.arrayElement([
+					faker.datatype.boolean(),
+					undefined,
+				]),
+				generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				needs_recovery_datacenters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+					undefined,
+				]),
+				operation: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				patroni_timeline: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				revision: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				update_time: faker.helpers.arrayElement([
+					faker.date.past().toISOString().slice(0, 19) + 'Z',
+					undefined,
+				]),
+				voters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => ({
+						datacenter: faker.helpers.arrayElement([
+							faker.string.alpha({ length: { min: 10, max: 20 } }),
+							undefined,
+						]),
+						type: faker.helpers.arrayElement([
+							faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+							undefined,
+						]),
+					})),
+					undefined,
+				]),
+			},
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
 	confirmation: faker.helpers.arrayElement([
 		{
+			discarded_records: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				})),
+				undefined,
+			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
 				undefined,
@@ -94,6 +350,60 @@ export const getInitializeArbiterResponseMock = (
 			]),
 			not_max_lsn: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			reseed_record: faker.helpers.arrayElement([
+				{
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				},
 				undefined,
 			]),
 		},
@@ -107,6 +417,65 @@ export const getInitializeArbiterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -117,6 +486,62 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -164,6 +589,65 @@ export const getInitializeArbiterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -174,6 +658,62 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -192,6 +732,65 @@ export const getInitializeArbiterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -202,6 +801,62 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -220,6 +875,65 @@ export const getInitializeArbiterResponseMock = (
 			active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -230,6 +944,62 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -295,6 +1065,65 @@ export const getInitializeArbiterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -305,6 +1134,62 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -339,6 +1224,65 @@ export const getInitializeArbiterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -349,6 +1293,62 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -367,10 +1367,69 @@ export const getInitializeArbiterResponseMock = (
 		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
-	resolve_conflict: faker.helpers.arrayElement([
+	reseed_voter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -381,6 +1440,205 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	resolve_conflict: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -425,6 +1683,12 @@ export const getInitializeArbiterResponseMock = (
 				faker.datatype.boolean(),
 				undefined,
 			]),
+			rollback: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepRollback),
+				),
+				undefined,
+			]),
 			stage: faker.helpers.arrayElement([faker.number.int(), undefined]),
 			start_time: faker.helpers.arrayElement([
 				faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -456,6 +1720,65 @@ export const getInitializeArbiterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -466,6 +1789,62 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -484,6 +1863,65 @@ export const getInitializeArbiterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -494,6 +1932,62 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -566,6 +2060,10 @@ export const getListDatacentersResponseMock = (
 						undefined,
 					]),
 					detail: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					discard_bytes: faker.helpers.arrayElement([
 						faker.string.alpha({ length: { min: 10, max: 20 } }),
 						undefined,
 					]),
@@ -1028,6 +2526,10 @@ export const getGetDatacenterResponseMock = (
 				faker.string.alpha({ length: { min: 10, max: 20 } }),
 				undefined,
 			]),
+			discard_bytes: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
 			effect: faker.helpers.arrayElement([
 				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckEffect)),
 				undefined,
@@ -1451,6 +2953,10 @@ export const getDemoteDatacenterResponseMock = (
 				faker.string.alpha({ length: { min: 10, max: 20 } }),
 				undefined,
 			]),
+			discard_bytes: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
 			effect: faker.helpers.arrayElement([
 				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckEffect)),
 				undefined,
@@ -1467,8 +2973,256 @@ export const getDemoteDatacenterResponseMock = (
 		})),
 		undefined,
 	]),
+	choose_state_record: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			record: {
+				active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				forced: faker.helpers.arrayElement([
+					faker.datatype.boolean(),
+					undefined,
+				]),
+				generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				needs_recovery_datacenters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+					undefined,
+				]),
+				operation: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				patroni_timeline: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				revision: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				update_time: faker.helpers.arrayElement([
+					faker.date.past().toISOString().slice(0, 19) + 'Z',
+					undefined,
+				]),
+				voters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => ({
+						datacenter: faker.helpers.arrayElement([
+							faker.string.alpha({ length: { min: 10, max: 20 } }),
+							undefined,
+						]),
+						type: faker.helpers.arrayElement([
+							faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+							undefined,
+						]),
+					})),
+					undefined,
+				]),
+			},
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
 	confirmation: faker.helpers.arrayElement([
 		{
+			discarded_records: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				})),
+				undefined,
+			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
 				undefined,
@@ -1479,6 +3233,60 @@ export const getDemoteDatacenterResponseMock = (
 			]),
 			not_max_lsn: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			reseed_record: faker.helpers.arrayElement([
+				{
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				},
 				undefined,
 			]),
 		},
@@ -1492,6 +3300,65 @@ export const getDemoteDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -1502,6 +3369,62 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -1549,6 +3472,65 @@ export const getDemoteDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -1559,6 +3541,62 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -1577,6 +3615,65 @@ export const getDemoteDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -1587,6 +3684,62 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -1605,6 +3758,65 @@ export const getDemoteDatacenterResponseMock = (
 			active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -1615,6 +3827,62 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -1680,6 +3948,65 @@ export const getDemoteDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -1690,6 +4017,62 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -1724,6 +4107,65 @@ export const getDemoteDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -1734,6 +4176,62 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -1752,10 +4250,69 @@ export const getDemoteDatacenterResponseMock = (
 		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
-	resolve_conflict: faker.helpers.arrayElement([
+	reseed_voter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -1766,6 +4323,205 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	resolve_conflict: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -1810,6 +4566,12 @@ export const getDemoteDatacenterResponseMock = (
 				faker.datatype.boolean(),
 				undefined,
 			]),
+			rollback: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepRollback),
+				),
+				undefined,
+			]),
 			stage: faker.helpers.arrayElement([faker.number.int(), undefined]),
 			start_time: faker.helpers.arrayElement([
 				faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -1841,6 +4603,65 @@ export const getDemoteDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -1851,6 +4672,62 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -1869,6 +4746,65 @@ export const getDemoteDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -1879,6 +4815,62 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -1934,6 +4926,10 @@ export const getFailoverDatacenterResponseMock = (
 				faker.string.alpha({ length: { min: 10, max: 20 } }),
 				undefined,
 			]),
+			discard_bytes: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
 			effect: faker.helpers.arrayElement([
 				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckEffect)),
 				undefined,
@@ -1950,8 +4946,256 @@ export const getFailoverDatacenterResponseMock = (
 		})),
 		undefined,
 	]),
+	choose_state_record: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			record: {
+				active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				forced: faker.helpers.arrayElement([
+					faker.datatype.boolean(),
+					undefined,
+				]),
+				generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				needs_recovery_datacenters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+					undefined,
+				]),
+				operation: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				patroni_timeline: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				revision: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				update_time: faker.helpers.arrayElement([
+					faker.date.past().toISOString().slice(0, 19) + 'Z',
+					undefined,
+				]),
+				voters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => ({
+						datacenter: faker.helpers.arrayElement([
+							faker.string.alpha({ length: { min: 10, max: 20 } }),
+							undefined,
+						]),
+						type: faker.helpers.arrayElement([
+							faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+							undefined,
+						]),
+					})),
+					undefined,
+				]),
+			},
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
 	confirmation: faker.helpers.arrayElement([
 		{
+			discarded_records: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				})),
+				undefined,
+			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
 				undefined,
@@ -1962,6 +5206,60 @@ export const getFailoverDatacenterResponseMock = (
 			]),
 			not_max_lsn: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			reseed_record: faker.helpers.arrayElement([
+				{
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				},
 				undefined,
 			]),
 		},
@@ -1975,6 +5273,65 @@ export const getFailoverDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -1985,6 +5342,62 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2032,6 +5445,65 @@ export const getFailoverDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2042,6 +5514,62 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2060,6 +5588,65 @@ export const getFailoverDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2070,6 +5657,62 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2088,6 +5731,65 @@ export const getFailoverDatacenterResponseMock = (
 			active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2098,6 +5800,62 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2163,6 +5921,65 @@ export const getFailoverDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2173,6 +5990,62 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2207,6 +6080,65 @@ export const getFailoverDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2217,6 +6149,62 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2235,10 +6223,69 @@ export const getFailoverDatacenterResponseMock = (
 		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
-	resolve_conflict: faker.helpers.arrayElement([
+	reseed_voter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2249,6 +6296,205 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	resolve_conflict: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2293,6 +6539,12 @@ export const getFailoverDatacenterResponseMock = (
 				faker.datatype.boolean(),
 				undefined,
 			]),
+			rollback: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepRollback),
+				),
+				undefined,
+			]),
 			stage: faker.helpers.arrayElement([faker.number.int(), undefined]),
 			start_time: faker.helpers.arrayElement([
 				faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -2324,6 +6576,65 @@ export const getFailoverDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2334,6 +6645,62 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2352,6 +6719,65 @@ export const getFailoverDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2362,6 +6788,62 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2417,6 +6899,10 @@ export const getMarkDatacenterRecoveredResponseMock = (
 				faker.string.alpha({ length: { min: 10, max: 20 } }),
 				undefined,
 			]),
+			discard_bytes: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
 			effect: faker.helpers.arrayElement([
 				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckEffect)),
 				undefined,
@@ -2433,8 +6919,256 @@ export const getMarkDatacenterRecoveredResponseMock = (
 		})),
 		undefined,
 	]),
+	choose_state_record: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			record: {
+				active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				forced: faker.helpers.arrayElement([
+					faker.datatype.boolean(),
+					undefined,
+				]),
+				generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				needs_recovery_datacenters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+					undefined,
+				]),
+				operation: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				patroni_timeline: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				revision: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				update_time: faker.helpers.arrayElement([
+					faker.date.past().toISOString().slice(0, 19) + 'Z',
+					undefined,
+				]),
+				voters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => ({
+						datacenter: faker.helpers.arrayElement([
+							faker.string.alpha({ length: { min: 10, max: 20 } }),
+							undefined,
+						]),
+						type: faker.helpers.arrayElement([
+							faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+							undefined,
+						]),
+					})),
+					undefined,
+				]),
+			},
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
 	confirmation: faker.helpers.arrayElement([
 		{
+			discarded_records: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				})),
+				undefined,
+			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
 				undefined,
@@ -2445,6 +7179,60 @@ export const getMarkDatacenterRecoveredResponseMock = (
 			]),
 			not_max_lsn: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			reseed_record: faker.helpers.arrayElement([
+				{
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				},
 				undefined,
 			]),
 		},
@@ -2458,6 +7246,65 @@ export const getMarkDatacenterRecoveredResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2468,6 +7315,62 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2515,6 +7418,65 @@ export const getMarkDatacenterRecoveredResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2525,6 +7487,62 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2543,6 +7561,65 @@ export const getMarkDatacenterRecoveredResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2553,6 +7630,62 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2571,6 +7704,65 @@ export const getMarkDatacenterRecoveredResponseMock = (
 			active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2581,6 +7773,62 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2646,6 +7894,65 @@ export const getMarkDatacenterRecoveredResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2656,6 +7963,62 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2690,6 +8053,65 @@ export const getMarkDatacenterRecoveredResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2700,6 +8122,62 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2718,10 +8196,69 @@ export const getMarkDatacenterRecoveredResponseMock = (
 		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
-	resolve_conflict: faker.helpers.arrayElement([
+	reseed_voter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2732,6 +8269,205 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	resolve_conflict: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2776,6 +8512,12 @@ export const getMarkDatacenterRecoveredResponseMock = (
 				faker.datatype.boolean(),
 				undefined,
 			]),
+			rollback: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepRollback),
+				),
+				undefined,
+			]),
 			stage: faker.helpers.arrayElement([faker.number.int(), undefined]),
 			start_time: faker.helpers.arrayElement([
 				faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -2807,6 +8549,65 @@ export const getMarkDatacenterRecoveredResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2817,6 +8618,62 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2835,6 +8692,65 @@ export const getMarkDatacenterRecoveredResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2845,6 +8761,62 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2900,6 +8872,10 @@ export const getRepointDatacenterResponseMock = (
 				faker.string.alpha({ length: { min: 10, max: 20 } }),
 				undefined,
 			]),
+			discard_bytes: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
 			effect: faker.helpers.arrayElement([
 				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckEffect)),
 				undefined,
@@ -2916,8 +8892,256 @@ export const getRepointDatacenterResponseMock = (
 		})),
 		undefined,
 	]),
+	choose_state_record: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			record: {
+				active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				forced: faker.helpers.arrayElement([
+					faker.datatype.boolean(),
+					undefined,
+				]),
+				generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				needs_recovery_datacenters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+					undefined,
+				]),
+				operation: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				patroni_timeline: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				revision: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				update_time: faker.helpers.arrayElement([
+					faker.date.past().toISOString().slice(0, 19) + 'Z',
+					undefined,
+				]),
+				voters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => ({
+						datacenter: faker.helpers.arrayElement([
+							faker.string.alpha({ length: { min: 10, max: 20 } }),
+							undefined,
+						]),
+						type: faker.helpers.arrayElement([
+							faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+							undefined,
+						]),
+					})),
+					undefined,
+				]),
+			},
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
 	confirmation: faker.helpers.arrayElement([
 		{
+			discarded_records: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				})),
+				undefined,
+			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
 				undefined,
@@ -2928,6 +9152,60 @@ export const getRepointDatacenterResponseMock = (
 			]),
 			not_max_lsn: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			reseed_record: faker.helpers.arrayElement([
+				{
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				},
 				undefined,
 			]),
 		},
@@ -2941,6 +9219,65 @@ export const getRepointDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -2951,6 +9288,62 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -2998,6 +9391,65 @@ export const getRepointDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3008,6 +9460,62 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3026,6 +9534,65 @@ export const getRepointDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3036,6 +9603,62 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3054,6 +9677,65 @@ export const getRepointDatacenterResponseMock = (
 			active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3064,6 +9746,62 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3129,6 +9867,65 @@ export const getRepointDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3139,6 +9936,62 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3173,6 +10026,65 @@ export const getRepointDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3183,6 +10095,62 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3201,10 +10169,69 @@ export const getRepointDatacenterResponseMock = (
 		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
-	resolve_conflict: faker.helpers.arrayElement([
+	reseed_voter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3215,6 +10242,205 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	resolve_conflict: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3259,6 +10485,12 @@ export const getRepointDatacenterResponseMock = (
 				faker.datatype.boolean(),
 				undefined,
 			]),
+			rollback: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepRollback),
+				),
+				undefined,
+			]),
 			stage: faker.helpers.arrayElement([faker.number.int(), undefined]),
 			start_time: faker.helpers.arrayElement([
 				faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -3290,6 +10522,65 @@ export const getRepointDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3300,6 +10591,62 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3318,6 +10665,65 @@ export const getRepointDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3328,6 +10734,2035 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	target: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
+	type: faker.helpers.arrayElement([
+		faker.helpers.arrayElement(Object.values(WebitelDcctlV1OperationType)),
+		undefined,
+	]),
+	update_time: faker.helpers.arrayElement([
+		faker.date.past().toISOString().slice(0, 19) + 'Z',
+		undefined,
+	]),
+	warnings: faker.helpers.arrayElement([
+		Array.from(
+			{ length: faker.number.int({ min: 1, max: 10 }) },
+			(_, i) => i + 1,
+		).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+		undefined,
+	]),
+	...overrideResponse,
+});
+
+export const getReseedVoterResponseMock = (
+	overrideResponse: Partial<Extract<WebitelDcctlV1Operation, object>> = {},
+): WebitelDcctlV1Operation => ({
+	checks: faker.helpers.arrayElement([
+		Array.from(
+			{ length: faker.number.int({ min: 1, max: 10 }) },
+			(_, i) => i + 1,
+		).map(() => ({
+			confirmation: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			datacenter: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			detail: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			discard_bytes: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			effect: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckEffect)),
+				undefined,
+			]),
+			facts: faker.helpers.arrayElement([{}, undefined]),
+			id: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			result: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckResult)),
+				undefined,
+			]),
+		})),
+		undefined,
+	]),
+	choose_state_record: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			record: {
+				active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				forced: faker.helpers.arrayElement([
+					faker.datatype.boolean(),
+					undefined,
+				]),
+				generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				needs_recovery_datacenters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+					undefined,
+				]),
+				operation: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				patroni_timeline: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				revision: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				update_time: faker.helpers.arrayElement([
+					faker.date.past().toISOString().slice(0, 19) + 'Z',
+					undefined,
+				]),
+				voters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => ({
+						datacenter: faker.helpers.arrayElement([
+							faker.string.alpha({ length: { min: 10, max: 20 } }),
+							undefined,
+						]),
+						type: faker.helpers.arrayElement([
+							faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+							undefined,
+						]),
+					})),
+					undefined,
+				]),
+			},
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	confirmation: faker.helpers.arrayElement([
+		{
+			discarded_records: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				})),
+				undefined,
+			]),
+			isolation: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+			max_discard_bytes: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			not_max_lsn: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+			reseed_record: faker.helpers.arrayElement([
+				{
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	create_time: faker.helpers.arrayElement([
+		faker.date.past().toISOString().slice(0, 19) + 'Z',
+		undefined,
+	]),
+	demote_datacenter: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	end_time: faker.helpers.arrayElement([
+		faker.date.past().toISOString().slice(0, 19) + 'Z',
+		undefined,
+	]),
+	error: faker.helpers.arrayElement([
+		{
+			detail: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			id: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			metadata: faker.helpers.arrayElement([
+				{
+					[faker.string.alphanumeric(5)]: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+				},
+				undefined,
+			]),
+			reason: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	failover_datacenter: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	initialize_arbiter: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	initialize_datacenters: faker.helpers.arrayElement([
+		{
+			active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	initiator: faker.helpers.arrayElement([
+		{
+			address: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			instance: faker.helpers.arrayElement([
+				{
+					address: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					datacenter: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					node: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			system: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+			user: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	leader: faker.helpers.arrayElement([
+		{
+			address: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			datacenter: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			node: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	mark_datacenter_recovered: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	mode: faker.helpers.arrayElement([
+		faker.helpers.arrayElement(Object.values(WebitelDcctlV1OperationMode)),
+		undefined,
+	]),
+	name: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
+	new_generation: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
+	previous_generation: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
+	repoint_datacenter: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	request_id: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
+	reseed_voter: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	resolve_conflict: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+			winner: faker.string.alpha({ length: { min: 10, max: 20 } }),
+		},
+		undefined,
+	]),
+	revision: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
+	state: faker.helpers.arrayElement([
+		faker.helpers.arrayElement(Object.values(WebitelDcctlV1OperationState)),
+		undefined,
+	]),
+	steps: faker.helpers.arrayElement([
+		Array.from(
+			{ length: faker.number.int({ min: 1, max: 10 }) },
+			(_, i) => i + 1,
+		).map(() => ({
+			datacenter: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			detail: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			end_time: faker.helpers.arrayElement([
+				faker.date.past().toISOString().slice(0, 19) + 'Z',
+				undefined,
+			]),
+			index: faker.helpers.arrayElement([faker.number.int(), undefined]),
+			point_of_no_return: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+			rollback: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepRollback),
+				),
+				undefined,
+			]),
+			stage: faker.helpers.arrayElement([faker.number.int(), undefined]),
+			start_time: faker.helpers.arrayElement([
+				faker.date.past().toISOString().slice(0, 19) + 'Z',
+				undefined,
+			]),
+			state: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepState),
+				),
+				undefined,
+			]),
+			type: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepType),
+				),
+				undefined,
+			]),
+			warnings: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+				undefined,
+			]),
+		})),
+		undefined,
+	]),
+	switch_datacenter: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	sync_apps: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3383,6 +12818,10 @@ export const getSwitchDatacenterResponseMock = (
 				faker.string.alpha({ length: { min: 10, max: 20 } }),
 				undefined,
 			]),
+			discard_bytes: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
 			effect: faker.helpers.arrayElement([
 				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckEffect)),
 				undefined,
@@ -3399,8 +12838,256 @@ export const getSwitchDatacenterResponseMock = (
 		})),
 		undefined,
 	]),
+	choose_state_record: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			record: {
+				active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				forced: faker.helpers.arrayElement([
+					faker.datatype.boolean(),
+					undefined,
+				]),
+				generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				needs_recovery_datacenters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+					undefined,
+				]),
+				operation: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				patroni_timeline: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				revision: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				update_time: faker.helpers.arrayElement([
+					faker.date.past().toISOString().slice(0, 19) + 'Z',
+					undefined,
+				]),
+				voters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => ({
+						datacenter: faker.helpers.arrayElement([
+							faker.string.alpha({ length: { min: 10, max: 20 } }),
+							undefined,
+						]),
+						type: faker.helpers.arrayElement([
+							faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+							undefined,
+						]),
+					})),
+					undefined,
+				]),
+			},
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
 	confirmation: faker.helpers.arrayElement([
 		{
+			discarded_records: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				})),
+				undefined,
+			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
 				undefined,
@@ -3411,6 +13098,60 @@ export const getSwitchDatacenterResponseMock = (
 			]),
 			not_max_lsn: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			reseed_record: faker.helpers.arrayElement([
+				{
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				},
 				undefined,
 			]),
 		},
@@ -3424,6 +13165,65 @@ export const getSwitchDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3434,6 +13234,62 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3481,6 +13337,65 @@ export const getSwitchDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3491,6 +13406,62 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3509,6 +13480,65 @@ export const getSwitchDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3519,6 +13549,62 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3537,6 +13623,65 @@ export const getSwitchDatacenterResponseMock = (
 			active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3547,6 +13692,62 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3612,6 +13813,65 @@ export const getSwitchDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3622,6 +13882,62 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3656,6 +13972,65 @@ export const getSwitchDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3666,6 +14041,62 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3684,10 +14115,69 @@ export const getSwitchDatacenterResponseMock = (
 		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
-	resolve_conflict: faker.helpers.arrayElement([
+	reseed_voter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3698,6 +14188,205 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	resolve_conflict: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3742,6 +14431,12 @@ export const getSwitchDatacenterResponseMock = (
 				faker.datatype.boolean(),
 				undefined,
 			]),
+			rollback: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepRollback),
+				),
+				undefined,
+			]),
 			stage: faker.helpers.arrayElement([faker.number.int(), undefined]),
 			start_time: faker.helpers.arrayElement([
 				faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -3773,6 +14468,65 @@ export const getSwitchDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3783,6 +14537,62 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3801,6 +14611,65 @@ export const getSwitchDatacenterResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3811,6 +14680,2035 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	target: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
+	type: faker.helpers.arrayElement([
+		faker.helpers.arrayElement(Object.values(WebitelDcctlV1OperationType)),
+		undefined,
+	]),
+	update_time: faker.helpers.arrayElement([
+		faker.date.past().toISOString().slice(0, 19) + 'Z',
+		undefined,
+	]),
+	warnings: faker.helpers.arrayElement([
+		Array.from(
+			{ length: faker.number.int({ min: 1, max: 10 }) },
+			(_, i) => i + 1,
+		).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+		undefined,
+	]),
+	...overrideResponse,
+});
+
+export const getChooseStateRecordResponseMock = (
+	overrideResponse: Partial<Extract<WebitelDcctlV1Operation, object>> = {},
+): WebitelDcctlV1Operation => ({
+	checks: faker.helpers.arrayElement([
+		Array.from(
+			{ length: faker.number.int({ min: 1, max: 10 }) },
+			(_, i) => i + 1,
+		).map(() => ({
+			confirmation: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			datacenter: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			detail: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			discard_bytes: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			effect: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckEffect)),
+				undefined,
+			]),
+			facts: faker.helpers.arrayElement([{}, undefined]),
+			id: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			result: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckResult)),
+				undefined,
+			]),
+		})),
+		undefined,
+	]),
+	choose_state_record: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			record: {
+				active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				forced: faker.helpers.arrayElement([
+					faker.datatype.boolean(),
+					undefined,
+				]),
+				generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				needs_recovery_datacenters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+					undefined,
+				]),
+				operation: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				patroni_timeline: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				revision: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				update_time: faker.helpers.arrayElement([
+					faker.date.past().toISOString().slice(0, 19) + 'Z',
+					undefined,
+				]),
+				voters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => ({
+						datacenter: faker.helpers.arrayElement([
+							faker.string.alpha({ length: { min: 10, max: 20 } }),
+							undefined,
+						]),
+						type: faker.helpers.arrayElement([
+							faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+							undefined,
+						]),
+					})),
+					undefined,
+				]),
+			},
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	confirmation: faker.helpers.arrayElement([
+		{
+			discarded_records: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				})),
+				undefined,
+			]),
+			isolation: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+			max_discard_bytes: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			not_max_lsn: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+			reseed_record: faker.helpers.arrayElement([
+				{
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	create_time: faker.helpers.arrayElement([
+		faker.date.past().toISOString().slice(0, 19) + 'Z',
+		undefined,
+	]),
+	demote_datacenter: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	end_time: faker.helpers.arrayElement([
+		faker.date.past().toISOString().slice(0, 19) + 'Z',
+		undefined,
+	]),
+	error: faker.helpers.arrayElement([
+		{
+			detail: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			id: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			metadata: faker.helpers.arrayElement([
+				{
+					[faker.string.alphanumeric(5)]: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+				},
+				undefined,
+			]),
+			reason: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	failover_datacenter: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	initialize_arbiter: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	initialize_datacenters: faker.helpers.arrayElement([
+		{
+			active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	initiator: faker.helpers.arrayElement([
+		{
+			address: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			instance: faker.helpers.arrayElement([
+				{
+					address: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					datacenter: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					node: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			system: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+			user: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	leader: faker.helpers.arrayElement([
+		{
+			address: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			datacenter: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			node: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	mark_datacenter_recovered: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	mode: faker.helpers.arrayElement([
+		faker.helpers.arrayElement(Object.values(WebitelDcctlV1OperationMode)),
+		undefined,
+	]),
+	name: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
+	new_generation: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
+	previous_generation: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
+	repoint_datacenter: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	request_id: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
+	reseed_voter: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	resolve_conflict: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+			winner: faker.string.alpha({ length: { min: 10, max: 20 } }),
+		},
+		undefined,
+	]),
+	revision: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
+	state: faker.helpers.arrayElement([
+		faker.helpers.arrayElement(Object.values(WebitelDcctlV1OperationState)),
+		undefined,
+	]),
+	steps: faker.helpers.arrayElement([
+		Array.from(
+			{ length: faker.number.int({ min: 1, max: 10 }) },
+			(_, i) => i + 1,
+		).map(() => ({
+			datacenter: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			detail: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
+			end_time: faker.helpers.arrayElement([
+				faker.date.past().toISOString().slice(0, 19) + 'Z',
+				undefined,
+			]),
+			index: faker.helpers.arrayElement([faker.number.int(), undefined]),
+			point_of_no_return: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+			rollback: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepRollback),
+				),
+				undefined,
+			]),
+			stage: faker.helpers.arrayElement([faker.number.int(), undefined]),
+			start_time: faker.helpers.arrayElement([
+				faker.date.past().toISOString().slice(0, 19) + 'Z',
+				undefined,
+			]),
+			state: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepState),
+				),
+				undefined,
+			]),
+			type: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepType),
+				),
+				undefined,
+			]),
+			warnings: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+				undefined,
+			]),
+		})),
+		undefined,
+	]),
+	switch_datacenter: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	sync_apps: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3866,6 +16764,10 @@ export const getInitializeDatacentersResponseMock = (
 				faker.string.alpha({ length: { min: 10, max: 20 } }),
 				undefined,
 			]),
+			discard_bytes: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
 			effect: faker.helpers.arrayElement([
 				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckEffect)),
 				undefined,
@@ -3882,8 +16784,256 @@ export const getInitializeDatacentersResponseMock = (
 		})),
 		undefined,
 	]),
+	choose_state_record: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			record: {
+				active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				forced: faker.helpers.arrayElement([
+					faker.datatype.boolean(),
+					undefined,
+				]),
+				generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				needs_recovery_datacenters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+					undefined,
+				]),
+				operation: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				patroni_timeline: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				revision: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				update_time: faker.helpers.arrayElement([
+					faker.date.past().toISOString().slice(0, 19) + 'Z',
+					undefined,
+				]),
+				voters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => ({
+						datacenter: faker.helpers.arrayElement([
+							faker.string.alpha({ length: { min: 10, max: 20 } }),
+							undefined,
+						]),
+						type: faker.helpers.arrayElement([
+							faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+							undefined,
+						]),
+					})),
+					undefined,
+				]),
+			},
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
 	confirmation: faker.helpers.arrayElement([
 		{
+			discarded_records: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				})),
+				undefined,
+			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
 				undefined,
@@ -3894,6 +17044,60 @@ export const getInitializeDatacentersResponseMock = (
 			]),
 			not_max_lsn: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			reseed_record: faker.helpers.arrayElement([
+				{
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				},
 				undefined,
 			]),
 		},
@@ -3907,6 +17111,65 @@ export const getInitializeDatacentersResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3917,6 +17180,62 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3964,6 +17283,65 @@ export const getInitializeDatacentersResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -3974,6 +17352,62 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -3992,6 +17426,65 @@ export const getInitializeDatacentersResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4002,6 +17495,62 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4020,6 +17569,65 @@ export const getInitializeDatacentersResponseMock = (
 			active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4030,6 +17638,62 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4095,6 +17759,65 @@ export const getInitializeDatacentersResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4105,6 +17828,62 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4139,6 +17918,65 @@ export const getInitializeDatacentersResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4149,6 +17987,62 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4167,10 +18061,69 @@ export const getInitializeDatacentersResponseMock = (
 		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
-	resolve_conflict: faker.helpers.arrayElement([
+	reseed_voter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4181,6 +18134,205 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	resolve_conflict: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4225,6 +18377,12 @@ export const getInitializeDatacentersResponseMock = (
 				faker.datatype.boolean(),
 				undefined,
 			]),
+			rollback: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepRollback),
+				),
+				undefined,
+			]),
 			stage: faker.helpers.arrayElement([faker.number.int(), undefined]),
 			start_time: faker.helpers.arrayElement([
 				faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -4256,6 +18414,65 @@ export const getInitializeDatacentersResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4266,6 +18483,62 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4284,6 +18557,65 @@ export const getInitializeDatacentersResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4294,6 +18626,62 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4349,6 +18737,10 @@ export const getResolveConflictResponseMock = (
 				faker.string.alpha({ length: { min: 10, max: 20 } }),
 				undefined,
 			]),
+			discard_bytes: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
 			effect: faker.helpers.arrayElement([
 				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckEffect)),
 				undefined,
@@ -4365,8 +18757,256 @@ export const getResolveConflictResponseMock = (
 		})),
 		undefined,
 	]),
+	choose_state_record: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			record: {
+				active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				forced: faker.helpers.arrayElement([
+					faker.datatype.boolean(),
+					undefined,
+				]),
+				generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				needs_recovery_datacenters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+					undefined,
+				]),
+				operation: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				patroni_timeline: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				revision: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				update_time: faker.helpers.arrayElement([
+					faker.date.past().toISOString().slice(0, 19) + 'Z',
+					undefined,
+				]),
+				voters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => ({
+						datacenter: faker.helpers.arrayElement([
+							faker.string.alpha({ length: { min: 10, max: 20 } }),
+							undefined,
+						]),
+						type: faker.helpers.arrayElement([
+							faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+							undefined,
+						]),
+					})),
+					undefined,
+				]),
+			},
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
 	confirmation: faker.helpers.arrayElement([
 		{
+			discarded_records: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				})),
+				undefined,
+			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
 				undefined,
@@ -4377,6 +19017,60 @@ export const getResolveConflictResponseMock = (
 			]),
 			not_max_lsn: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			reseed_record: faker.helpers.arrayElement([
+				{
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				},
 				undefined,
 			]),
 		},
@@ -4390,6 +19084,65 @@ export const getResolveConflictResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4400,6 +19153,62 @@ export const getResolveConflictResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4447,6 +19256,65 @@ export const getResolveConflictResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4457,6 +19325,62 @@ export const getResolveConflictResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4475,6 +19399,65 @@ export const getResolveConflictResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4485,6 +19468,62 @@ export const getResolveConflictResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4503,6 +19542,65 @@ export const getResolveConflictResponseMock = (
 			active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4513,6 +19611,62 @@ export const getResolveConflictResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4578,6 +19732,65 @@ export const getResolveConflictResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4588,6 +19801,62 @@ export const getResolveConflictResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4622,6 +19891,65 @@ export const getResolveConflictResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4632,6 +19960,62 @@ export const getResolveConflictResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4650,10 +20034,69 @@ export const getResolveConflictResponseMock = (
 		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
-	resolve_conflict: faker.helpers.arrayElement([
+	reseed_voter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4664,6 +20107,205 @@ export const getResolveConflictResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	resolve_conflict: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4708,6 +20350,12 @@ export const getResolveConflictResponseMock = (
 				faker.datatype.boolean(),
 				undefined,
 			]),
+			rollback: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepRollback),
+				),
+				undefined,
+			]),
 			stage: faker.helpers.arrayElement([faker.number.int(), undefined]),
 			start_time: faker.helpers.arrayElement([
 				faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -4739,6 +20387,65 @@ export const getResolveConflictResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4749,6 +20456,62 @@ export const getResolveConflictResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4767,6 +20530,65 @@ export const getResolveConflictResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4777,6 +20599,62 @@ export const getResolveConflictResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4832,6 +20710,10 @@ export const getSyncAppsResponseMock = (
 				faker.string.alpha({ length: { min: 10, max: 20 } }),
 				undefined,
 			]),
+			discard_bytes: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
 			effect: faker.helpers.arrayElement([
 				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckEffect)),
 				undefined,
@@ -4848,8 +20730,256 @@ export const getSyncAppsResponseMock = (
 		})),
 		undefined,
 	]),
+	choose_state_record: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			record: {
+				active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				forced: faker.helpers.arrayElement([
+					faker.datatype.boolean(),
+					undefined,
+				]),
+				generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+				needs_recovery_datacenters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+					undefined,
+				]),
+				operation: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				patroni_timeline: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				revision: faker.helpers.arrayElement([
+					faker.string.alpha({ length: { min: 10, max: 20 } }),
+					undefined,
+				]),
+				update_time: faker.helpers.arrayElement([
+					faker.date.past().toISOString().slice(0, 19) + 'Z',
+					undefined,
+				]),
+				voters: faker.helpers.arrayElement([
+					Array.from(
+						{ length: faker.number.int({ min: 1, max: 10 }) },
+						(_, i) => i + 1,
+					).map(() => ({
+						datacenter: faker.helpers.arrayElement([
+							faker.string.alpha({ length: { min: 10, max: 20 } }),
+							undefined,
+						]),
+						type: faker.helpers.arrayElement([
+							faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+							undefined,
+						]),
+					})),
+					undefined,
+				]),
+			},
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
 	confirmation: faker.helpers.arrayElement([
 		{
+			discarded_records: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				})),
+				undefined,
+			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
 				undefined,
@@ -4860,6 +20990,60 @@ export const getSyncAppsResponseMock = (
 			]),
 			not_max_lsn: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			reseed_record: faker.helpers.arrayElement([
+				{
+					active_datacenter: faker.string.alpha({
+						length: { min: 10, max: 20 },
+					}),
+					forced: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					needs_recovery_datacenters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
+					operation: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					patroni_timeline: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					revision: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					update_time: faker.helpers.arrayElement([
+						faker.date.past().toISOString().slice(0, 19) + 'Z',
+						undefined,
+					]),
+					voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement([
+								faker.helpers.arrayElement(
+									Object.values(WebitelDcctlV1VoterRefType),
+								),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+				},
 				undefined,
 			]),
 		},
@@ -4873,6 +21057,65 @@ export const getSyncAppsResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4883,6 +21126,62 @@ export const getSyncAppsResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4930,6 +21229,65 @@ export const getSyncAppsResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4940,6 +21298,62 @@ export const getSyncAppsResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4958,6 +21372,65 @@ export const getSyncAppsResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4968,6 +21441,62 @@ export const getSyncAppsResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -4986,6 +21515,65 @@ export const getSyncAppsResponseMock = (
 			active_datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -4996,6 +21584,62 @@ export const getSyncAppsResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -5061,6 +21705,65 @@ export const getSyncAppsResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -5071,6 +21774,62 @@ export const getSyncAppsResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -5105,6 +21864,65 @@ export const getSyncAppsResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -5115,6 +21933,62 @@ export const getSyncAppsResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -5133,10 +22007,69 @@ export const getSyncAppsResponseMock = (
 		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
-	resolve_conflict: faker.helpers.arrayElement([
+	reseed_voter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -5147,6 +22080,205 @@ export const getSyncAppsResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
+						undefined,
+					]),
+				},
+				undefined,
+			]),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
+			validate_only: faker.helpers.arrayElement([
+				faker.datatype.boolean(),
+				undefined,
+			]),
+		},
+		undefined,
+	]),
+	resolve_conflict: faker.helpers.arrayElement([
+		{
+			confirmation: faker.helpers.arrayElement([
+				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
+					isolation: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					max_discard_bytes: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					not_max_lsn: faker.helpers.arrayElement([
+						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -5191,6 +22323,12 @@ export const getSyncAppsResponseMock = (
 				faker.datatype.boolean(),
 				undefined,
 			]),
+			rollback: faker.helpers.arrayElement([
+				faker.helpers.arrayElement(
+					Object.values(WebitelDcctlV1OperationStepRollback),
+				),
+				undefined,
+			]),
 			stage: faker.helpers.arrayElement([faker.number.int(), undefined]),
 			start_time: faker.helpers.arrayElement([
 				faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -5222,6 +22360,65 @@ export const getSyncAppsResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -5232,6 +22429,62 @@ export const getSyncAppsResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -5250,6 +22503,65 @@ export const getSyncAppsResponseMock = (
 		{
 			confirmation: faker.helpers.arrayElement([
 				{
+					discarded_records: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						})),
+						undefined,
+					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
 						undefined,
@@ -5260,6 +22572,62 @@ export const getSyncAppsResponseMock = (
 					]),
 					not_max_lsn: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					reseed_record: faker.helpers.arrayElement([
+						{
+							active_datacenter: faker.string.alpha({
+								length: { min: 10, max: 20 },
+							}),
+							forced: faker.helpers.arrayElement([
+								faker.datatype.boolean(),
+								undefined,
+							]),
+							generation: faker.string.alpha({ length: { min: 10, max: 20 } }),
+							needs_recovery_datacenters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
+							operation: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							patroni_timeline: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							revision: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							update_time: faker.helpers.arrayElement([
+								faker.date.past().toISOString().slice(0, 19) + 'Z',
+								undefined,
+							]),
+							voters: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() => ({
+									datacenter: faker.helpers.arrayElement([
+										faker.string.alpha({ length: { min: 10, max: 20 } }),
+										undefined,
+									]),
+									type: faker.helpers.arrayElement([
+										faker.helpers.arrayElement(
+											Object.values(WebitelDcctlV1VoterRefType),
+										),
+										undefined,
+									]),
+								})),
+								undefined,
+							]),
+						},
 						undefined,
 					]),
 				},
@@ -5536,6 +22904,45 @@ export const getRepointDatacenterMockHandler = (
 	);
 };
 
+export const getReseedVoterMockHandler = (
+	overrideResponse?:
+		| WebitelDcctlV1Operation
+		| ((
+				info: Parameters<
+					HttpResponseResolver<
+						{ datacenter: string },
+						WebitelDcctlV1DatacenterServiceReseedVoterBody
+					>
+				>[0],
+		  ) => Promise<WebitelDcctlV1Operation> | WebitelDcctlV1Operation),
+	options?: RequestHandlerOptions,
+) => {
+	return http.post<
+		{ datacenter: string },
+		WebitelDcctlV1DatacenterServiceReseedVoterBody
+	>(
+		'*/v1/datacenters/:datacenter\\:reseedVoter',
+		async (
+			info: Parameters<
+				HttpResponseResolver<
+					{ datacenter: string },
+					WebitelDcctlV1DatacenterServiceReseedVoterBody
+				>
+			>[0],
+		) => {
+			return HttpResponse.json(
+				overrideResponse !== undefined
+					? typeof overrideResponse === 'function'
+						? await overrideResponse(info)
+						: overrideResponse
+					: getReseedVoterResponseMock(),
+				{ status: 200 },
+			);
+		},
+		options,
+	);
+};
+
 export const getSwitchDatacenterMockHandler = (
 	overrideResponse?:
 		| WebitelDcctlV1Operation
@@ -5568,6 +22975,39 @@ export const getSwitchDatacenterMockHandler = (
 						? await overrideResponse(info)
 						: overrideResponse
 					: getSwitchDatacenterResponseMock(),
+				{ status: 200 },
+			);
+		},
+		options,
+	);
+};
+
+export const getChooseStateRecordMockHandler = (
+	overrideResponse?:
+		| WebitelDcctlV1Operation
+		| ((
+				info: Parameters<
+					HttpResponseResolver<
+						PathParams,
+						WebitelDcctlV1ChooseStateRecordRequest
+					>
+				>[0],
+		  ) => Promise<WebitelDcctlV1Operation> | WebitelDcctlV1Operation),
+	options?: RequestHandlerOptions,
+) => {
+	return http.post<PathParams, WebitelDcctlV1ChooseStateRecordRequest>(
+		'*/v1/datacenters\\:chooseStateRecord',
+		async (
+			info: Parameters<
+				HttpResponseResolver<PathParams, WebitelDcctlV1ChooseStateRecordRequest>
+			>[0],
+		) => {
+			return HttpResponse.json(
+				overrideResponse !== undefined
+					? typeof overrideResponse === 'function'
+						? await overrideResponse(info)
+						: overrideResponse
+					: getChooseStateRecordResponseMock(),
 				{ status: 200 },
 			);
 		},
@@ -5678,7 +23118,9 @@ export const getDatacenterServiceMock = () => [
 	getFailoverDatacenterMockHandler(),
 	getMarkDatacenterRecoveredMockHandler(),
 	getRepointDatacenterMockHandler(),
+	getReseedVoterMockHandler(),
 	getSwitchDatacenterMockHandler(),
+	getChooseStateRecordMockHandler(),
 	getInitializeDatacentersMockHandler(),
 	getResolveConflictMockHandler(),
 	getSyncAppsMockHandler(),

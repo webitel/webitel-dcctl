@@ -78,60 +78,6 @@ func (Status_Profile) EnumDescriptor() ([]byte, []int) {
 	return file_webitel_dcctl_v1_status_proto_rawDescGZIP(), []int{0, 0}
 }
 
-// Voter kind.
-type Status_Voter_Type int32
-
-const (
-	// Not set.
-	Status_Voter_TYPE_UNSPECIFIED Status_Voter_Type = 0
-	// Consul KV of the datacenter in `datacenter`; in stretch, of the
-	// cluster-wide Consul, with `datacenter` empty.
-	Status_Voter_DATACENTER Status_Voter_Type = 1
-	// The arbiter.
-	Status_Voter_ARBITER Status_Voter_Type = 2
-)
-
-// Enum value maps for Status_Voter_Type.
-var (
-	Status_Voter_Type_name = map[int32]string{
-		0: "TYPE_UNSPECIFIED",
-		1: "DATACENTER",
-		2: "ARBITER",
-	}
-	Status_Voter_Type_value = map[string]int32{
-		"TYPE_UNSPECIFIED": 0,
-		"DATACENTER":       1,
-		"ARBITER":          2,
-	}
-)
-
-func (x Status_Voter_Type) Enum() *Status_Voter_Type {
-	p := new(Status_Voter_Type)
-	*p = x
-	return p
-}
-
-func (x Status_Voter_Type) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (Status_Voter_Type) Descriptor() protoreflect.EnumDescriptor {
-	return file_webitel_dcctl_v1_status_proto_enumTypes[1].Descriptor()
-}
-
-func (Status_Voter_Type) Type() protoreflect.EnumType {
-	return &file_webitel_dcctl_v1_status_proto_enumTypes[1]
-}
-
-func (x Status_Voter_Type) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use Status_Voter_Type.Descriptor instead.
-func (Status_Voter_Type) EnumDescriptor() ([]byte, []int) {
-	return file_webitel_dcctl_v1_status_proto_rawDescGZIP(), []int{0, 0, 0}
-}
-
 // Write mode available now.
 type Status_Quorum_Mode int32
 
@@ -169,11 +115,11 @@ func (x Status_Quorum_Mode) String() string {
 }
 
 func (Status_Quorum_Mode) Descriptor() protoreflect.EnumDescriptor {
-	return file_webitel_dcctl_v1_status_proto_enumTypes[2].Descriptor()
+	return file_webitel_dcctl_v1_status_proto_enumTypes[1].Descriptor()
 }
 
 func (Status_Quorum_Mode) Type() protoreflect.EnumType {
-	return &file_webitel_dcctl_v1_status_proto_enumTypes[2]
+	return &file_webitel_dcctl_v1_status_proto_enumTypes[1]
 }
 
 func (x Status_Quorum_Mode) Number() protoreflect.EnumNumber {
@@ -285,11 +231,11 @@ func (x Status_Alarm_Type) String() string {
 }
 
 func (Status_Alarm_Type) Descriptor() protoreflect.EnumDescriptor {
-	return file_webitel_dcctl_v1_status_proto_enumTypes[3].Descriptor()
+	return file_webitel_dcctl_v1_status_proto_enumTypes[2].Descriptor()
 }
 
 func (Status_Alarm_Type) Type() protoreflect.EnumType {
-	return &file_webitel_dcctl_v1_status_proto_enumTypes[3]
+	return &file_webitel_dcctl_v1_status_proto_enumTypes[2]
 }
 
 func (x Status_Alarm_Type) Number() protoreflect.EnumNumber {
@@ -339,11 +285,11 @@ func (x Status_Alarm_Severity) String() string {
 }
 
 func (Status_Alarm_Severity) Descriptor() protoreflect.EnumDescriptor {
-	return file_webitel_dcctl_v1_status_proto_enumTypes[4].Descriptor()
+	return file_webitel_dcctl_v1_status_proto_enumTypes[3].Descriptor()
 }
 
 func (Status_Alarm_Severity) Type() protoreflect.EnumType {
-	return &file_webitel_dcctl_v1_status_proto_enumTypes[4]
+	return &file_webitel_dcctl_v1_status_proto_enumTypes[3]
 }
 
 func (x Status_Alarm_Severity) Number() protoreflect.EnumNumber {
@@ -409,9 +355,33 @@ type Status struct {
 	//
 	//	aip.dev/not-precedent: the summary carries every datacenter so the UI
 	//	renders it from one read. --)
-	Datacenters   []*Datacenter `protobuf:"bytes,19,rep,name=datacenters,proto3" json:"datacenters,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Datacenters []*Datacenter `protobuf:"bytes,19,rep,name=datacenters,proto3" json:"datacenters,omitempty"`
+	// Sides of a generation conflict: the valid records of the highest valid
+	// generation, one per active datacenter, with every voter that holds the
+	// record. A side whose voters hold different payloads shows the payload
+	// that goes first, see `payload_split_records`. Empty without a conflict.
+	ConflictRecords []*StateRecord `protobuf:"bytes,21,rep,name=conflict_records,json=conflictRecords,proto3" json:"conflict_records,omitempty"`
+	// Payload splits: the voters of a record hold different payloads of its
+	// revision and none of them is on a majority. One entry per payload, with
+	// the voters that hold it; the payloads of one record share `generation`,
+	// `revision` and `active_datacenter`. Shown for the effective record, a
+	// conflict side and an undetermined record. Actions that change the record
+	// are rejected until one payload is kept with ChooseStateRecord.
+	PayloadSplitRecords []*StateRecord `protobuf:"bytes,22,rep,name=payload_split_records,json=payloadSplitRecords,proto3" json:"payload_split_records,omitempty"`
+	// The effective record with every voter that holds it, while its payload
+	// is settled: on every voter of its revision or on a majority. Absent
+	// when there is no effective record, when it does not tell the active
+	// datacenter, and during a payload split.
+	EffectiveRecord *StateRecord `protobuf:"bytes,23,opt,name=effective_record,json=effectiveRecord,proto3" json:"effective_record,omitempty"`
+	// Uncommitted records: above the effective generation, or any record when
+	// none is in effect, not forced, and not on a majority even if every voter
+	// that does not answer or cannot be read held them; also the other records
+	// of the generation of a forced effective record that is not on a
+	// majority. With 2 datacenters and no arbiter, the record of the Consul KV
+	// that kept the key is one when the other lost it; see ReseedVoter.
+	UncommittedRecords []*StateRecord `protobuf:"bytes,24,rep,name=uncommitted_records,json=uncommittedRecords,proto3" json:"uncommitted_records,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Status) Reset() {
@@ -584,11 +554,39 @@ func (x *Status) GetDatacenters() []*Datacenter {
 	return nil
 }
 
+func (x *Status) GetConflictRecords() []*StateRecord {
+	if x != nil {
+		return x.ConflictRecords
+	}
+	return nil
+}
+
+func (x *Status) GetPayloadSplitRecords() []*StateRecord {
+	if x != nil {
+		return x.PayloadSplitRecords
+	}
+	return nil
+}
+
+func (x *Status) GetEffectiveRecord() *StateRecord {
+	if x != nil {
+		return x.EffectiveRecord
+	}
+	return nil
+}
+
+func (x *Status) GetUncommittedRecords() []*StateRecord {
+	if x != nil {
+		return x.UncommittedRecords
+	}
+	return nil
+}
+
 // A voter: the Consul KV of a datacenter or the arbiter.
 type Status_Voter struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Voter kind.
-	Type Status_Voter_Type `protobuf:"varint,1,opt,name=type,proto3,enum=webitel.dcctl.v1.Status_Voter_Type" json:"type,omitempty"`
+	Type VoterRef_Type `protobuf:"varint,1,opt,name=type,proto3,enum=webitel.dcctl.v1.VoterRef_Type" json:"type,omitempty"`
 	// Datacenter of a DATACENTER voter. Empty in stretch, where the only
 	// DATACENTER voter is the cluster-wide Consul.
 	Datacenter string `protobuf:"bytes,2,opt,name=datacenter,proto3" json:"datacenter,omitempty"`
@@ -640,11 +638,11 @@ func (*Status_Voter) Descriptor() ([]byte, []int) {
 	return file_webitel_dcctl_v1_status_proto_rawDescGZIP(), []int{0, 0}
 }
 
-func (x *Status_Voter) GetType() Status_Voter_Type {
+func (x *Status_Voter) GetType() VoterRef_Type {
 	if x != nil {
 		return x.Type
 	}
-	return Status_Voter_TYPE_UNSPECIFIED
+	return VoterRef_TYPE_UNSPECIFIED
 }
 
 func (x *Status_Voter) GetDatacenter() string {
@@ -896,7 +894,7 @@ type Status_Alarm struct {
 	// Voter of a voter alarm (VOTER_UNREACHABLE, ARBITER_UNINITIALIZED); the
 	// datacenter of a DATACENTER voter is in `datacenter`. Not set for
 	// other alarms.
-	VoterType     Status_Voter_Type `protobuf:"varint,7,opt,name=voter_type,json=voterType,proto3,enum=webitel.dcctl.v1.Status_Voter_Type" json:"voter_type,omitempty"`
+	VoterType     VoterRef_Type `protobuf:"varint,7,opt,name=voter_type,json=voterType,proto3,enum=webitel.dcctl.v1.VoterRef_Type" json:"voter_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -973,18 +971,18 @@ func (x *Status_Alarm) GetFacts() *structpb.Struct {
 	return nil
 }
 
-func (x *Status_Alarm) GetVoterType() Status_Voter_Type {
+func (x *Status_Alarm) GetVoterType() VoterRef_Type {
 	if x != nil {
 		return x.VoterType
 	}
-	return Status_Voter_TYPE_UNSPECIFIED
+	return VoterRef_TYPE_UNSPECIFIED
 }
 
 var File_webitel_dcctl_v1_status_proto protoreflect.FileDescriptor
 
 const file_webitel_dcctl_v1_status_proto_rawDesc = "" +
 	"\n" +
-	"\x1dwebitel/dcctl/v1/status.proto\x12\x10webitel.dcctl.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dwebitel/dcctl/v1/common.proto\x1a!webitel/dcctl/v1/datacenter.proto\x1a webitel/dcctl/v1/operation.proto\"\x87\x1a\n" +
+	"\x1dwebitel/dcctl/v1/status.proto\x12\x10webitel.dcctl.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dwebitel/dcctl/v1/common.proto\x1a!webitel/dcctl/v1/datacenter.proto\x1a webitel/dcctl/v1/operation.proto\"\x93\x1c\n" +
 	"\x06Status\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12<\n" +
 	"\bobserver\x18\x02 \x01(\v2\x1a.webitel.dcctl.v1.InstanceB\x04\xe2A\x01\x03R\bobserver\x12C\n" +
@@ -1012,9 +1010,13 @@ const file_webitel_dcctl_v1_status_proto_rawDesc = "" +
 	"\x05lease\x18\x10 \x01(\v2\x1e.webitel.dcctl.v1.Status.LeaseB\x04\xe2A\x01\x03R\x05lease\x12?\n" +
 	"\toperation\x18\x11 \x01(\v2\x1b.webitel.dcctl.v1.OperationB\x04\xe2A\x01\x03R\toperation\x12<\n" +
 	"\x06alarms\x18\x12 \x03(\v2\x1e.webitel.dcctl.v1.Status.AlarmB\x04\xe2A\x01\x03R\x06alarms\x12D\n" +
-	"\vdatacenters\x18\x13 \x03(\v2\x1c.webitel.dcctl.v1.DatacenterB\x04\xe2A\x01\x03R\vdatacenters\x1a\x84\x04\n" +
-	"\x05Voter\x12=\n" +
-	"\x04type\x18\x01 \x01(\x0e2#.webitel.dcctl.v1.Status.Voter.TypeB\x04\xe2A\x01\x03R\x04type\x12E\n" +
+	"\vdatacenters\x18\x13 \x03(\v2\x1c.webitel.dcctl.v1.DatacenterB\x04\xe2A\x01\x03R\vdatacenters\x12N\n" +
+	"\x10conflict_records\x18\x15 \x03(\v2\x1d.webitel.dcctl.v1.StateRecordB\x04\xe2A\x01\x03R\x0fconflictRecords\x12W\n" +
+	"\x15payload_split_records\x18\x16 \x03(\v2\x1d.webitel.dcctl.v1.StateRecordB\x04\xe2A\x01\x03R\x13payloadSplitRecords\x12N\n" +
+	"\x10effective_record\x18\x17 \x01(\v2\x1d.webitel.dcctl.v1.StateRecordB\x04\xe2A\x01\x03R\x0feffectiveRecord\x12T\n" +
+	"\x13uncommitted_records\x18\x18 \x03(\v2\x1d.webitel.dcctl.v1.StateRecordB\x04\xe2A\x01\x03R\x12uncommittedRecords\x1a\xc5\x03\n" +
+	"\x05Voter\x129\n" +
+	"\x04type\x18\x01 \x01(\x0e2\x1f.webitel.dcctl.v1.VoterRef.TypeB\x04\xe2A\x01\x03R\x04type\x12E\n" +
 	"\n" +
 	"datacenter\x18\x02 \x01(\tB%\xe2A\x01\x03\xfaA\x1e\n" +
 	"\x1cdcctl.webitel.com/DatacenterR\n" +
@@ -1028,12 +1030,7 @@ const file_webitel_dcctl_v1_status_proto_rawDesc = "" +
 	"\x1cdcctl.webitel.com/DatacenterR\x10activeDatacenter\x12\x1c\n" +
 	"\x06forced\x18\a \x01(\bB\x04\xe2A\x01\x03R\x06forced\x12\x1a\n" +
 	"\x05valid\x18\b \x01(\bB\x04\xe2A\x01\x03R\x05valid\x12&\n" +
-	"\vinitialized\x18\t \x01(\bB\x04\xe2A\x01\x03R\vinitialized\"9\n" +
-	"\x04Type\x12\x14\n" +
-	"\x10TYPE_UNSPECIFIED\x10\x00\x12\x0e\n" +
-	"\n" +
-	"DATACENTER\x10\x01\x12\v\n" +
-	"\aARBITER\x10\x02\x1a\xaa\x02\n" +
+	"\vinitialized\x18\t \x01(\bB\x04\xe2A\x01\x03R\vinitialized\x1a\xaa\x02\n" +
 	"\x06Quorum\x12\"\n" +
 	"\tavailable\x18\x01 \x01(\bB\x04\xe2A\x01\x03R\tavailable\x12>\n" +
 	"\x04mode\x18\x02 \x01(\x0e2$.webitel.dcctl.v1.Status.Quorum.ModeB\x04\xe2A\x01\x03R\x04mode\x12-\n" +
@@ -1055,7 +1052,7 @@ const file_webitel_dcctl_v1_status_proto_rawDesc = "" +
 	"\acounter\x18\x03 \x01(\x03B\x04\xe2A\x01\x03R\acounter\x121\n" +
 	"\x03age\x18\x04 \x01(\v2\x19.google.protobuf.DurationB\x04\xe2A\x01\x03R\x03age\x12\x18\n" +
 	"\x04lost\x18\x05 \x01(\bB\x04\xe2A\x01\x03R\x04lost\x12\x1e\n" +
-	"\afencing\x18\x06 \x01(\bB\x04\xe2A\x01\x03R\afencing\x1a\xf0\x06\n" +
+	"\afencing\x18\x06 \x01(\bB\x04\xe2A\x01\x03R\afencing\x1a\xec\x06\n" +
 	"\x05Alarm\x12=\n" +
 	"\x04type\x18\x01 \x01(\x0e2#.webitel.dcctl.v1.Status.Alarm.TypeB\x04\xe2A\x01\x03R\x04type\x12I\n" +
 	"\bseverity\x18\x02 \x01(\x0e2'.webitel.dcctl.v1.Status.Alarm.SeverityB\x04\xe2A\x01\x03R\bseverity\x12E\n" +
@@ -1066,9 +1063,9 @@ const file_webitel_dcctl_v1_status_proto_rawDesc = "" +
 	"\n" +
 	"start_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\tstartTime\x12\x1c\n" +
 	"\x06detail\x18\x05 \x01(\tB\x04\xe2A\x01\x03R\x06detail\x123\n" +
-	"\x05facts\x18\x06 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x03R\x05facts\x12H\n" +
+	"\x05facts\x18\x06 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x03R\x05facts\x12D\n" +
 	"\n" +
-	"voter_type\x18\a \x01(\x0e2#.webitel.dcctl.v1.Status.Voter.TypeB\x04\xe2A\x01\x03R\tvoterType\"\xf6\x02\n" +
+	"voter_type\x18\a \x01(\x0e2\x1f.webitel.dcctl.v1.VoterRef.TypeB\x04\xe2A\x01\x03R\tvoterType\"\xf6\x02\n" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\f\n" +
 	"\bCONFLICT\x10\x01\x12\x0f\n" +
@@ -1112,54 +1109,59 @@ func file_webitel_dcctl_v1_status_proto_rawDescGZIP() []byte {
 	return file_webitel_dcctl_v1_status_proto_rawDescData
 }
 
-var file_webitel_dcctl_v1_status_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_webitel_dcctl_v1_status_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
 var file_webitel_dcctl_v1_status_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_webitel_dcctl_v1_status_proto_goTypes = []any{
 	(Status_Profile)(0),           // 0: webitel.dcctl.v1.Status.Profile
-	(Status_Voter_Type)(0),        // 1: webitel.dcctl.v1.Status.Voter.Type
-	(Status_Quorum_Mode)(0),       // 2: webitel.dcctl.v1.Status.Quorum.Mode
-	(Status_Alarm_Type)(0),        // 3: webitel.dcctl.v1.Status.Alarm.Type
-	(Status_Alarm_Severity)(0),    // 4: webitel.dcctl.v1.Status.Alarm.Severity
-	(*Status)(nil),                // 5: webitel.dcctl.v1.Status
-	(*Status_Voter)(nil),          // 6: webitel.dcctl.v1.Status.Voter
-	(*Status_Quorum)(nil),         // 7: webitel.dcctl.v1.Status.Quorum
-	(*Status_Lease)(nil),          // 8: webitel.dcctl.v1.Status.Lease
-	(*Status_Alarm)(nil),          // 9: webitel.dcctl.v1.Status.Alarm
-	(*Instance)(nil),              // 10: webitel.dcctl.v1.Instance
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
-	(*durationpb.Duration)(nil),   // 12: google.protobuf.Duration
-	(*Operation)(nil),             // 13: webitel.dcctl.v1.Operation
-	(*Datacenter)(nil),            // 14: webitel.dcctl.v1.Datacenter
-	(Source_Error)(0),             // 15: webitel.dcctl.v1.Source.Error
-	(*structpb.Struct)(nil),       // 16: google.protobuf.Struct
+	(Status_Quorum_Mode)(0),       // 1: webitel.dcctl.v1.Status.Quorum.Mode
+	(Status_Alarm_Type)(0),        // 2: webitel.dcctl.v1.Status.Alarm.Type
+	(Status_Alarm_Severity)(0),    // 3: webitel.dcctl.v1.Status.Alarm.Severity
+	(*Status)(nil),                // 4: webitel.dcctl.v1.Status
+	(*Status_Voter)(nil),          // 5: webitel.dcctl.v1.Status.Voter
+	(*Status_Quorum)(nil),         // 6: webitel.dcctl.v1.Status.Quorum
+	(*Status_Lease)(nil),          // 7: webitel.dcctl.v1.Status.Lease
+	(*Status_Alarm)(nil),          // 8: webitel.dcctl.v1.Status.Alarm
+	(*Instance)(nil),              // 9: webitel.dcctl.v1.Instance
+	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
+	(*durationpb.Duration)(nil),   // 11: google.protobuf.Duration
+	(*Operation)(nil),             // 12: webitel.dcctl.v1.Operation
+	(*Datacenter)(nil),            // 13: webitel.dcctl.v1.Datacenter
+	(*StateRecord)(nil),           // 14: webitel.dcctl.v1.StateRecord
+	(VoterRef_Type)(0),            // 15: webitel.dcctl.v1.VoterRef.Type
+	(Source_Error)(0),             // 16: webitel.dcctl.v1.Source.Error
+	(*structpb.Struct)(nil),       // 17: google.protobuf.Struct
 }
 var file_webitel_dcctl_v1_status_proto_depIdxs = []int32{
-	10, // 0: webitel.dcctl.v1.Status.observer:type_name -> webitel.dcctl.v1.Instance
-	11, // 1: webitel.dcctl.v1.Status.observe_time:type_name -> google.protobuf.Timestamp
-	12, // 2: webitel.dcctl.v1.Status.cycle_duration:type_name -> google.protobuf.Duration
-	12, // 3: webitel.dcctl.v1.Status.interval:type_name -> google.protobuf.Duration
+	9,  // 0: webitel.dcctl.v1.Status.observer:type_name -> webitel.dcctl.v1.Instance
+	10, // 1: webitel.dcctl.v1.Status.observe_time:type_name -> google.protobuf.Timestamp
+	11, // 2: webitel.dcctl.v1.Status.cycle_duration:type_name -> google.protobuf.Duration
+	11, // 3: webitel.dcctl.v1.Status.interval:type_name -> google.protobuf.Duration
 	0,  // 4: webitel.dcctl.v1.Status.profile:type_name -> webitel.dcctl.v1.Status.Profile
-	11, // 5: webitel.dcctl.v1.Status.update_time:type_name -> google.protobuf.Timestamp
-	6,  // 6: webitel.dcctl.v1.Status.voters:type_name -> webitel.dcctl.v1.Status.Voter
-	7,  // 7: webitel.dcctl.v1.Status.quorum:type_name -> webitel.dcctl.v1.Status.Quorum
-	8,  // 8: webitel.dcctl.v1.Status.lease:type_name -> webitel.dcctl.v1.Status.Lease
-	13, // 9: webitel.dcctl.v1.Status.operation:type_name -> webitel.dcctl.v1.Operation
-	9,  // 10: webitel.dcctl.v1.Status.alarms:type_name -> webitel.dcctl.v1.Status.Alarm
-	14, // 11: webitel.dcctl.v1.Status.datacenters:type_name -> webitel.dcctl.v1.Datacenter
-	1,  // 12: webitel.dcctl.v1.Status.Voter.type:type_name -> webitel.dcctl.v1.Status.Voter.Type
-	15, // 13: webitel.dcctl.v1.Status.Voter.error:type_name -> webitel.dcctl.v1.Source.Error
-	2,  // 14: webitel.dcctl.v1.Status.Quorum.mode:type_name -> webitel.dcctl.v1.Status.Quorum.Mode
-	12, // 15: webitel.dcctl.v1.Status.Lease.age:type_name -> google.protobuf.Duration
-	3,  // 16: webitel.dcctl.v1.Status.Alarm.type:type_name -> webitel.dcctl.v1.Status.Alarm.Type
-	4,  // 17: webitel.dcctl.v1.Status.Alarm.severity:type_name -> webitel.dcctl.v1.Status.Alarm.Severity
-	11, // 18: webitel.dcctl.v1.Status.Alarm.start_time:type_name -> google.protobuf.Timestamp
-	16, // 19: webitel.dcctl.v1.Status.Alarm.facts:type_name -> google.protobuf.Struct
-	1,  // 20: webitel.dcctl.v1.Status.Alarm.voter_type:type_name -> webitel.dcctl.v1.Status.Voter.Type
-	21, // [21:21] is the sub-list for method output_type
-	21, // [21:21] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	10, // 5: webitel.dcctl.v1.Status.update_time:type_name -> google.protobuf.Timestamp
+	5,  // 6: webitel.dcctl.v1.Status.voters:type_name -> webitel.dcctl.v1.Status.Voter
+	6,  // 7: webitel.dcctl.v1.Status.quorum:type_name -> webitel.dcctl.v1.Status.Quorum
+	7,  // 8: webitel.dcctl.v1.Status.lease:type_name -> webitel.dcctl.v1.Status.Lease
+	12, // 9: webitel.dcctl.v1.Status.operation:type_name -> webitel.dcctl.v1.Operation
+	8,  // 10: webitel.dcctl.v1.Status.alarms:type_name -> webitel.dcctl.v1.Status.Alarm
+	13, // 11: webitel.dcctl.v1.Status.datacenters:type_name -> webitel.dcctl.v1.Datacenter
+	14, // 12: webitel.dcctl.v1.Status.conflict_records:type_name -> webitel.dcctl.v1.StateRecord
+	14, // 13: webitel.dcctl.v1.Status.payload_split_records:type_name -> webitel.dcctl.v1.StateRecord
+	14, // 14: webitel.dcctl.v1.Status.effective_record:type_name -> webitel.dcctl.v1.StateRecord
+	14, // 15: webitel.dcctl.v1.Status.uncommitted_records:type_name -> webitel.dcctl.v1.StateRecord
+	15, // 16: webitel.dcctl.v1.Status.Voter.type:type_name -> webitel.dcctl.v1.VoterRef.Type
+	16, // 17: webitel.dcctl.v1.Status.Voter.error:type_name -> webitel.dcctl.v1.Source.Error
+	1,  // 18: webitel.dcctl.v1.Status.Quorum.mode:type_name -> webitel.dcctl.v1.Status.Quorum.Mode
+	11, // 19: webitel.dcctl.v1.Status.Lease.age:type_name -> google.protobuf.Duration
+	2,  // 20: webitel.dcctl.v1.Status.Alarm.type:type_name -> webitel.dcctl.v1.Status.Alarm.Type
+	3,  // 21: webitel.dcctl.v1.Status.Alarm.severity:type_name -> webitel.dcctl.v1.Status.Alarm.Severity
+	10, // 22: webitel.dcctl.v1.Status.Alarm.start_time:type_name -> google.protobuf.Timestamp
+	17, // 23: webitel.dcctl.v1.Status.Alarm.facts:type_name -> google.protobuf.Struct
+	15, // 24: webitel.dcctl.v1.Status.Alarm.voter_type:type_name -> webitel.dcctl.v1.VoterRef.Type
+	25, // [25:25] is the sub-list for method output_type
+	25, // [25:25] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_webitel_dcctl_v1_status_proto_init() }
@@ -1175,7 +1177,7 @@ func file_webitel_dcctl_v1_status_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_webitel_dcctl_v1_status_proto_rawDesc), len(file_webitel_dcctl_v1_status_proto_rawDesc)),
-			NumEnums:      5,
+			NumEnums:      4,
 			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,

@@ -234,7 +234,12 @@ type ResumeOperationRequest struct {
 	// Confirmations: `isolation` to continue in FORCED mode.
 	Confirmation *Confirmation `protobuf:"bytes,2,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// Run the preflight only.
-	ValidateOnly  bool `protobuf:"varint,3,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`
+	ValidateOnly bool `protobuf:"varint,3,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`
+	// Idempotency key, UUID v4. A repeat with the same body returns the
+	// operation; with another body it fails with REQUEST_ID_MISMATCH. The
+	// server does not serve it yet: a request with it, other than
+	// validate_only, is answered UNIMPLEMENTED.
+	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -290,15 +295,37 @@ func (x *ResumeOperationRequest) GetValidateOnly() bool {
 	return false
 }
 
+func (x *ResumeOperationRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
 // Request message for OperationService.AbandonOperation.
 type AbandonOperationRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Operation: `operations/{operation}`.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Confirmations. Abandon needs none.
+	// Confirmations: `isolation` to revert the new generation of the
+	// operation while voters that do not answer, or a Consul KV that lost the
+	// key, may hold it and make it committed (`op.generation_determined`). A
+	// committed generation stays. The record of a RESOLVE_CONFLICT or
+	// INITIALIZE is never reverted, so the isolation does not apply there
+	// and the operation is resumed instead. A RESOLVE_CONFLICT is not
+	// abandoned while any voter holds its record, or a voter that does not
+	// answer, cannot be read or is a Consul KV without the key may hold it.
+	// An INITIALIZE is not abandoned while voters hold its record that is
+	// not committed, or, with no voter holding it, a voter that does not
+	// answer or cannot be read may hold it.
 	Confirmation *Confirmation `protobuf:"bytes,2,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// Run the preflight only.
-	ValidateOnly  bool `protobuf:"varint,3,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`
+	ValidateOnly bool `protobuf:"varint,3,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`
+	// Idempotency key, UUID v4. A repeat with the same body returns the
+	// operation; with another body it fails with REQUEST_ID_MISMATCH. The
+	// server does not serve it yet: a request with it, other than
+	// validate_only, is answered UNIMPLEMENTED.
+	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -354,11 +381,18 @@ func (x *AbandonOperationRequest) GetValidateOnly() bool {
 	return false
 }
 
+func (x *AbandonOperationRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
 var File_webitel_dcctl_v1_operation_service_proto protoreflect.FileDescriptor
 
 const file_webitel_dcctl_v1_operation_service_proto_rawDesc = "" +
 	"\n" +
-	"(webitel/dcctl/v1/operation_service.proto\x12\x10webitel.dcctl.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x1dwebitel/dcctl/v1/common.proto\x1a webitel/dcctl/v1/operation.proto\"q\n" +
+	"(webitel/dcctl/v1/operation_service.proto\x12\x10webitel.dcctl.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x1dwebitel/dcctl/v1/common.proto\x1a webitel/dcctl/v1/operation.proto\"q\n" +
 	"\x15ListOperationsRequest\x12+\n" +
 	"\tpage_size\x18\x01 \x01(\x05B\x0e\xe2A\x01\x01\xbaH\a\x1a\x05\x18\xf4\x03(\x00R\bpageSize\x12+\n" +
 	"\n" +
@@ -373,17 +407,21 @@ const file_webitel_dcctl_v1_operation_service_proto_rawDesc = "" +
 	"\x1bdcctl.webitel.com/Operation\xbaH&r$2\"^operations/[A-Za-z0-9._-]{1,128}$R\x04name\"z\n" +
 	"\x15WatchOperationRequest\x12a\n" +
 	"\x04name\x18\x01 \x01(\tBM\xe2A\x01\x02\xfaA\x1d\n" +
-	"\x1bdcctl.webitel.com/Operation\xbaH&r$2\"^operations/[A-Za-z0-9._-]{1,128}$R\x04name\"\xf0\x01\n" +
+	"\x1bdcctl.webitel.com/Operation\xbaH&r$2\"^operations/[A-Za-z0-9._-]{1,128}$R\x04name\"\xb2\x02\n" +
 	"\x16ResumeOperationRequest\x12a\n" +
 	"\x04name\x18\x01 \x01(\tBM\xe2A\x01\x02\xfaA\x1d\n" +
 	"\x1bdcctl.webitel.com/Operation\xbaH&r$2\"^operations/[A-Za-z0-9._-]{1,128}$R\x04name\x12H\n" +
 	"\fconfirmation\x18\x02 \x01(\v2\x1e.webitel.dcctl.v1.ConfirmationB\x04\xe2A\x01\x01R\fconfirmation\x12)\n" +
-	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\"\xf1\x01\n" +
+	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\x12@\n" +
+	"\n" +
+	"request_id\x18\x04 \x01(\tB!\x92A\a\xa2\x02\x04uuid\xe2A\x01\x01\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\"\xb3\x02\n" +
 	"\x17AbandonOperationRequest\x12a\n" +
 	"\x04name\x18\x01 \x01(\tBM\xe2A\x01\x02\xfaA\x1d\n" +
 	"\x1bdcctl.webitel.com/Operation\xbaH&r$2\"^operations/[A-Za-z0-9._-]{1,128}$R\x04name\x12H\n" +
 	"\fconfirmation\x18\x02 \x01(\v2\x1e.webitel.dcctl.v1.ConfirmationB\x04\xe2A\x01\x01R\fconfirmation\x12)\n" +
-	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly2\xf2S\n" +
+	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\x12@\n" +
+	"\n" +
+	"request_id\x18\x04 \x01(\tB!\x92A\a\xa2\x02\x04uuid\xe2A\x01\x01\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId2\xabT\n" +
 	"\x10OperationService\x12\xf3\x16\n" +
 	"\x0eListOperations\x12'.webitel.dcctl.v1.ListOperationsRequest\x1a(.webitel.dcctl.v1.ListOperationsResponse\"\x8d\x16\x92A\xf3\x15J\x8e\x11\n" +
 	"\x03200\x12\x86\x11\n" +
@@ -450,12 +488,12 @@ const file_webitel_dcctl_v1_operation_service_proto_rawDesc = "" +
 	"\x03503\x12\xe5\x02\n" +
 	"\x89\x01The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`).\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xb9\x01\n" +
-	"\x10application/json\x12\xa4\x01{\"id\":\"dcctl.leader.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the leading instance is critical in Consul\",\"metadata\":{\"instance\":\"dcctl-b1\"}}\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/{name=operations/*}:resume\x12\xaa\a\n" +
-	"\x10AbandonOperation\x12).webitel.dcctl.v1.AbandonOperationRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\xcd\x06\x92A\x9f\x06Jc\n" +
+	"\x10application/json\x12\xa4\x01{\"id\":\"dcctl.leader.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the leading instance is critical in Consul\",\"metadata\":{\"instance\":\"dcctl-b1\"}}\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/{name=operations/*}:resume\x12\xe3\a\n" +
+	"\x10AbandonOperation\x12).webitel.dcctl.v1.AbandonOperationRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\x86\a\x92A\xd8\x06Jc\n" +
 	"\x03200\x12\\\n" +
-	"ZThe abandoned operation. With validate_only, the operation with the checks of the abandon.J\xf1\x02\n" +
-	"\x03400\x12\xe9\x02\n" +
-	"ERejected: `dcctl.request.invalid`, `dcctl.operation.not_interrupted`.\x12\x1b\n" +
+	"ZThe abandoned operation. With validate_only, the operation with the checks of the abandon.J\xaa\x03\n" +
+	"\x03400\x12\xa2\x03\n" +
+	"~Rejected: `dcctl.request.invalid`, `dcctl.operation.not_interrupted`, `dcctl.preflight.failed`, `dcctl.confirmation.required`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\x82\x02\n" +
 	"\x10application/json\x12\xed\x01{\"id\":\"dcctl.operation.not_interrupted\",\"code\":400,\"status\":\"Bad Request\",\"detail\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 is running\",\"metadata\":{\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\",\"state\":\"RUNNING\"}}J\xc3\x02\n" +
 	"\x03404\x12\xbb\x02\n" +

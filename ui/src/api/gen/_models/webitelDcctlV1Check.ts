@@ -15,18 +15,39 @@ import type { WebitelDcctlV1CheckResult } from './webitelDcctlV1CheckResult';
 export interface WebitelDcctlV1Check {
 	/**
 	 * Confirmation field that accepts the failure, set when effect is CONFIRM:
-	 * `isolation`, `not_max_lsn` or `max_discard_bytes`.
+	 * `isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records` or
+	 * `reseed_record`.
 	 */
 	readonly confirmation?: string;
 	/** Datacenter the check is about, when it is about one. */
 	readonly datacenter?: string;
 	/** Human-readable explanation. */
 	readonly detail?: string;
+	/**
+	 * WAL in bytes a failed `max_discard_bytes` check discards: the least
+	 * `max_discard_bytes` that accepts it. Not set when the check does not
+	 * discard, and when the amount is not known, which no bound accepts.
+	 */
+	readonly discard_bytes?: string;
 	/** Effect of a failure. */
 	readonly effect?: WebitelDcctlV1CheckEffect;
 	/**
-	 * Data the result is based on. Keys depend on the check. Numbers inside
-	 * are JSON numbers, unlike int64 fields of the API, which are JSON strings.
+	 * - `lag_bytes`: how far a datacenter or a Patroni member is behind its
+	 *   leader;
+	 * - `limit_bytes` (`patroni.target_lag`): the lag a planned switch allows,
+	 *   `patroni.planned_max_lag_bytes` of the config;
+	 * - `maximum_lag_bytes` (`patroni.target_candidate`): Patroni
+	 *   `maximum_lag_on_failover`;
+	 * - `divergence_bytes`: the WAL a datacenter holds that a rewind
+	 *   discards, past the point where it left the history of the active
+	 *   datacenter (`patroni.divergence`) or past what the failover target
+	 *   received (`patroni.source_discard`);
+	 * - `discard_bytes` (`patroni.candidate_loss`): the WAL a failover in
+	 *   stretch discards.
+	 *
+	 * Facts name datacenters without `datacenters/` (`dc_a`), and a voter by
+	 * the datacenter of its Consul KV in warm_standby, `consul` for the Consul
+	 * of stretch, or `arbiter`.
 	 */
 	readonly facts?: WebitelDcctlV1CheckFacts;
 	/** Stable check identifier, for example `coord.lock_free`. */

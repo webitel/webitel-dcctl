@@ -497,7 +497,7 @@ service DatacenterService {
               '"effect":"CONFIRM","confirmation":"max_discard_bytes","datacenter":"datacenters/dc_b",'
               '"detail":"dc_b diverged, a rewind discards 1048576 bytes","facts":{"known":true,"diverged":true,'
               '"timeline":4,"xlog_location":"0/5100060","divergence_lsn":"0/5000060",'
-              '"divergence_bytes":1048576}}],"steps":[{"type":"PATRONI_REPOINT",'
+              '"divergence_bytes":1048576},"discard_bytes":"1048576"}],"steps":[{"type":"PATRONI_REPOINT",'
               '"datacenter":"datacenters/dc_b","state":"PENDING"},{"index":1,"type":"PATRONI_FOLLOW",'
               '"datacenter":"datacenters/dc_b","state":"PENDING"}]}}'
           }
@@ -909,6 +909,145 @@ service DatacenterService {
         key: "503"
         value: {
           description: "No Consul KV answered to tell whether an operation runs: `dcctl.lock.unavailable`."
+          schema: {
+            json_schema: {ref: ".webitel.dcctl.v1.Error"}
+          }
+          examples: {
+            key: "application/json"
+            value:
+              '{"id":"dcctl.lock.unavailable","code":503,"status":"Service Unavailable",'
+              '"detail":"dcctl/lock not taken: no kv answered (dc_a, dc_b)","metadata":{"datacenters":"dc_a,'
+              'dc_b"}}'
+          }
+        }
+      }
+    };
+  }
+
+  // Ends a payload split: keeps one payload of a record whose voters hold
+  // different payloads of its revision, none of them on a majority. The
+  // record is the effective one, a side of a conflict or an undetermined
+  // one. The kept payload is written one revision above; the other payloads
+  // of that revision are lost.
+  // (-- api-linter: core::0136::response-message-name=disabled
+  //     aip.dev/not-precedent: actions return the own Operation resource
+  //     instead of google.longrunning.Operation. --)
+  rpc ChooseStateRecord(ChooseStateRecordRequest) returns (Operation) {
+    option (google.api.http) = {
+      post: "/v1/datacenters:chooseStateRecord"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      responses: {
+        key: "200"
+        value: {description: "The operation: started, or the existing one for the same request_id. With validate_only, the checks and the plan of the operation that would start, with an empty name."}
+      }
+      responses: {
+        key: "400"
+        value: {
+          description: "Rejected: `dcctl.request.invalid`, `dcctl.preflight.failed`, `dcctl.confirmation.required`, `dcctl.operation.running`."
+          schema: {
+            json_schema: {ref: ".webitel.dcctl.v1.Error"}
+          }
+          examples: {
+            key: "application/json"
+            value:
+              '{"id":"dcctl.request.invalid","code":400,"status":"Bad Request","detail":"invalid request",'
+              '"violations":[{"type":"field","subject":"record.active_datacenter",'
+              '"description":"does not match regex pattern `^datacenters/[A-Za-z0-9_-]{1,63}$`"}]}'
+          }
+        }
+      }
+      responses: {
+        key: "409"
+        value: {
+          description: "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`."
+          schema: {
+            json_schema: {ref: ".webitel.dcctl.v1.Error"}
+          }
+          examples: {
+            key: "application/json"
+            value:
+              '{"id":"dcctl.request_id.mismatch","code":409,"status":"Conflict","detail":"request_id was used by another request",'
+              '"metadata":{"operation":"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"}}'
+          }
+        }
+      }
+      responses: {
+        key: "503"
+        value: {
+          description: "The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`)."
+          schema: {
+            json_schema: {ref: ".webitel.dcctl.v1.Error"}
+          }
+          examples: {
+            key: "application/json"
+            value:
+              '{"id":"dcctl.leader.unavailable","code":503,"status":"Service Unavailable",'
+              '"detail":"the leading instance is critical in Consul","metadata":{"instance":"dcctl-b1"}}'
+          }
+        }
+      }
+    };
+  }
+
+  // Creates `dcctl/state` on the Consul KV of the datacenter, which answers
+  // without it, as a copy of the record every other voter holds, when
+  // alignment does not copy it: with 2 datacenters and no arbiter, a record
+  // on one voter of two is not in effect. warm_standby only: stretch has one
+  // Consul KV voter, with nothing to copy from, and an empty arbiter is
+  // initialized with InitializeArbiter. Rejected while the operation that
+  // wrote the record is not in a final state.
+  // (-- api-linter: core::0136::response-message-name=disabled
+  //     aip.dev/not-precedent: actions return the own Operation resource
+  //     instead of google.longrunning.Operation. --)
+  rpc ReseedVoter(ReseedVoterRequest) returns (Operation) {
+    option (google.api.http) = {
+      post: "/v1/{name=datacenters/*}:reseedVoter"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      responses: {
+        key: "200"
+        value: {description: "The operation: started, or the existing one for the same request_id. With validate_only, the checks and the plan of the operation that would start, with an empty name."}
+      }
+      responses: {
+        key: "400"
+        value: {
+          description: "Rejected: `dcctl.request.invalid`, `dcctl.preflight.failed`, `dcctl.confirmation.required`, `dcctl.operation.running`."
+          schema: {
+            json_schema: {ref: ".webitel.dcctl.v1.Error"}
+          }
+          examples: {
+            key: "application/json"
+            value:
+              '{"id":"dcctl.operation.running","code":400,"status":"Bad Request",'
+              '"detail":"operation operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 is running",'
+              '"metadata":{"operation":"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"}}'
+          }
+        }
+      }
+      responses: {
+        key: "409"
+        value: {
+          description: "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`."
+          schema: {
+            json_schema: {ref: ".webitel.dcctl.v1.Error"}
+          }
+          examples: {
+            key: "application/json"
+            value:
+              '{"id":"dcctl.lock.busy","code":409,"status":"Conflict",'
+              '"detail":"dcctl/lock in dc_a is held by instance dcctl-b1 of dc_b for operation 0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10",'
+              '"metadata":{"holder":"dcctl-b1","datacenter":"datacenters/dc_b",'
+              '"operation":"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"}}'
+          }
+        }
+      }
+      responses: {
+        key: "503"
+        value: {
+          description: "The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`)."
           schema: {
             json_schema: {ref: ".webitel.dcctl.v1.Error"}
           }

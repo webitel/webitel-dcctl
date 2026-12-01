@@ -586,31 +586,10 @@ func (in *Input) payloadSettledOf(failover bool) check.Check {
 // payloads returns the payloads of the revision of rec that its voters hold, with the
 // voters that hold each.
 func (in *Input) payloads(rec coord.Record) []any {
-	type payload struct {
-		state  kv.State
-		voters []string
-	}
-
-	var out []payload
-
-	for _, v := range in.Status.View.Voters {
-		if v.Status != coord.StatusPresent || coord.KeyOf(v.State) != coord.KeyOf(rec.State) || v.State.Revision != rec.State.Revision {
-			continue
-		}
-
-		i := slices.IndexFunc(out, func(p payload) bool { return samePayload(p.state, v.State) })
-		if i < 0 {
-			out = append(out, payload{state: v.State})
-			i = len(out) - 1
-		}
-
-		out[i].voters = append(out[i].voters, v.Name)
-	}
-
-	return list(out, func(p payload) any {
+	return list(coord.Payloads(in.Status.View, rec), func(p coord.Payload) any {
 		return map[string]any{
-			"voters": strs(p.voters), "op_id": p.state.OpID, "forced": p.state.Forced,
-			"patroni_timeline": p.state.PatroniTimeline, "needs_recovery": strs(p.state.NeedsRecovery),
+			"voters": strs(p.Voters), "op_id": p.State.OpID, "forced": p.State.Forced,
+			"patroni_timeline": p.State.PatroniTimeline, "needs_recovery": strs(p.State.NeedsRecovery),
 		}
 	})
 }

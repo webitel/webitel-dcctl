@@ -57,7 +57,10 @@ service StatusService {
               '"observe_time":"2026-11-23T10:14:55Z"}],"patroni":{"leader":"pg-b1","role":"STANDBY_LEADER",'
               '"timeline":"5","standby_cluster_host":"10.1.0.95","upstream_datacenter":"datacenters/dc_a",'
               '"lag_bytes":"0","divergence_state":"NOT_DIVERGED"},"nomad":{"leader":"10.2.0.91:4647",'
-              '"ready_node_count":3,"job_counts":{"stopped_count":12}}}]}'
+              '"ready_node_count":3,"job_counts":{"stopped_count":12}}}],"effective_record":{"generation":"7",'
+              '"active_datacenter":"datacenters/dc_a","operation":"operations/4e2a7d10-93c6-4b8f-a1d2-7c5e9f0b3a61",'
+              '"patroni_timeline":"5","update_time":"2026-11-20T16:02:11Z","voters":[{"type":"DATACENTER",'
+              '"datacenter":"datacenters/dc_a"},{"type":"DATACENTER","datacenter":"datacenters/dc_b"}]}}'
           }
         }
       }

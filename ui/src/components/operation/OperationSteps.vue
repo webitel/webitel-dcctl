@@ -58,6 +58,13 @@
             {{ enumLabel('stepState', item.state) }}
           </wt-chip>
           <span
+            v-if="item.rollback && item.rollback !== 'ROLLBACK_UNSPECIFIED'"
+            class="typo-body-2"
+            data-test="step-rollback"
+          >
+            {{ enumLabel('stepRollback', item.rollback) }}
+          </span>
+          <span
             v-if="item.lastKnown"
             class="typo-body-2"
             data-test="step-last-known"
@@ -165,6 +172,7 @@ const buildRow = (step: OrderedStep) => {
 		type: step.type,
 		where,
 		state: step.state,
+		rollback: step.rollback,
 		color: (idleRunning ? 'gray' : stepColor(step)) as StatusColor,
 		lastKnown: idleRunning,
 		duration:

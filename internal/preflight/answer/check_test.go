@@ -32,6 +32,17 @@ func TestCheck(t *testing.T) {
 			},
 			want: &dcctlv1.Check{
 				Id: "patroni.divergence", Result: dcctlv1.Check_FAIL, Effect: dcctlv1.Check_CONFIRM,
+				Confirmation: "max_discard_bytes", Datacenter: "datacenters/dc_a", DiscardBytes: new(int64(4096)),
+			},
+		},
+		{
+			name: "fail_confirm_amount_unknown",
+			in: check.Check{
+				ID: check.PatroniDivergence, Result: check.Fail, Effect: check.Confirm,
+				Confirmation: check.ConfirmMaxDiscardBytes, Datacenter: "dc_a",
+			},
+			want: &dcctlv1.Check{
+				Id: "patroni.divergence", Result: dcctlv1.Check_FAIL, Effect: dcctlv1.Check_CONFIRM,
 				Confirmation: "max_discard_bytes", Datacenter: "datacenters/dc_a",
 			},
 		},

@@ -28,7 +28,8 @@
       "type": "APPS_STOP",
       "stage": 3,
       "state": "SUCCEEDED",
-      "datacenter": "datacenters/dc_a"
+      "datacenter": "datacenters/dc_a",
+      "rollback": "ROLLBACK_DONE"
     },
     {
       "index": 2,

@@ -30,6 +30,8 @@ const (
 	DatacenterService_InitializeDatacenters_FullMethodName   = "/webitel.dcctl.v1.DatacenterService/InitializeDatacenters"
 	DatacenterService_SyncApps_FullMethodName                = "/webitel.dcctl.v1.DatacenterService/SyncApps"
 	DatacenterService_InitializeArbiter_FullMethodName       = "/webitel.dcctl.v1.DatacenterService/InitializeArbiter"
+	DatacenterService_ChooseStateRecord_FullMethodName       = "/webitel.dcctl.v1.DatacenterService/ChooseStateRecord"
+	DatacenterService_ReseedVoter_FullMethodName             = "/webitel.dcctl.v1.DatacenterService/ReseedVoter"
 )
 
 // DatacenterServiceClient is the client API for DatacenterService service.
@@ -101,6 +103,28 @@ type DatacenterServiceClient interface {
 	//	aip.dev/not-precedent: actions return the own Operation resource
 	//	instead of google.longrunning.Operation. --)
 	InitializeArbiter(ctx context.Context, in *InitializeArbiterRequest, opts ...grpc.CallOption) (*Operation, error)
+	// Ends a payload split: keeps one payload of a record whose voters hold
+	// different payloads of its revision, none of them on a majority. The
+	// record is the effective one, a side of a conflict or an undetermined
+	// one. The kept payload is written one revision above; the other payloads
+	// of that revision are lost.
+	// (-- api-linter: core::0136::response-message-name=disabled
+	//
+	//	aip.dev/not-precedent: actions return the own Operation resource
+	//	instead of google.longrunning.Operation. --)
+	ChooseStateRecord(ctx context.Context, in *ChooseStateRecordRequest, opts ...grpc.CallOption) (*Operation, error)
+	// Creates `dcctl/state` on the Consul KV of the datacenter, which answers
+	// without it, as a copy of the record every other voter holds, when
+	// alignment does not copy it: with 2 datacenters and no arbiter, a record
+	// on one voter of two is not in effect. warm_standby only: stretch has one
+	// Consul KV voter, with nothing to copy from, and an empty arbiter is
+	// initialized with InitializeArbiter. Rejected while the operation that
+	// wrote the record is not in a final state.
+	// (-- api-linter: core::0136::response-message-name=disabled
+	//
+	//	aip.dev/not-precedent: actions return the own Operation resource
+	//	instead of google.longrunning.Operation. --)
+	ReseedVoter(ctx context.Context, in *ReseedVoterRequest, opts ...grpc.CallOption) (*Operation, error)
 }
 
 type datacenterServiceClient struct {
@@ -221,6 +245,26 @@ func (c *datacenterServiceClient) InitializeArbiter(ctx context.Context, in *Ini
 	return out, nil
 }
 
+func (c *datacenterServiceClient) ChooseStateRecord(ctx context.Context, in *ChooseStateRecordRequest, opts ...grpc.CallOption) (*Operation, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Operation)
+	err := c.cc.Invoke(ctx, DatacenterService_ChooseStateRecord_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *datacenterServiceClient) ReseedVoter(ctx context.Context, in *ReseedVoterRequest, opts ...grpc.CallOption) (*Operation, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Operation)
+	err := c.cc.Invoke(ctx, DatacenterService_ReseedVoter_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DatacenterServiceServer is the server API for DatacenterService service.
 // All implementations must embed UnimplementedDatacenterServiceServer
 // for forward compatibility.
@@ -290,6 +334,28 @@ type DatacenterServiceServer interface {
 	//	aip.dev/not-precedent: actions return the own Operation resource
 	//	instead of google.longrunning.Operation. --)
 	InitializeArbiter(context.Context, *InitializeArbiterRequest) (*Operation, error)
+	// Ends a payload split: keeps one payload of a record whose voters hold
+	// different payloads of its revision, none of them on a majority. The
+	// record is the effective one, a side of a conflict or an undetermined
+	// one. The kept payload is written one revision above; the other payloads
+	// of that revision are lost.
+	// (-- api-linter: core::0136::response-message-name=disabled
+	//
+	//	aip.dev/not-precedent: actions return the own Operation resource
+	//	instead of google.longrunning.Operation. --)
+	ChooseStateRecord(context.Context, *ChooseStateRecordRequest) (*Operation, error)
+	// Creates `dcctl/state` on the Consul KV of the datacenter, which answers
+	// without it, as a copy of the record every other voter holds, when
+	// alignment does not copy it: with 2 datacenters and no arbiter, a record
+	// on one voter of two is not in effect. warm_standby only: stretch has one
+	// Consul KV voter, with nothing to copy from, and an empty arbiter is
+	// initialized with InitializeArbiter. Rejected while the operation that
+	// wrote the record is not in a final state.
+	// (-- api-linter: core::0136::response-message-name=disabled
+	//
+	//	aip.dev/not-precedent: actions return the own Operation resource
+	//	instead of google.longrunning.Operation. --)
+	ReseedVoter(context.Context, *ReseedVoterRequest) (*Operation, error)
 	mustEmbedUnimplementedDatacenterServiceServer()
 }
 
@@ -332,6 +398,12 @@ func (UnimplementedDatacenterServiceServer) SyncApps(context.Context, *SyncAppsR
 }
 func (UnimplementedDatacenterServiceServer) InitializeArbiter(context.Context, *InitializeArbiterRequest) (*Operation, error) {
 	return nil, status.Error(codes.Unimplemented, "method InitializeArbiter not implemented")
+}
+func (UnimplementedDatacenterServiceServer) ChooseStateRecord(context.Context, *ChooseStateRecordRequest) (*Operation, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChooseStateRecord not implemented")
+}
+func (UnimplementedDatacenterServiceServer) ReseedVoter(context.Context, *ReseedVoterRequest) (*Operation, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReseedVoter not implemented")
 }
 func (UnimplementedDatacenterServiceServer) mustEmbedUnimplementedDatacenterServiceServer() {}
 func (UnimplementedDatacenterServiceServer) testEmbeddedByValue()                           {}
@@ -552,6 +624,42 @@ func _DatacenterService_InitializeArbiter_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _DatacenterService_ChooseStateRecord_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ChooseStateRecordRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DatacenterServiceServer).ChooseStateRecord(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DatacenterService_ChooseStateRecord_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DatacenterServiceServer).ChooseStateRecord(ctx, req.(*ChooseStateRecordRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DatacenterService_ReseedVoter_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReseedVoterRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DatacenterServiceServer).ReseedVoter(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DatacenterService_ReseedVoter_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DatacenterServiceServer).ReseedVoter(ctx, req.(*ReseedVoterRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // DatacenterService_ServiceDesc is the grpc.ServiceDesc for DatacenterService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -602,6 +710,14 @@ var DatacenterService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "InitializeArbiter",
 			Handler:    _DatacenterService_InitializeArbiter_Handler,
+		},
+		{
+			MethodName: "ChooseStateRecord",
+			Handler:    _DatacenterService_ChooseStateRecord_Handler,
+		},
+		{
+			MethodName: "ReseedVoter",
+			Handler:    _DatacenterService_ReseedVoter_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -85,6 +86,15 @@ func stepStates(op *dcctlv1.Operation) []dcctlv1.Operation_Step_State {
 	out := make([]dcctlv1.Operation_Step_State, 0, len(op.GetSteps()))
 	for _, s := range op.GetSteps() {
 		out = append(out, s.GetState())
+	}
+
+	return out
+}
+
+func stepRollbacks(op *dcctlv1.Operation) []dcctlv1.Operation_Step_Rollback {
+	out := make([]dcctlv1.Operation_Step_Rollback, 0, len(op.GetSteps()))
+	for _, s := range op.GetSteps() {
+		out = append(out, s.GetRollback())
 	}
 
 	return out
@@ -186,7 +196,10 @@ func TestFailureBeforePointOfNoReturnRollsBack(t *testing.T) {
 		assert.Equal(t, dcctlv1.Operation_FAILED, op.GetState())
 		assert.Equal(t, []dcctlv1.Operation_Step_State{succeeded, succeeded, failed, pending}, stepStates(op))
 		assert.Contains(t, op.GetError().GetDetail(), "lag does not shrink")
-		assert.Equal(t, "rolled back", op.GetSteps()[0].GetDetail())
+		assert.Equal(t, []dcctlv1.Operation_Step_Rollback{
+			dcctlv1.Operation_Step_ROLLBACK_DONE, dcctlv1.Operation_Step_ROLLBACK_DONE, dcctlv1.Operation_Step_ROLLBACK_DONE,
+			dcctlv1.Operation_Step_ROLLBACK_UNSPECIFIED,
+		}, stepRollbacks(op))
 		assert.True(t, w.lockFree())
 		assert.Equal(t, []dcctlv1.Operation_State{dcctlv1.Operation_FAILED}, w.recorder.operations())
 	})
@@ -278,7 +291,44 @@ func TestRollbackFailureInterrupts(t *testing.T) {
 		assert.Equal(t, dcctlv1.Operation_INTERRUPTED, op.GetState())
 		assert.Contains(t, op.GetError().GetDetail(), "rollback failed")
 		assert.Contains(t, op.GetSteps()[0].GetDetail(), "rollback failed: start refused")
+		assert.Equal(t, []dcctlv1.Operation_Step_Rollback{
+			dcctlv1.Operation_Step_ROLLBACK_FAILED, dcctlv1.Operation_Step_ROLLBACK_DONE,
+		}, stepRollbacks(op))
 		assert.True(t, w.lockFree())
+	})
+}
+
+func TestRollbackFailureKeepsErrorOfLongDetail(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		var tr trace
+
+		progress := strings.Repeat("stopping job ", 80)
+		stopApps := tr.step(dcctlv1.Operation_Step_APPS_STOP, "stop", nil)
+		stopApps.Run = func(_ context.Context, x *operation.Exec) error {
+			x.Progress(progress)
+
+			return nil
+		}
+		stopApps.Rollback = func(context.Context, *operation.Exec) error { return errors.New("start refused") }
+
+		_, err := e.Start(t.Context(), switchPlan(
+			stopApps, tr.step(dcctlv1.Operation_Step_PATRONI_DEMOTE, "demote", errors.New("demote refused")),
+		))
+		require.NoError(t, err)
+
+		synctest.Wait()
+
+		detail := w.op("dc_a").GetSteps()[0].GetDetail()
+		assert.True(t, strings.HasPrefix(detail, "rollback failed: start refused; stopping job"), detail)
+		assert.Less(t, len(detail), len(progress)+len("rollback failed: start refused; "), "the detail is truncated")
 	})
 }
 

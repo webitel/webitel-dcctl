@@ -27,15 +27,15 @@ func profileOf(p config.Profile) dcctlv1.Status_Profile {
 	return dcctlv1.Status_PROFILE_UNSPECIFIED
 }
 
-func voterTypeOf(t status.VoterType) dcctlv1.Status_Voter_Type {
+func voterTypeOf(t status.VoterType) dcctlv1.VoterRef_Type {
 	switch t {
 	case status.VoterDatacenter:
-		return dcctlv1.Status_Voter_DATACENTER
+		return dcctlv1.VoterRef_DATACENTER
 	case status.VoterArbiter:
-		return dcctlv1.Status_Voter_ARBITER
+		return dcctlv1.VoterRef_ARBITER
 	}
 
-	return dcctlv1.Status_Voter_TYPE_UNSPECIFIED
+	return dcctlv1.VoterRef_TYPE_UNSPECIFIED
 }
 
 func sourceErrorOf(r source.Reason) dcctlv1.Source_Error {

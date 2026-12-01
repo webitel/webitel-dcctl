@@ -231,3 +231,56 @@ message SyncAppsRequest {
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
   ];
 }
+
+// Request message for DatacenterService.ChooseStateRecord.
+message ChooseStateRecordRequest {
+  // Payload to keep, copied from an entry of Status.payload_split_records.
+  // Compared by every field but `update_time` and `voters`.
+  StateRecord record = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).required = true
+  ];
+
+  // Confirmations: `discarded_records`.
+  Confirmation confirmation = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Run the preflight only and return the plan.
+  bool validate_only = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Idempotency key, UUID v4. A repeat with the same body returns the
+  // existing operation; with another body it fails with REQUEST_ID_MISMATCH.
+  string request_id = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_info).format = UUID4,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {format: "uuid"},
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+}
+
+// Request message for DatacenterService.ReseedVoter.
+message ReseedVoterRequest {
+  // Datacenter whose Consul KV answers without `dcctl/state`:
+  // `datacenters/{datacenter}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "dcctl.webitel.com/Datacenter",
+    (buf.validate.field).string.pattern = "^datacenters/[A-Za-z0-9_-]{1,63}$"
+  ];
+
+  // Confirmations: `reseed_record`.
+  Confirmation confirmation = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Run the preflight only and return the plan.
+  bool validate_only = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Idempotency key, UUID v4. A repeat with the same body returns the
+  // existing operation; with another body it fails with REQUEST_ID_MISMATCH.
+  string request_id = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_info).format = UUID4,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {format: "uuid"},
+    (buf.validate.field).string.uuid = true,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+}

@@ -218,7 +218,8 @@ func (o Options) appsCommand() *cli.Command {
 }
 
 // operationAction returns the command of an action on the operation in its
-// only argument. The request of such an action has no request_id.
+// only argument. The server does not serve a request_id of such an action
+// yet, so --request-id is refused before anything is sent.
 func (o Options) operationAction(name, usage string, abandoning bool, flags []cli.Flag,
 	call func(s *session, id string) invoke,
 ) *cli.Command {
@@ -233,7 +234,7 @@ func (o Options) operationAction(name, usage string, abandoning bool, flags []cl
 			}
 
 			if c.IsSet(flagRequestID) {
-				return usageErrorf("%s has no request_id: --%s is not for it", name, flagRequestID)
+				return usageErrorf("%s: --%s is not supported by the server yet", name, flagRequestID)
 			}
 
 			_, err := operationArg(c.Args().First())

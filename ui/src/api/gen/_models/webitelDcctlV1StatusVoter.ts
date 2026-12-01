@@ -6,7 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { WebitelDcctlV1SourceError } from './webitelDcctlV1SourceError';
-import type { WebitelDcctlV1StatusVoterType } from './webitelDcctlV1StatusVoterType';
+import type { WebitelDcctlV1VoterRefType } from './webitelDcctlV1VoterRefType';
 
 /**
  * A voter: the Consul KV of a datacenter or the arbiter.
@@ -30,7 +30,7 @@ export interface WebitelDcctlV1StatusVoter {
 	/** The voter answers. */
 	readonly reachable?: boolean;
 	/** Voter kind. */
-	readonly type?: WebitelDcctlV1StatusVoterType;
+	readonly type?: WebitelDcctlV1VoterRefType;
 	/** The voter record counts for the effective state. */
 	readonly valid?: boolean;
 }

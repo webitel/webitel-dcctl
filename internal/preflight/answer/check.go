@@ -9,8 +9,8 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/check"
 )
 
-// Check returns c as the API message. DiscardBytes has no field; the facts show the
-// amount. It fails when the facts hold a value google.protobuf.Struct does not take.
+// Check returns c as the API message. It fails when the facts hold a value
+// google.protobuf.Struct does not take.
 func Check(c check.Check) (*dcctlv1.Check, error) {
 	out := &dcctlv1.Check{
 		Id:           string(c.ID),
@@ -19,6 +19,7 @@ func Check(c check.Check) (*dcctlv1.Check, error) {
 		Confirmation: string(c.Confirmation),
 		Datacenter:   datacenterName(c.Datacenter),
 		Detail:       c.Detail,
+		DiscardBytes: c.DiscardBytes,
 	}
 
 	if c.Facts != nil {

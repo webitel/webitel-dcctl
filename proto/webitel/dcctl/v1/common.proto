@@ -5,6 +5,7 @@ package webitel.dcctl.v1;
 import "buf/validate/validate.proto";
 import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1";
 
@@ -41,7 +42,8 @@ message Initiator {
 // Operator confirmations of risky effects. A confirmation that does not apply
 // to the current situation is ignored and not stored in the operation.
 message Confirmation {
-  // The old primary is isolated (failover, resume into FORCED mode, resolve).
+  // The old primary is isolated (failover, resume into FORCED mode, resolve,
+  // abandon of a generation that voters which do not answer may hold).
   bool isolation = 1 [(google.api.field_behavior) = OPTIONAL];
 
   // The failover target does not have the largest received LSN.
@@ -53,6 +55,111 @@ message Confirmation {
   int64 max_discard_bytes = 3 [
     (google.api.field_behavior) = OPTIONAL,
     (buf.validate.field).int64.gte = 0
+  ];
+
+  // ChooseStateRecord: the payloads the choice discards, copied from
+  // Status.payload_split_records: every entry other than the chosen one with
+  // its `generation`, `revision` and `active_datacenter`. The choice is
+  // rejected with CONFIRMATION_REQUIRED unless they are exactly the payloads
+  // the voters hold besides the chosen one. Compared by every field but
+  // `update_time` and `voters`.
+  repeated StateRecord discarded_records = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    (buf.validate.field).repeated.max_items = 64
+  ];
+
+  // ReseedVoter: the record to copy, copied from Status.effective_record or,
+  // without an effective record, from the only entry of
+  // Status.uncommitted_records. The reseed is rejected with
+  // CONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds
+  // exactly this payload. Compared by every field but `update_time` and
+  // `voters`.
+  StateRecord reseed_record = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A `dcctl/state` record as voters hold it: one payload of one revision of a
+// generation. Voters hold the same record when `generation` and
+// `active_datacenter` match, and the same payload when every field but
+// `update_time` and `voters` matches.
+message StateRecord {
+  // Generation.
+  int64 generation = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).int64.gt = 0
+  ];
+
+  // Revision within the generation: 0 when the generation is written, one
+  // more on every update within it.
+  int64 revision = 2 [
+    (google.api.field_behavior) = OPTIONAL,
+    (buf.validate.field).int64.gte = 0
+  ];
+
+  // Active datacenter.
+  string active_datacenter = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "dcctl.webitel.com/Datacenter",
+    (buf.validate.field).string.pattern = "^datacenters/[A-Za-z0-9_-]{1,63}$"
+  ];
+
+  // Operation that wrote the generation.
+  string operation = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference).type = "dcctl.webitel.com/Operation",
+    (buf.validate.field).string.pattern = "^operations/[A-Za-z0-9._-]{1,128}$",
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+
+  // The generation was written in FORCED mode.
+  bool forced = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Patroni timeline.
+  int64 patroni_timeline = 6 [
+    (google.api.field_behavior) = OPTIONAL,
+    (buf.validate.field).int64.gte = 0
+  ];
+
+  // Datacenters waiting for recovery after a failover, sorted.
+  repeated string needs_recovery_datacenters = 7 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference).type = "dcctl.webitel.com/Datacenter",
+    (buf.validate.field).repeated = {
+      max_items: 64
+      items: {
+        string: {pattern: "^datacenters/[A-Za-z0-9_-]{1,63}$"}
+      }
+    }
+  ];
+
+  // When the payload was written. For display only.
+  google.protobuf.Timestamp update_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Voters that hold the record; in Status.payload_split_records, the
+  // voters that hold this payload.
+  repeated VoterRef voters = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// A voter: the Consul KV of a datacenter or the arbiter.
+message VoterRef {
+  // Voter kind.
+  enum Type {
+    // Not set.
+    TYPE_UNSPECIFIED = 0;
+    // Consul KV of the datacenter in `datacenter`; in stretch, of the
+    // cluster-wide Consul, with `datacenter` empty.
+    DATACENTER = 1;
+    // The arbiter.
+    ARBITER = 2;
+  }
+
+  // Voter kind.
+  Type type = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Datacenter of a DATACENTER voter. Empty in stretch, where the only
+  // DATACENTER voter is the cluster-wide Consul.
+  string datacenter = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "dcctl.webitel.com/Datacenter"
   ];
 }
 

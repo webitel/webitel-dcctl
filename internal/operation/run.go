@@ -15,7 +15,6 @@ import (
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/coord"
-	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 )
 
@@ -305,11 +304,28 @@ func (r *run) rollback(ctx context.Context, i int, ran bool) error {
 
 		stop()
 
+		detail := "rolled back"
+		if err != nil {
+			detail = "rollback failed: " + err.Error()
+		}
+
 		op, _, serr := r.save(ctx, func(op *dcctlv1.Operation) {
 			st := op.GetSteps()[j]
-			st.Detail = rollbackDetail(st.GetDetail(), err)
+			st.Rollback = dcctlv1.Operation_Step_ROLLBACK_DONE
+
+			if err == nil {
+				return
+			}
+
+			// The error goes first, so that truncating a long detail keeps it.
+			failed := detail
+			if d := st.GetDetail(); d != "" {
+				failed = detail + "; " + d
+			}
+
+			st.Rollback, st.Detail = dcctlv1.Operation_Step_ROLLBACK_FAILED, truncate(failed)
 		})
-		r.e.journalStep(ctx, op, j, eventRollback, op.GetSteps()[j].GetDetail(), err, map[string]any{"rollback": true})
+		r.e.journalStep(ctx, op, j, eventRollback, detail, err, map[string]any{"rollback": true})
 
 		switch {
 		case err != nil:
@@ -413,16 +429,6 @@ func (r *run) recordStep(ctx context.Context, op *dcctlv1.Operation, i int) {
 	if err := r.e.cfg.Recorder.RecordStep(ctx, op.GetType(), op.GetSteps()[i]); err != nil {
 		r.e.cfg.Log.DebugCtx(ctx, "step duration not recorded", logging.Str("operation", op.GetName()), logging.Err(err))
 	}
-}
-
-// rollbackDetail returns the detail of a step whose rollback ended with err,
-// after detail; [kv.StepRolledBack] tells it.
-func rollbackDetail(detail string, err error) string {
-	if err != nil {
-		return kv.RollbackDetail(truncate(detail), errors.New(truncate(err.Error())))
-	}
-
-	return kv.RollbackDetail(truncate(detail), nil)
 }
 
 // markInterrupted interrupts op with err. A step left RUNNING failed as far

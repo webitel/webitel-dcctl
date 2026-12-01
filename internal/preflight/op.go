@@ -411,7 +411,7 @@ func NotRolledBack(op *dcctlv1.Operation) check.Check {
 	var rolled []any
 
 	for i, st := range op.GetSteps() {
-		if kv.StepRolledBack(st) {
+		if st.GetRollback() != dcctlv1.Operation_Step_ROLLBACK_UNSPECIFIED {
 			rolled = append(rolled, map[string]any{"index": i, "type": st.GetType().String()})
 		}
 	}
