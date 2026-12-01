@@ -1,9 +1,7 @@
 package cli
 
 import (
-	"sync"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -19,84 +17,17 @@ import (
 
 const methodGetStatus = "/webitel.dcctl.v1.StatusService/GetStatus"
 
-func voterRef(dc string) *dcctlv1.VoterRef {
-	if dc == "arbiter" {
-		return &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_ARBITER}
-	}
-
-	return &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_DATACENTER, Datacenter: "datacenters/" + dc}
-}
-
-func stateRecord(generation, revision int64, active string, voters ...string) *dcctlv1.StateRecord {
-	r := &dcctlv1.StateRecord{
-		Generation:       generation,
-		Revision:         revision,
-		ActiveDatacenter: "datacenters/" + active,
-		UpdateTime:       ts(-time.Hour),
-	}
-
-	for _, v := range voters {
-		r.Voters = append(r.Voters, voterRef(v))
-	}
-
-	return r
-}
-
-// splitStatus is a status with a payload split of the effective record, held
-// by dc_a, and by dc_b with the arbiter, and one of the side of a conflict.
-func splitStatus() *dcctlv1.Status {
-	st := testStatus()
-
-	st.EffectiveRecord = stateRecord(7, 2, "dc_a", "dc_a", "dc_b", "arbiter")
-	st.ConflictRecords = []*dcctlv1.StateRecord{stateRecord(7, 0, "dc_b", "dc_c", "dc_d")}
-	st.PayloadSplitRecords = []*dcctlv1.StateRecord{
-		stateRecord(7, 2, "dc_a", "dc_a"),
-		stateRecord(7, 2, "dc_a", "dc_b", "arbiter"),
-		stateRecord(7, 0, "dc_b", "dc_c"),
-		stateRecord(7, 0, "dc_b", "dc_d"),
-	}
-	st.PayloadSplitRecords[1].Forced = true
-	st.PayloadSplitRecords[3].Operation = "operations/op3"
-
-	return st
-}
-
-func serveStatuses(e *env, sts ...*dcctlv1.Status) {
-	var (
-		mu sync.Mutex
-		n  int
-	)
-
-	e.api.status = func(*dcctlv1.GetStatusRequest) (*dcctlv1.Status, error) {
-		mu.Lock()
-		defer mu.Unlock()
-
-		st := sts[min(n, len(sts)-1)]
-		n++
-
-		return proto.Clone(st).(*dcctlv1.Status), nil
-	}
-}
-
-func discardedCheck() *dcctlv1.Check {
-	return confirmCheck("choose.discarded_records", confDiscardedRecords, map[string]any{"records": "listed"})
-}
-
-func reseedCheck() *dcctlv1.Check {
-	return confirmCheck("reseed.record", confReseedRecord, map[string]any{"records": "listed"})
-}
-
 func TestChooseRecordFlow(t *testing.T) {
 	st := splitStatus()
 
 	e := newEnv(t)
 	e.stdin = "2\ndc_a\n"
 	serveStatuses(e, st)
-	succeedingWatch(e)
+	started := watchRecordOperation(e, dcctlv1.Operation_CHOOSE_STATE_RECORD, "dc_a")
 	e.script(
 		failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", discardedCheck())),
-		answer(planOf(discardedCheck())),
-		answer(testOperation("op7", dcctlv1.Operation_RUNNING)),
+		answer(choosePreview("dc_a")),
+		answer(started),
 	)
 
 	res := e.run("choose-record")
@@ -157,7 +88,7 @@ func TestChooseRecordTypesTheActiveDatacenterOfTheChosenRecord(t *testing.T) {
 			serveStatuses(e, splitStatus())
 			e.script(
 				failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", discardedCheck())),
-				answer(planOf(discardedCheck())),
+				answer(choosePreview("dc_b")),
 			)
 
 			res := e.run("choose-record", "--keep", "dc_c")
@@ -267,7 +198,7 @@ func TestChooseRecordDryRun(t *testing.T) {
 	serveStatuses(e, splitStatus())
 	e.script(
 		failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", discardedCheck())),
-		answer(planOf(discardedCheck())),
+		answer(choosePreview("dc_a")),
 	)
 
 	res := e.run("choose-record", "--keep", "dc_a", "--dry-run", "-o", "json")
@@ -293,11 +224,11 @@ func TestChooseRecordRecordsChanged(t *testing.T) {
 		succeedingWatch(e)
 		e.script(
 			failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", discardedCheck())), // dry-run 1
-			answer(planOf(discardedCheck())), // dry-run 2
-			changedRefusal,                   // the start
-			changedRefusal,                   // dry-run 3, the confirmation is not the same any more: the status is read again
+			answer(choosePreview("dc_a")), // dry-run 2
+			changedRefusal,                // the start
+			changedRefusal,                // dry-run 3, the confirmation is not the same any more: the status is read again
 			failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", discardedCheck())),
-			answer(planOf(discardedCheck())),
+			answer(choosePreview("dc_a")),
 			answer(testOperation("op7", dcctlv1.Operation_RUNNING)),
 		)
 
@@ -356,29 +287,68 @@ func TestChooseRecordRecordsChanged(t *testing.T) {
 	})
 }
 
-// A start that failed on the way is repeated with the same body, record and
-// confirmation included, and the same request ID.
-func TestChooseRecordRetryKeepsTheBody(t *testing.T) {
-	unavailable := failWith(status.Error(codes.Unavailable, "gone"))
-
+// The request is built from the status of this run, so a start that failed on
+// the way is not repeated: the operator looks at the operations.
+func TestChooseRecordIsNotRepeated(t *testing.T) {
 	e := newEnv(t)
 	serveStatuses(e, splitStatus())
-	succeedingWatch(e)
-	e.script(unavailable, unavailable, answer(testOperation("op7", dcctlv1.Operation_RUNNING)))
+	e.script(failWith(status.Error(codes.Unavailable, "gone")))
 
 	res := e.run("choose-record", "--keep", "dc_a", "--yes", "--request-id", "6F1C2B9E-8D4A-4F3B-9C2E-1A7D5E3F9B40")
 
-	require.Equal(t, ExitOK, res.code, res.stderr)
+	assert.Equal(t, ExitFailed, res.code)
+	assert.Len(t, e.api.requests(rpcChoose), 1)
+	assert.Contains(t, res.stderr, `look at the operations with "webitel-dcctl ops"`)
+	assert.NotContains(t, res.stderr, "repeat the command with --request-id")
+}
 
-	reqs := requestsOf[*dcctlv1.ChooseStateRecordRequest](t, e, rpcChoose)
-	require.Len(t, reqs, 3)
+// A refusal that asks for confirmations the request did not carry, and shows
+// no check, is not a change of the records.
+func TestChooseRecordRefusalWithoutChecksIsNotAChange(t *testing.T) {
+	e := newEnv(t)
+	e.stdin = "2\n"
+	serveStatuses(e, splitStatus())
+	e.script(failWith(errinfo.Error(errors.New("confirmation required", errinfo.WithReason(errinfo.ReasonConfirmationRequired)))))
 
-	for _, r := range reqs {
-		assert.True(t, proto.Equal(reqs[0], r), "the same body")
-		assert.Equal(t, "6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40", r.GetRequestId())
+	res := e.run("choose-record")
+
+	assert.Equal(t, ExitFailed, res.code)
+	assert.Equal(t, 1, countOf(e.api.methods(), methodGetStatus), "the status is not read again")
+	assert.Len(t, e.api.requests(rpcChoose), 1)
+	assert.NotContains(t, res.stderr, "reading the status again")
+	assert.NotContains(t, res.stderr, "the state records changed")
+}
+
+func TestChooseRecordWithoutInputNamesKeep(t *testing.T) {
+	e := newEnv(t)
+	serveStatuses(e, splitStatus())
+
+	res := e.run("choose-record")
+
+	assert.Equal(t, ExitFailed, res.code)
+	assert.Contains(t, res.stderr, "--keep <voter> with --yes")
+}
+
+func TestVoterIs(t *testing.T) {
+	tests := []struct {
+		name  string
+		voter *dcctlv1.VoterRef
+		keep  string
+		want  bool
+	}{
+		{"datacenter", voterRef("dc_a"), "dc_a", true},
+		{"resource name", voterRef("dc_a"), "datacenters/dc_a", true},
+		{"another datacenter", voterRef("dc_a"), "dc_b", false},
+		{"arbiter", voterRef("arbiter"), "arbiter", true},
+		{"stretch consul", &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_DATACENTER}, "consul", true},
+		{"a voter without a type is not the consul", &dcctlv1.VoterRef{}, "consul", false},
+		{"the arbiter is not the consul", voterRef("arbiter"), "consul", false},
 	}
-
-	assert.Equal(t, 1, countOf(e.api.methods(), methodGetStatus), "the status is read once")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, voterIs(tt.voter, tt.keep))
+		})
+	}
 }
 
 func TestChooseRecordHelp(t *testing.T) {
@@ -389,21 +359,7 @@ func TestChooseRecordHelp(t *testing.T) {
 	assert.Equal(t, ExitOK, res.code)
 	assert.Contains(t, res.stdout, "--keep value")
 	assert.Contains(t, res.stdout, "required with --yes")
-}
-
-// reseedStatus is a warm_standby status whose Consul KV of dc_b answers
-// without the record.
-func reseedStatus() *dcctlv1.Status {
-	st := testStatus()
-	st.EffectiveRecord = stateRecord(7, 1, "dc_a", "dc_a", "arbiter")
-	st.EffectiveRecord.NeedsRecoveryDatacenters = []string{"datacenters/dc_b"}
-	st.Voters = []*dcctlv1.Status_Voter{
-		{Type: dcctlv1.VoterRef_DATACENTER, Datacenter: "datacenters/dc_a", Reachable: true, Generation: 7},
-		{Type: dcctlv1.VoterRef_DATACENTER, Datacenter: "datacenters/dc_b", Reachable: true},
-		{Type: dcctlv1.VoterRef_ARBITER, Reachable: true, Initialized: true, Generation: 7},
-	}
-
-	return st
+	assert.Contains(t, res.stdout, "a repeat is not safe")
 }
 
 func TestReseedFlow(t *testing.T) {
@@ -412,11 +368,11 @@ func TestReseedFlow(t *testing.T) {
 	e := newEnv(t)
 	e.stdin = "dc_b\n"
 	serveStatuses(e, st)
-	succeedingWatch(e)
+	started := watchRecordOperation(e, dcctlv1.Operation_RESEED_VOTER, "dc_b")
 	e.script(
 		failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", reseedCheck())),
-		answer(planOf(reseedCheck())),
-		answer(testOperation("op7", dcctlv1.Operation_RUNNING)),
+		answer(reseedPreview("dc_b")),
+		answer(started),
 	)
 
 	res := e.run("reseed", "dc_b")
@@ -522,20 +478,14 @@ func TestReseedRecordsChanged(t *testing.T) {
 	assert.Len(t, e.api.requests(rpcReseed), 1)
 }
 
-func TestReseedRetryKeepsTheBody(t *testing.T) {
+func TestReseedIsNotRepeated(t *testing.T) {
 	e := newEnv(t)
 	serveStatuses(e, reseedStatus())
-	succeedingWatch(e)
-	e.script(
-		failWith(errinfo.Error(errors.New("no answer", errinfo.WithReason(errinfo.ReasonLeaderUnavailable)))),
-		answer(testOperation("op7", dcctlv1.Operation_RUNNING)),
-	)
+	e.script(failWith(errinfo.Error(errors.New("no answer", errinfo.WithReason(errinfo.ReasonLeaderUnavailable)))))
 
 	res := e.run("reseed", "dc_b", "--yes")
 
-	require.Equal(t, ExitOK, res.code, res.stderr)
-
-	reqs := requestsOf[*dcctlv1.ReseedVoterRequest](t, e, rpcReseed)
-	require.Len(t, reqs, 2)
-	assert.True(t, proto.Equal(reqs[0], reqs[1]))
+	assert.Equal(t, ExitFailed, res.code)
+	assert.Len(t, e.api.requests(rpcReseed), 1)
+	assert.Contains(t, res.stderr, `look at the operations with "webitel-dcctl ops"`)
 }

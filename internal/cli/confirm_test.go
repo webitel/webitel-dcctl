@@ -137,16 +137,37 @@ func TestDecisionsKeepOnlyWhatStands(t *testing.T) {
 }
 
 func TestConfirmationSendsOnlyWhatWasDecided(t *testing.T) {
-	assert.Nil(t, decisions{}.confirmation())
+	assert.Nil(t, decisions{}.confirmation(nil))
 
-	c := decisions{confNotMaxLSN: {}}.confirmation()
+	c := decisions{confNotMaxLSN: {}}.confirmation(nil)
 	assert.True(t, c.GetNotMaxLsn())
 	assert.False(t, c.GetIsolation(), "isolation is not sent unless it was confirmed")
 	assert.Zero(t, c.GetMaxDiscardBytes())
 
-	c = decisions{confIsolation: {}, confMaxDiscard: {amount: 77}}.confirmation()
+	c = decisions{confIsolation: {}, confMaxDiscard: {amount: 77}}.confirmation(nil)
 	assert.True(t, c.GetIsolation())
 	assert.EqualValues(t, 77, c.GetMaxDiscardBytes())
+}
+
+func TestRecordConfirmationsComeFromTheBase(t *testing.T) {
+	base := &dcctlv1.Confirmation{DiscardedRecords: []*dcctlv1.StateRecord{stateRecord(7, 1, "dc_a", "dc_a")}}
+
+	c := decisions{confDiscardedRecords: {flag: true}}.confirmation(base)
+	assert.Len(t, c.GetDiscardedRecords(), 1)
+	assert.Nil(t, c.GetReseedRecord())
+
+	assert.Empty(t, decisions{confIsolation: {}}.confirmation(base).GetDiscardedRecords(), "not decided, not sent")
+
+	o := offer{base: base}
+	assert.Len(t, o.confirmation().GetDiscardedRecords(), 1, "--yes sends the base as it is")
+
+	_, ok, err := o.answer(need{kind: confDiscardedRecords})
+	require.NoError(t, err)
+	assert.True(t, ok)
+
+	_, ok, err = o.answer(need{kind: confReseedRecord})
+	require.NoError(t, err)
+	assert.False(t, ok, "there is no record to copy to give")
 }
 
 func TestOfferAnswers(t *testing.T) {

@@ -159,10 +159,6 @@ type decision struct {
 	// when the facts change: the operator sees the facts of the last dry-run
 	// before they type the name.
 	flag bool
-	// discarded and reseed are the records of discarded_records and
-	// reseed_record.
-	discarded []*dcctlv1.StateRecord
-	reseed    *dcctlv1.StateRecord
 }
 
 // decisions are the confirmations given so far, by kind.
@@ -199,8 +195,9 @@ func (d decisions) keep(needs []need) {
 }
 
 // confirmation returns the confirmation to send: only what the operator
-// confirmed.
-func (d decisions) confirmation() *dcctlv1.Confirmation {
+// confirmed. The records of discarded_records and reseed_record are those of
+// base, the confirmation the command built from the status.
+func (d decisions) confirmation(base *dcctlv1.Confirmation) *dcctlv1.Confirmation {
 	if len(d) == 0 {
 		return nil
 	}
@@ -214,12 +211,12 @@ func (d decisions) confirmation() *dcctlv1.Confirmation {
 		c.MaxDiscardBytes = dec.amount
 	}
 
-	if dec, ok := d[confDiscardedRecords]; ok {
-		c.DiscardedRecords = dec.discarded
+	if _, ok := d[confDiscardedRecords]; ok {
+		c.DiscardedRecords = base.GetDiscardedRecords()
 	}
 
-	if dec, ok := d[confReseedRecord]; ok {
-		c.ReseedRecord = dec.reseed
+	if _, ok := d[confReseedRecord]; ok {
+		c.ReseedRecord = base.GetReseedRecord()
 	}
 
 	return c
@@ -245,12 +242,10 @@ type offer struct {
 	notMaxLSN bool
 	// discard is the bound of --max-discard-bytes, nil without the flag.
 	discard *int64
-	// discarded and reseed are the state records the command read from the
-	// status: choosing a payload discards the first, a reseed copies the
-	// second. The operator gave them by picking the payload or the
-	// datacenter.
-	discarded []*dcctlv1.StateRecord
-	reseed    *dcctlv1.StateRecord
+	// base is the confirmation the command built from the status: the records
+	// that choosing a payload discards, or that a reseed copies. The operator
+	// gave them by picking the payload or the datacenter.
+	base *dcctlv1.Confirmation
 }
 
 // answer returns the decision the flags give for n, if they give one. A bound
@@ -265,9 +260,9 @@ func (o offer) answer(n need) (decision, bool, error) {
 	case confNotMaxLSN:
 		return decision{flag: true}, o.notMaxLSN, nil
 	case confDiscardedRecords:
-		return decision{flag: true, discarded: o.discarded}, len(o.discarded) > 0, nil
+		return decision{flag: true}, len(o.base.GetDiscardedRecords()) > 0, nil
 	case confReseedRecord:
-		return decision{flag: true, reseed: o.reseed}, o.reseed != nil, nil
+		return decision{flag: true}, o.base.GetReseedRecord() != nil, nil
 	case confMaxDiscard:
 		switch {
 		case o.discard == nil:
@@ -288,12 +283,13 @@ func (o offer) answer(n need) (decision, bool, error) {
 // confirmation returns the confirmation of the flags as they are, for a call
 // that skips the dry-run.
 func (o offer) confirmation() *dcctlv1.Confirmation {
-	if !o.isolation && !o.notMaxLSN && o.discard == nil && len(o.discarded) == 0 && o.reseed == nil {
+	if !o.isolation && !o.notMaxLSN && o.discard == nil && len(o.base.GetDiscardedRecords()) == 0 && o.base.GetReseedRecord() == nil {
 		return nil
 	}
 
 	c := &dcctlv1.Confirmation{
-		Isolation: o.isolation, NotMaxLsn: o.notMaxLSN, DiscardedRecords: o.discarded, ReseedRecord: o.reseed,
+		Isolation: o.isolation, NotMaxLsn: o.notMaxLSN,
+		DiscardedRecords: o.base.GetDiscardedRecords(), ReseedRecord: o.base.GetReseedRecord(),
 	}
 	if o.discard != nil {
 		c.MaxDiscardBytes = *o.discard

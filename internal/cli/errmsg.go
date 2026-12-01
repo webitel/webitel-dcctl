@@ -177,7 +177,7 @@ func confirmationFlag(kind string) string {
 	case confMaxDiscard:
 		return "--max-discard-bytes N"
 	case confDiscardedRecords, confReseedRecord:
-		return "the records as the status shows them"
+		return "a fresh status: run the command again"
 	}
 
 	return ""

@@ -12,6 +12,7 @@ import (
 	"github.com/urfave/cli/v2"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 const flagKeep = "keep"
@@ -20,8 +21,9 @@ const flagKeep = "keep"
 // different payloads.
 func (o Options) chooseRecordCommand() *cli.Command {
 	return o.action(actionSpec{
-		name:  "choose-record",
-		usage: "Keep one payload of a split state record; the other payloads of it are discarded",
+		fromStatus: true,
+		name:       "choose-record",
+		usage:      "Keep one payload of a split state record; the other payloads of it are discarded",
 		flags: []cli.Flag{&cli.StringFlag{Name: flagKeep, Usage: "keep the payload that this voter holds: " +
 			"a datacenter, arbiter, or consul in stretch (default: ask; required with --" + flagYes + ")"}},
 		before: func(c *cli.Context) error {
@@ -70,10 +72,8 @@ func (o Options) chooseRecordCommand() *cli.Command {
 				},
 				describe: fmt.Sprintf("keep the payload held by %s and discard %d other payload(s) of the record of %s",
 					holdersText(chosen), len(discarded), active),
-				guard:       active,
-				discarded:   discarded,
-				refreshable: true,
-				idempotent:  true,
+				guard:        active,
+				confirmation: &dcctlv1.Confirmation{DiscardedRecords: discarded},
 				details: func(w io.Writer) {
 					_, _ = fmt.Fprintf(w, "Kept:\n  %s\n", recordText(chosen))
 					_, _ = fmt.Fprintln(w, "Discarded, overwritten on the voters that hold them:")
@@ -91,9 +91,10 @@ func (o Options) chooseRecordCommand() *cli.Command {
 // lost it.
 func (o Options) reseedCommand() *cli.Command {
 	return o.action(actionSpec{
-		name:      "reseed",
-		usage:     "Copy the state record to the Consul KV of <dc> that lost it (warm_standby)",
-		argsUsage: "<dc>",
+		fromStatus: true,
+		name:       "reseed",
+		usage:      "Copy the state record to the Consul KV of <dc> that lost it (warm_standby)",
+		argsUsage:  "<dc>",
 		before: func(c *cli.Context) error {
 			if c.NArg() != 1 {
 				return usageErrorf("reseed: expected a datacenter, got %d argument(s)", c.NArg())
@@ -122,11 +123,9 @@ func (o Options) reseedCommand() *cli.Command {
 						Name: "datacenters/" + dc, Confirmation: conf, ValidateOnly: validateOnly, RequestId: requestID,
 					})
 				},
-				describe:    "copy the record to the Consul KV of " + dc,
-				guard:       dc,
-				reseed:      record,
-				refreshable: true,
-				idempotent:  true,
+				describe:     "copy the record to the Consul KV of " + dc,
+				guard:        dc,
+				confirmation: &dcctlv1.Confirmation{ReseedRecord: record},
 				details: func(w io.Writer) {
 					_, _ = fmt.Fprintf(w, "Copied to the Consul KV of %s:\n  %s\n", dc, recordText(record))
 				},
@@ -187,7 +186,7 @@ func payloadGroups(st *dcctlv1.Status) []payloadGroup {
 		kind := "undetermined"
 
 		switch {
-		case st.GetEffectiveRecord() != nil && recordKey(st.GetEffectiveRecord()) == key:
+		case isEffective(st, r):
 			kind = "effective"
 		case slices.ContainsFunc(st.GetConflictRecords(), func(c *dcctlv1.StateRecord) bool { return recordKey(c) == key }):
 			kind = "conflict side"
@@ -198,6 +197,45 @@ func payloadGroups(st *dcctlv1.Status) []payloadGroup {
 	}
 
 	return groups
+}
+
+// isEffective reports whether r is a record of the generation and the active
+// datacenter of the status. The effective record of a split is not settled, so
+// the status does not carry it as effective_record.
+func isEffective(st *dcctlv1.Status, r *dcctlv1.StateRecord) bool {
+	return st.GetGeneration() != 0 && r.GetGeneration() == st.GetGeneration() &&
+		r.GetActiveDatacenter() == st.GetActiveDatacenter()
+}
+
+// recordsRefused reports whether err is a refusal that asks again for a record
+// confirmation in sent: the records changed since the status was read.
+// A refusal without such a check is not that.
+func recordsRefused(err error, sent *dcctlv1.Confirmation) bool {
+	if errinfo.ReasonOf(err) != errinfo.ReasonConfirmationRequired {
+		return false
+	}
+
+	st, ok := statusOf(err)
+	if !ok {
+		return false
+	}
+
+	pf, _ := detailsOf(st)
+
+	return slices.ContainsFunc(pf.GetChecks(), func(c *dcctlv1.Check) bool {
+		if c.GetEffect() != dcctlv1.Check_CONFIRM || c.GetResult() != dcctlv1.Check_FAIL {
+			return false
+		}
+
+		switch c.GetConfirmation() {
+		case confDiscardedRecords:
+			return len(sent.GetDiscardedRecords()) > 0
+		case confReseedRecord:
+			return sent.GetReseedRecord() != nil
+		}
+
+		return false
+	})
 }
 
 // pickPayload returns the payload the operator keeps: the one the voter of
@@ -224,6 +262,11 @@ func (s *session) pickPayload(ctx context.Context, c *cli.Context, st *dcctlv1.S
 	_, _ = fmt.Fprintf(w, "\nKeep which payload [1-%d]? ", len(all))
 
 	line, err := s.readLine(ctx)
+	if errors.Is(err, errNoInput) {
+		return nil, errors.New("no answer on the input: run the command in a terminal, " +
+			"or pass --" + flagKeep + " <voter> with --" + flagYes)
+	}
+
 	if err != nil {
 		return nil, err
 	}
@@ -269,7 +312,7 @@ func voterIs(v *dcctlv1.VoterRef, name string) bool {
 	switch {
 	case v.GetType() == dcctlv1.VoterRef_ARBITER:
 		return name == "arbiter"
-	case v.GetDatacenter() == "":
+	case v.GetType() == dcctlv1.VoterRef_DATACENTER && v.GetDatacenter() == "":
 		return name == "consul"
 	}
 
@@ -283,7 +326,7 @@ func voterTexts(r *dcctlv1.StateRecord) []string {
 		switch {
 		case v.GetType() == dcctlv1.VoterRef_ARBITER:
 			out[i] = "arbiter"
-		case v.GetDatacenter() == "":
+		case v.GetType() == dcctlv1.VoterRef_DATACENTER && v.GetDatacenter() == "":
 			out[i] = "consul"
 		default:
 			out[i] = shortName(v.GetDatacenter())
