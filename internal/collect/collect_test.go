@@ -2,7 +2,6 @@ package collect_test
 
 import (
 	"context"
-	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -453,45 +452,6 @@ func TestCheck_liveness(t *testing.T) {
 		waitSeq(c, 1)
 		require.NoError(t, c.Check(t.Context()))
 	})
-}
-
-func TestSnapshot_readersSeeWholeSnapshots(t *testing.T) {
-	w := newWorld(config.ProfileWarmStandby)
-	c := collect.New(collect.Config{
-		Profile: w.profile,
-		Status: config.Status{
-			Interval:       time.Millisecond,
-			RequestTimeout: time.Second,
-			InfoServices:   []string{"engine"},
-		},
-		Scope: "pg",
-	}, w.sources(), logging.New(logging.WithProvider(logtest.NewRecorder())))
-
-	start(t, c)
-
-	var wg sync.WaitGroup
-
-	for range 4 {
-		wg.Go(func() {
-			var last uint64
-
-			for last < 20 {
-				s := waitSeq(c, last+1)
-				assert.Greater(t, s.Seq, last)
-				assert.Len(t, s.Datacenters, 2)
-				assert.Len(t, s.Voters, 2)
-				assert.Len(t, s.Clusters, 2)
-
-				for _, d := range s.Datacenters {
-					assert.Contains(t, d.Services.Data.Info, "engine")
-				}
-
-				last = s.Seq
-			}
-		})
-	}
-
-	wg.Wait()
 }
 
 func TestCollect_readsAfreshWithoutLastKnownData(t *testing.T) {

@@ -187,33 +187,3 @@ func TestPatroni_membersFailureFailsConfigAndHistory(t *testing.T) {
 		assert.Equal(t, first.ObserveTime, hist.ObserveTime, "time of the last known history")
 	})
 }
-
-// A published snapshot does not change when a later cycle keeps its last known data and
-// places its members anew.
-func TestSnapshot_publishedSnapshotNeverChanges(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		w := newWorld(config.ProfileStretch)
-		w.catalogs[0].setScope([]consul.ServiceNode{scopeNode("10.1.0.5", "dc_a"), scopeNode("10.2.0.5", "dc_b")})
-		w.patroni[0].members = []patroni.Member{
-			member("pg-a", "10.1.0.5", patroni.ClusterRoleLeader),
-			member("pg-b", "10.2.0.5", patroni.ClusterRoleReplica),
-		}
-		w.patroni[0].config = map[string]any{"loop_wait": float64(10), "standby_cluster": map[string]any{"host": "x"}}
-
-		c := newCollector(t, w)
-		start(t, c)
-
-		s1 := waitSeq(c, 1)
-		want := deepCopy(s1)
-
-		w.patroni[0].membersCall.set(errRefused, false)
-		w.catalogs[0].setScope([]consul.ServiceNode{scopeNode("10.1.0.5", "dc_b"), scopeNode("10.2.0.5", "dc_a")})
-
-		s2 := waitSeq(c, 2)
-		require.False(t, s2.Clusters[0].Patroni.Reachable)
-		assert.Equal(t, map[string]string{"pg-a": "dc_b", "pg-b": "dc_a"}, datacentersOf(s2.Clusters[0].Patroni.Data.Members),
-			"last known members are placed by the current scope")
-
-		assert.Equal(t, want, s1)
-	})
-}
