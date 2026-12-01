@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/webitel/webitel-dcctl/internal/check"
+	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/source"
 )
 
@@ -52,6 +53,15 @@ func (s spec) fail(detail string, facts map[string]any) check.Check {
 func (s spec) discard(detail string, facts map[string]any, n int64) check.Check {
 	c := s.with(check.Fail, detail, facts)
 	c.DiscardBytes = &n
+
+	return c
+}
+
+// records fails a [check.ConfirmDiscardedRecords] or [check.ConfirmReseedRecord] check
+// that needs rs confirmed.
+func (s spec) records(detail string, facts map[string]any, rs []kv.State) check.Check {
+	c := s.with(check.Fail, detail, facts)
+	c.Records = rs
 
 	return c
 }

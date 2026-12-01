@@ -2,10 +2,12 @@ package check_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/webitel/webitel-dcctl/internal/check"
+	"github.com/webitel/webitel-dcctl/internal/kv"
 )
 
 func pass(id check.ID) check.Check {
@@ -136,4 +138,88 @@ func TestDecide(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func records(id check.ID, c check.Confirmation, rs ...kv.State) check.Check {
+	out := confirm(id, c)
+	out.Records = rs
+
+	return out
+}
+
+// A record confirmation covers its check only when it lists exactly the records of the
+// check, compared without updated_at.
+func TestDecide_records(t *testing.T) {
+	x := kv.State{Generation: 5, Revision: 1, ActiveDatacenter: "dc_a", OpID: "op5"}
+	y := x
+	y.PatroniTimeline = 6
+	shown := y
+	shown.UpdatedAt = time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+
+	discarded := records(check.ChooseDiscardedRecords, check.ConfirmDiscardedRecords, x, y)
+	reseed := records(check.ReseedRecord, check.ConfirmReseedRecord, x)
+
+	tests := []struct {
+		name   string
+		checks []check.Check
+		given  check.Confirmations
+		want   check.Verdict
+	}{
+		{
+			name:   "discarded_exact",
+			checks: []check.Check{discarded},
+			given:  check.Confirmations{DiscardedRecords: []kv.State{shown, x}},
+			want: check.Verdict{
+				Outcome: check.Allowed, Confirmed: check.Confirmations{DiscardedRecords: []kv.State{shown, x}},
+			},
+		},
+		{
+			name:   "discarded_missing",
+			checks: []check.Check{discarded},
+			want:   check.Verdict{Outcome: check.NeedsConfirmation, Unconfirmed: []check.Check{discarded}},
+		},
+		{
+			name:   "discarded_other",
+			checks: []check.Check{discarded},
+			given:  check.Confirmations{DiscardedRecords: []kv.State{x}},
+			want:   check.Verdict{Outcome: check.NeedsConfirmation, Unconfirmed: []check.Check{discarded}},
+		},
+		{
+			name:   "discarded_without_records_blocks",
+			checks: []check.Check{confirm(check.ChooseDiscardedRecords, check.ConfirmDiscardedRecords)},
+			given:  check.Confirmations{DiscardedRecords: []kv.State{x}},
+			want: check.Verdict{
+				Outcome: check.Blocked,
+				Failed:  []check.Check{confirm(check.ChooseDiscardedRecords, check.ConfirmDiscardedRecords)},
+			},
+		},
+		{
+			name:   "reseed_exact",
+			checks: []check.Check{reseed},
+			given:  check.Confirmations{ReseedRecord: &x},
+			want:   check.Verdict{Outcome: check.Allowed, Confirmed: check.Confirmations{ReseedRecord: &x}},
+		},
+		{
+			name:   "reseed_other",
+			checks: []check.Check{reseed},
+			given:  check.Confirmations{ReseedRecord: &y},
+			want:   check.Verdict{Outcome: check.NeedsConfirmation, Unconfirmed: []check.Check{reseed}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := check.Decide(tt.checks, tt.given)
+
+			tt.want.Checks = tt.checks
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestConfirmationsIsZero(t *testing.T) {
+	assert.True(t, check.Confirmations{}.IsZero())
+	assert.False(t, check.Confirmations{DiscardedRecords: []kv.State{{Generation: 1}}}.IsZero())
+	assert.False(t, check.Confirmations{ReseedRecord: &kv.State{}}.IsZero())
+	assert.False(t, check.Confirmations{MaxDiscardBytes: 1}.IsZero())
 }

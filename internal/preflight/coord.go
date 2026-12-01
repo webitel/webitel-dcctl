@@ -151,7 +151,7 @@ func (in *Input) leaderDatacenters() []string {
 		}
 
 		return []string{datacenterID(op.GetLeader().GetDatacenter()), datacenterID(op.GetTarget())}
-	case Switch, Failover, Demote, Repoint, MarkRecovered, Resolve, Abandon, Init, ArbiterInit, Verify:
+	case Switch, Failover, Demote, Repoint, MarkRecovered, Resolve, Abandon, Init, ArbiterInit, Choose, Reseed, Verify:
 	}
 
 	return []string{in.Params.Datacenter}
@@ -205,8 +205,14 @@ func (in *Input) noConflict() check.Check {
 		return s.fail("no voter answers", map[string]any{"voters": in.votersFacts()})
 	}
 
-	if in.Action == Resume && in.operation().GetType() == dcctlv1.Operation_RESOLVE_CONFLICT {
-		return s.skip("a resolve writes over the conflict")
+	if in.Action == Resume {
+		//exhaustive:ignore // the other operations do not act on a conflict
+		switch in.operation().GetType() {
+		case dcctlv1.Operation_RESOLVE_CONFLICT:
+			return s.skip("a resolve writes over the conflict")
+		case dcctlv1.Operation_CHOOSE_STATE_RECORD:
+			return s.skip("a choice keeps a payload within a side of the conflict")
+		}
 	}
 
 	if c := in.Status.View.Conflict; len(c) > 0 {
@@ -453,12 +459,13 @@ func (in *Input) leaderHost(dc string) string {
 // profileSupported rejects an action the profile has no scenario for: demote and
 // repoint move a Patroni cluster of a datacenter between primary and standby, and
 // mark-recovered clears what only a failover of such clusters sets, which stretch, with
-// one cluster over all datacenters, does not have.
+// one cluster over all datacenters, does not have; a reseed copies dcctl/state from
+// another Consul KV, and stretch has one.
 func (in *Input) profileSupported() check.Check {
 	s := block(check.CoordProfile, "")
 	facts := map[string]any{"profile": string(in.Snapshot.Profile)}
 
-	if (in.Action == Demote || in.Action == Repoint || in.Action == MarkRecovered) && !in.warm() {
+	if (in.Action == Demote || in.Action == Repoint || in.Action == MarkRecovered || in.Action == Reseed) && !in.warm() {
 		return s.fail(fmt.Sprintf("%s applies to warm_standby only", in.Action), facts)
 	}
 
@@ -586,12 +593,15 @@ func (in *Input) payloadSettledOf(failover bool) check.Check {
 // payloads returns the payloads of the revision of rec that its voters hold, with the
 // voters that hold each.
 func (in *Input) payloads(rec coord.Record) []any {
-	return list(coord.Payloads(in.Status.View, rec), func(p coord.Payload) any {
-		return map[string]any{
-			"voters": strs(p.Voters), "op_id": p.State.OpID, "forced": p.State.Forced,
-			"patroni_timeline": p.State.PatroniTimeline, "needs_recovery": strs(p.State.NeedsRecovery),
-		}
-	})
+	return list(coord.Payloads(in.Status.View, rec), func(p coord.Payload) any { return payloadFact(p) })
+}
+
+// payloadFact is the fact of p within a record its check names.
+func payloadFact(p coord.Payload) map[string]any {
+	return map[string]any{
+		"voters": strs(p.Voters), "op_id": p.State.OpID, "forced": p.State.Forced,
+		"patroni_timeline": p.State.PatroniTimeline, "needs_recovery": strs(p.State.NeedsRecovery),
+	}
 }
 
 // BaseUnchanged is coord.base_unchanged: it fails unless the record an action starts
