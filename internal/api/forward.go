@@ -342,7 +342,8 @@ func (s *actionServer) leaderAnswer(ctx context.Context, err error, dc, node str
 		return kiterrors.New(
 			"the instance that leads the action did not answer in time: the outcome is unknown, "+
 				"repeat the request with the same request_id",
-			errinfo.WithReason(errinfo.ReasonLeaderUnavailable), errinfo.WithMetadata(map[string]string{"datacenters": dc}))
+			errinfo.WithReason(errinfo.ReasonLeaderUnavailable), errinfo.WithMetadata(map[string]string{"datacenters": dc}),
+		)
 	case codes.Unavailable, codes.PermissionDenied, codes.Unauthenticated, codes.Unknown:
 		s.log.WarnCtx(ctx, "leading instance unavailable", logging.Str("datacenter", dc),
 			logging.Str("node", node), logging.Err(err))
