@@ -236,15 +236,7 @@ const voterLost = (now: number): Status => {
 	const base = normal(now);
 	return {
 		...base,
-		alarms: [
-			{
-				type: 'VOTER_UNREACHABLE',
-				severity: 'WARNING',
-				datacenter: 'datacenters/dc_b',
-				start_time: ago(now, 120),
-				detail: 'the Consul KV of dc_b has no dcctl/state',
-			},
-		],
+		alarms: [],
 		voters: [
 			...(base.voters ?? []).filter(
 				(voter) => voter.datacenter !== 'datacenters/dc_b',

@@ -302,11 +302,16 @@ const en = {
 			choosePayload:
 				'The voters hold different payloads of one record. Choose the one to keep. The others are lost.',
 			payloadNone: 'There is no payload split',
+			payloadGroup: {
+				effective: 'Effective record, active datacenter {datacenter}',
+				conflict: 'Side of the conflict, active datacenter {datacenter}',
+				undetermined: 'Undetermined record, active datacenter {datacenter}',
+			},
 			recordGone: {
 				chooseRecord:
 					'The payload is no longer in the status. Close the dialog and look at the records again.',
 				reseed:
-					'There is no record to copy any more. Close the dialog and look at the records again.',
+					'There is no record to copy any more, or the voter holds its record again. Close the dialog and look at the records again.',
 			},
 			records: {
 				discarded_records: 'These payloads are lost:',
@@ -996,11 +1001,16 @@ const uk: typeof en = {
 			choosePayload:
 				'Voter-и тримають різні payload одного запису. Оберіть той, що лишити. Решту буде втрачено.',
 			payloadNone: 'Розколу payload немає',
+			payloadGroup: {
+				effective: 'Ефективний запис, активний датацентр {datacenter}',
+				conflict: 'Сторона конфлікту, активний датацентр {datacenter}',
+				undetermined: 'Невизначений запис, активний датацентр {datacenter}',
+			},
 			recordGone: {
 				chooseRecord:
 					'Payload більше немає в статусі. Закрийте діалог і подивіться записи ще раз.',
 				reseed:
-					'Запису для копіювання більше немає. Закрийте діалог і подивіться записи ще раз.',
+					'Запису для копіювання більше немає, або voter знову тримає свій запис. Закрийте діалог і подивіться записи ще раз.',
 			},
 			records: {
 				discarded_records: 'Ці payload буде втрачено:',

@@ -76,13 +76,68 @@ export const voterHasNoRecord = (
 			!voter.generation,
 	);
 
-const sameList = (a: readonly string[] = [], b: readonly string[] = []) =>
-	a.length === b.length && a.every((item, index) => item === b[index]);
+const stable = (value: unknown): unknown => {
+	if (Array.isArray(value)) return value.map(stable);
+	if (value && typeof value === 'object') {
+		return Object.fromEntries(
+			Object.entries(value)
+				.filter(([, item]) => item !== undefined && item !== null)
+				.sort(([a], [b]) => (a < b ? -1 : 1))
+				.map(([key, item]) => [key, stable(item)]),
+		);
+	}
+	return value;
+};
 
-/** The same payload: every field but `update_time` and `voters`, as the server compares. */
+/** The payload of a record: every field but `update_time` and `voters`, in a stable text. */
+export const payloadText = (record: StateRecord): string => {
+	const { update_time: _time, voters: _voters, ...payload } = record;
+	return JSON.stringify(stable(payload));
+};
+
+/** The same payload, as the server compares: every field but `update_time` and `voters`. */
 export const samePayload = (a: StateRecord, b: StateRecord): boolean =>
-	recordKey(a) === recordKey(b) &&
-	!!a.forced === !!b.forced &&
-	(a.operation ?? '') === (b.operation ?? '') &&
-	(a.patroni_timeline ?? '') === (b.patroni_timeline ?? '') &&
-	sameList(a.needs_recovery_datacenters, b.needs_recovery_datacenters);
+	payloadText(a) === payloadText(b);
+
+export type PayloadGroupKind = 'effective' | 'conflict' | 'undetermined';
+
+export interface PayloadGroup {
+	kind: PayloadGroupKind;
+	/** `dc_a`: the active datacenter of the record. */
+	datacenter: string;
+	entries: readonly StateRecord[];
+}
+
+/** The payload entries by record: the effective one, each conflict side, the undetermined ones. */
+export const payloadGroups = (
+	status:
+		| Pick<
+				Status,
+				'payload_split_records' | 'effective_record' | 'conflict_records'
+		  >
+		| undefined,
+): PayloadGroup[] => {
+	const groups = new Map<string, PayloadGroup>();
+	const effective = status?.effective_record;
+	for (const entry of payloadChoices(status)) {
+		const key = recordKey(entry);
+		const found = groups.get(key);
+		if (found) {
+			(found.entries as StateRecord[]).push(entry);
+			continue;
+		}
+		let kind: PayloadGroupKind = 'undetermined';
+		if (effective && recordKey(effective) === key) kind = 'effective';
+		else if (
+			(status?.conflict_records ?? []).some((c) => recordKey(c) === key)
+		) {
+			kind = 'conflict';
+		}
+		groups.set(key, {
+			kind,
+			datacenter: resourceId(entry.active_datacenter),
+			entries: [entry],
+		});
+	}
+	return [...groups.values()];
+};

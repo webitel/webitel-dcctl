@@ -58,21 +58,31 @@
           >
             {{ $t('dcctl.action.dialog.payloadNone') }}
           </p>
-          <label
-            v-for="(record, index) in payloads"
-            :key="index"
-            class="action-dialog__payload"
+          <div
+            v-for="group in groups"
+            :key="group.entries[0].generation + group.datacenter + group.kind"
+            class="action-dialog__group"
+            :data-test="`payload-group-${group.kind}`"
           >
-            <input
-              type="radio"
-              name="payload"
-              :checked="!!chosen && samePayload(chosen, record)"
-              :disabled="phase === 'checking' || phase === 'submitting'"
-              :data-test="`payload-${index}`"
-              @change="chooseRecord(record)"
+            <strong class="typo-subtitle-2">
+              {{ $t(`dcctl.action.dialog.payloadGroup.${group.kind}`, { datacenter: group.datacenter }) }}
+            </strong>
+            <label
+              v-for="record in group.entries"
+              :key="payloads.indexOf(record)"
+              class="action-dialog__payload"
             >
-            <state-record-view :record="record" />
-          </label>
+              <input
+                type="radio"
+                name="payload"
+                :checked="!!chosen && samePayload(chosen, record)"
+                :disabled="phase === 'checking' || phase === 'submitting'"
+                :data-test="`payload-${payloads.indexOf(record)}`"
+                @change="chooseRecord(record)"
+              >
+              <state-record-view :record="record" />
+            </label>
+          </div>
         </section>
 
         <wt-message
@@ -399,8 +409,10 @@ import { abandonWarning, orderedSteps } from '@/utils/operationView';
 import {
 	discardedBy,
 	payloadChoices,
+	payloadGroups,
 	reseedSource,
 	samePayload,
+	voterHasNoRecord,
 } from '@/utils/stateRecords';
 import { modeColor, toChipColor } from '@/utils/statusMapping';
 import { formatViolations } from '@/utils/violations';
@@ -436,6 +448,7 @@ const store = useStatusStore();
 /** The record confirmation as the status shows it now. */
 const recordNeed = (chosenRecord?: StateRecord): ConfirmationNeed | null => {
 	if (props.kind === 'reseed') {
+		if (!voterHasNoRecord(store.status, props.datacenter ?? '')) return null;
 		const source = reseedSource(store.status);
 		return 'record' in source
 			? { field: 'reseed_record', checks: [], records: [source.record] }
@@ -452,6 +465,7 @@ const recordNeed = (chosenRecord?: StateRecord): ConfirmationNeed | null => {
 };
 
 const payloads = computed(() => payloadChoices(store.status));
+const groups = computed(() => payloadGroups(store.status));
 
 const base: ActionTarget = {
 	kind: props.kind,
@@ -569,6 +583,12 @@ const runningOperation = computed(() =>
 .action-dialog__winner {
   display: flex;
   align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.action-dialog__group {
+  display: flex;
+  flex-direction: column;
   gap: var(--spacing-xs);
 }
 

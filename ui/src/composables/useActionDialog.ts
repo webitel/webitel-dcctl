@@ -11,6 +11,7 @@ import type {
 	WebitelDcctlV1Operation as Operation,
 	WebitelDcctlV1StateRecord as StateRecord,
 } from '@/api/gen/_models';
+import { useStatusStore } from '@/stores/status';
 import { isAlwaysTyped } from '@/utils/actionAvailability';
 import {
 	blockingChecks,
@@ -24,6 +25,7 @@ import {
 	RECORD_FIELDS,
 	requiredConfirmations,
 } from '@/utils/actionPreview';
+import { resourceId } from '@/utils/datacenterSummary';
 
 /**
  * `choosing`: `resolve` waits for a winner, `chooseRecord` for a payload. `checking`: the dry run runs.
@@ -69,6 +71,7 @@ export const useActionDialog = (
 		chosen: StateRecord | undefined,
 	) => ConfirmationNeed | null = () => null,
 ) => {
+	const statusStore = useStatusStore();
 	const isRecordKind = base.kind === 'chooseRecord' || base.kind === 'reseed';
 	const phase = ref<DialogPhase>(
 		base.kind === 'resolve' || base.kind === 'chooseRecord'
@@ -128,11 +131,14 @@ export const useActionDialog = (
 		preview.value ? blockingChecks(preview.value.checks) : [],
 	);
 
-	const expectedName = computed(() =>
-		base.kind === 'resolve'
-			? winner.value
-			: (base.datacenter ?? targetName ?? ''),
-	);
+	const expectedName = computed(() => {
+		if (base.kind === 'resolve') return winner.value;
+		// The choice is typed against the datacenter the kept record makes active.
+		if (base.kind === 'chooseRecord') {
+			return resourceId(chosen.value?.active_datacenter);
+		}
+		return base.datacenter ?? targetName ?? '';
+	});
 	const typedNameRequired = computed(() => {
 		if (isAlwaysTyped(base.kind)) return true;
 		if (base.kind === 'repoint') {
@@ -216,7 +222,7 @@ export const useActionDialog = (
 					return !was || needSignature(was) !== needSignature(need);
 				}));
 		accepted.value = kept;
-		factsChanged.value = changed;
+		factsChanged.value = changed || factsChanged.value;
 		preview.value = next;
 		if (outcome.value === 'ok' || outcome.value === 'confirm') {
 			const blocked = blockingChecks(next.checks).some(
@@ -233,6 +239,19 @@ export const useActionDialog = (
 		if (api?.id === 'dcctl.confirmation.required' && fromPreflight) {
 			outcome.value = 'confirm';
 			replacePreview(fromPreflight, true);
+			// The server does not hold the records the operator accepted: show the new status and ask again.
+			const refused = fromPreflight.checks
+				.filter((item) => item.result === 'FAIL' && item.effect === 'CONFIRM')
+				.map((item) => item.confirmation as ConfirmationField)
+				.filter((field) => RECORD_FIELDS.includes(field));
+			if (refused.length) {
+				for (const field of refused) acceptedSignature.delete(field);
+				accepted.value = accepted.value.filter(
+					(field) => !refused.includes(field),
+				);
+				factsChanged.value = true;
+				void statusStore.refresh();
+			}
 		} else if (api?.id === 'dcctl.preflight.failed') {
 			outcome.value = 'blocked';
 			if (fromPreflight) replacePreview(fromPreflight);
@@ -255,6 +274,7 @@ export const useActionDialog = (
 
 	const check = async () => {
 		const { id, signal } = begin('checking');
+		factsChanged.value = false;
 		try {
 			const operation = await callAction(
 				target(),
@@ -312,6 +332,7 @@ export const useActionDialog = (
 	/** `chooseRecord`: the payload is part of the request, so the dry run starts over for it. */
 	const chooseRecord = (record: StateRecord) => {
 		chosen.value = record;
+		typed.value = '';
 		accepted.value = [];
 		acceptedSignature.clear();
 		preview.value = null;

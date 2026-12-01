@@ -8,6 +8,8 @@ import type {
 	WebitelDcctlV1OperationStep as Step,
 } from '@/api/gen/_models';
 
+import { payloadText } from './stateRecords';
+
 /** What a dry run shows: the checks, the plan and the write mode. */
 export interface Preview {
 	checks: Check[];
@@ -134,7 +136,8 @@ export const needSignature = (need: ConfirmationNeed): string =>
 	JSON.stringify([
 		need.field,
 		need.bytes ?? null,
-		need.records ?? null,
+		// Display-only fields (update time, voters) are not what the operator accepts.
+		need.records?.map(payloadText).sort() ?? null,
 		need.checks.map((check) => [check.id, check.detail, check.facts ?? null]),
 	]);
 

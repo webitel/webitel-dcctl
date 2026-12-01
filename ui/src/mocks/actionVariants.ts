@@ -29,6 +29,8 @@ export const ACTION_VARIANTS = [
 	'unavailable',
 	'invalid',
 	'not-implemented',
+	'not-implemented-empty',
+	'record-confirmation-required',
 ] as const;
 
 export type ActionVariant = (typeof ACTION_VARIANTS)[number];
@@ -201,6 +203,25 @@ const lockBusyPreflight = (kind: ActionKind, bytes: number) =>
 		facts: { holder: 'dcctl-b1' },
 	});
 
+const recordConfirmationRequired = (kind: ActionKind) => {
+	const field = kind === 'reseed' ? 'reseed_record' : 'discarded_records';
+	const failing: Check = {
+		id: 'coord.records_confirmed',
+		result: 'FAIL',
+		effect: 'CONFIRM',
+		confirmation: field,
+		detail: 'the voters hold other records than the confirmation lists',
+	};
+	return errorBody(400, 'Bad Request', {
+		id: 'dcctl.confirmation.required',
+		detail: 'the action needs confirmations',
+		preflight: preflight([...passing, failing], 'QUORUM'),
+		violations: [
+			{ type: 'confirmation', subject: field, description: failing.detail },
+		],
+	});
+};
+
 const preflightFailed = (kind: ActionKind) => {
 	const blocker: Check = {
 		id: 'patroni.target_lag',
@@ -282,11 +303,19 @@ const answer = async (
 	const operationId = params.operation ? String(params.operation) : undefined;
 
 	switch (selected) {
+		// The gateway answers Unimplemented without an `Error` body: no `id`.
 		case 'not-implemented':
-			return errorBody(501, 'Not Implemented', {
-				id: 'dcctl.unimplemented',
-				detail: 'the method is not implemented',
-			});
+			return HttpResponse.json(
+				{ code: 12, message: 'method not implemented' },
+				{ status: 501 },
+			);
+		case 'not-implemented-empty':
+			return new HttpResponse(null, { status: 501 });
+		case 'record-confirmation-required':
+			// The records changed between the dry run and the real call.
+			return validateOnly
+				? succeeded(kind, true, operationId, undefined, 'QUORUM')
+				: recordConfirmationRequired(kind);
 		case 'preflight-failed':
 			return preflightFailed(kind);
 		case 'preflight-failed-real':

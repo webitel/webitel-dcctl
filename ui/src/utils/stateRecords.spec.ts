@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { WebitelDcctlV1StateRecord as StateRecord } from '@/api/gen/_models';
 
+import { needSignature } from './actionPreview';
 import {
 	discardedBy,
 	recordKey,
@@ -112,6 +113,26 @@ describe('samePayload and recordKey', () => {
 		expect(samePayload(a, record({ patroni_timeline: '9' }))).toBe(false);
 		expect(samePayload(a, record({ forced: true }))).toBe(false);
 		expect(recordKey(a)).toBe('7|1|datacenters/dc_a');
+	});
+
+	it('compares a field it does not know about', () => {
+		const future = { ...record(), next_field: 'x' } as StateRecord;
+
+		expect(samePayload(record(), future)).toBe(false);
+		expect(samePayload(future, { ...future })).toBe(true);
+	});
+
+	it('does not let voters or time change what the operator accepted', () => {
+		const need = (voters: StateRecord['voters'], time: string) =>
+			needSignature({
+				field: 'discarded_records',
+				checks: [],
+				records: [record({ voters, update_time: time })],
+			});
+
+		expect(need([], '2026-12-01T10:00:00Z')).toBe(
+			need([{ type: 'ARBITER' }], '2026-12-01T11:00:00Z'),
+		);
 	});
 });
 

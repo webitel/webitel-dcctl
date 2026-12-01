@@ -35,20 +35,6 @@
         >{{ $t('dcctl.overview.coordination.noData') }}</span>
       </dd>
 
-      <dt>{{ $t('dcctl.record.activeDatacenter') }}</dt>
-      <dd data-test="active-datacenter">{{ resourceId(status?.active_datacenter) || $t('dcctl.overview.coordination.noData') }}</dd>
-
-      <dt>{{ $t('dcctl.record.timeline') }}</dt>
-      <dd data-test="timeline">{{ status?.patroni_timeline || $t('dcctl.overview.coordination.noData') }}</dd>
-
-      <template v-if="status?.needs_recovery_datacenters?.length">
-        <dt>{{ $t('dcctl.record.needsRecovery') }}</dt>
-        <dd data-test="needs-recovery">{{ status.needs_recovery_datacenters.map(resourceId).join(', ') }}</dd>
-      </template>
-
-      <dt>{{ $t('dcctl.record.updateTime') }}</dt>
-      <dd data-test="update-time">{{ status?.update_time ? formatTime(status.update_time) : $t('dcctl.overview.coordination.noData') }}</dd>
-
       <dt>{{ $t('dcctl.overview.coordination.profile') }}</dt>
       <dd>{{ enumLabel('profileName', status?.profile) }}</dd>
 
@@ -181,7 +167,6 @@ import ActionDialog from '@/components/action/ActionDialog.vue';
 import StateRecordView from '@/components/status/StateRecordView.vue';
 import { useAgeText } from '@/composables/useAgeText';
 import { useEnumLabel } from '@/composables/useEnumLabel';
-import { useTimeText } from '@/composables/useTimeText';
 import { useVoterText } from '@/composables/useVoterText';
 import { useStatusStore } from '@/stores/status';
 import { actionAvailability } from '@/utils/actionAvailability';
@@ -193,7 +178,6 @@ const store = useStatusStore();
 const { t } = useI18n();
 const enumLabel = useEnumLabel();
 const ageText = useAgeText();
-const formatTime = useTimeText();
 const voterText = useVoterText();
 
 const status = computed(() => store.status);
@@ -291,12 +275,12 @@ const voters = computed(() =>
 }
 
 .coordination__record--bad {
-  border-color: var(--error-color, #d33);
+  border-color: var(--error-color);
   border-width: 2px;
 }
 
 .coordination__record--warn {
-  border-color: var(--warning-color, #e8a317);
+  border-color: var(--warning-color);
 }
 
 .coordination__facts dd {

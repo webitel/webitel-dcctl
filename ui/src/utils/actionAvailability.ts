@@ -188,6 +188,7 @@ const ALWAYS_TYPED = new Set<ActionKind>([
 	'failover',
 	'demote',
 	'resolve',
+	'chooseRecord',
 ]);
 const CONDITIONALLY_TYPED = new Set<ActionKind>(['repoint', 'resume']);
 

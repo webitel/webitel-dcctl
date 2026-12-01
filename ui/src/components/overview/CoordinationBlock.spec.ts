@@ -139,8 +139,6 @@ describe('CoordinationBlock', () => {
 		expect(record.find('[data-test="record-voters"]').text()).toBe(
 			'dc_a, dc_b, arbiter',
 		);
-		expect(field(wrapper, 'active-datacenter')).toBe('dc_a');
-		expect(field(wrapper, 'timeline')).not.toBe('no data');
 		expect(wrapper.find('[data-test="conflict-records"]').exists()).toBe(false);
 		expect(wrapper.find('[data-test="payload-split-records"]').exists()).toBe(
 			false,
