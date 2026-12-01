@@ -48,8 +48,7 @@ const (
 	ConfirmMaxDiscardBytes Confirmation = "max_discard_bytes"
 )
 
-// Check is the result of one check. Every field but DiscardBytes is a field of the API
-// message.
+// Check is the result of one check. It maps one to one to the API message.
 type Check struct {
 	ID     ID
 	Result Result

@@ -7,12 +7,15 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/config"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/jobstate"
+	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/source"
 	"github.com/webitel/webitel-dcctl/internal/status"
 )
@@ -217,6 +220,53 @@ func TestMapVoters(t *testing.T) {
 	assert.Equal(t, dcctlv1.Source_NO_LEADER, got[0].GetError())
 	assert.Equal(t, dcctlv1.Status_Voter_ARBITER, got[1].GetType())
 	assert.True(t, got[1].GetInitialized())
+}
+
+func TestMapStateRecords(t *testing.T) {
+	updated := time.Date(2026, 11, 23, 10, 15, 0, 0, time.UTC)
+	sideA := kv.State{Generation: 9, Revision: 1, ActiveDatacenter: "dc_a", OpID: "op-a", Forced: true, UpdatedAt: updated}
+	sideARecovering := sideA
+	sideARecovering.NeedsRecovery = []string{"dc_b"}
+	sideB := kv.State{Generation: 9, ActiveDatacenter: "dc_b", OpID: "op-b", Forced: true, PatroniTimeline: 5}
+
+	st := exampleStatus()
+	st.View = coord.Evaluate([]coord.VoterState{
+		{Name: "dc_a", Kind: coord.KindKV, Status: coord.StatusPresent, State: sideA},
+		{Name: "dc_b", Kind: coord.KindKV, Status: coord.StatusPresent, State: sideB},
+		{Name: coord.ArbiterName, Kind: coord.KindArbiter, Status: coord.StatusPresent, State: sideARecovering},
+	})
+
+	m := newMapper(&st, observerAddress)
+	got := m.status()
+	require.NoError(t, m.err)
+
+	recA := &dcctlv1.StateRecord{
+		Generation: 9, Revision: 1, ActiveDatacenter: "datacenters/dc_a", Operation: "operations/op-a", Forced: true,
+		UpdateTime: timestamppb.New(updated), Voters: []string{"dc_a"},
+	}
+	recARecovering := proto.CloneOf(recA)
+	recARecovering.NeedsRecoveryDatacenters = []string{"datacenters/dc_b"}
+	recARecovering.Voters = []string{coord.ArbiterName}
+	recB := &dcctlv1.StateRecord{
+		Generation: 9, ActiveDatacenter: "datacenters/dc_b", Operation: "operations/op-b", Forced: true, PatroniTimeline: 5,
+		Voters: []string{"dc_b"},
+	}
+
+	sideARecord := proto.CloneOf(recA)
+	sideARecord.Voters = []string{"dc_a", coord.ArbiterName}
+
+	assertRecords(t, []*dcctlv1.StateRecord{sideARecord, recB}, got.GetConflictRecords())
+	assertRecords(t, []*dcctlv1.StateRecord{recA, recARecovering}, got.GetPayloadSplitRecords())
+}
+
+func assertRecords(t *testing.T, want, got []*dcctlv1.StateRecord) {
+	t.Helper()
+
+	require.Len(t, got, len(want))
+
+	for i := range want {
+		assert.True(t, proto.Equal(want[i], got[i]), "record %d = %v; want %v", i, got[i], want[i])
+	}
 }
 
 func TestMapSourceUnreachable(t *testing.T) {

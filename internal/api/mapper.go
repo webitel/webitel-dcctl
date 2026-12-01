@@ -10,6 +10,8 @@ import (
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/config"
+	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/status"
 )
 
@@ -122,6 +124,37 @@ func (m *mapper) status() *dcctlv1.Status {
 
 	for i := range st.Datacenters {
 		out.Datacenters = append(out.Datacenters, m.datacenter(&st.Datacenters[i], false))
+	}
+
+	for _, r := range st.View.Conflict {
+		out.ConflictRecords = append(out.ConflictRecords, stateRecord(r.State, r.Voters))
+	}
+
+	for _, p := range coord.Splits(st.View) {
+		out.PayloadSplitRecords = append(out.PayloadSplitRecords, stateRecord(p.State, p.Voters))
+	}
+
+	return out
+}
+
+// stateRecord returns the payload s held by voters.
+func stateRecord(s kv.State, voters []string) *dcctlv1.StateRecord {
+	out := &dcctlv1.StateRecord{
+		Generation:       s.Generation,
+		Revision:         s.Revision,
+		ActiveDatacenter: datacenterName(s.ActiveDatacenter),
+		Forced:           s.Forced,
+		PatroniTimeline:  s.PatroniTimeline,
+		UpdateTime:       timestamp(s.UpdatedAt),
+		Voters:           voters,
+	}
+
+	if s.OpID != "" {
+		out.Operation = "operations/" + s.OpID
+	}
+
+	for _, dc := range s.NeedsRecovery {
+		out.NeedsRecoveryDatacenters = append(out.NeedsRecoveryDatacenters, datacenterName(dc))
 	}
 
 	return out
