@@ -11,7 +11,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/backoff"
 	"google.golang.org/grpc/codes"
@@ -20,9 +19,9 @@ import (
 	"google.golang.org/grpc/status"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/arbiter/store"
 	"github.com/webitel/webitel-dcctl/internal/config"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/source"
 )
 
@@ -240,15 +239,15 @@ func (c *Client) callError(ctx context.Context, name, op string, err error) erro
 	st := status.Convert(err)
 	callErr := fmt.Errorf("%s arbiter record %s: %w", op, name, err)
 
-	code, reason := st.Code(), reasonOf(st)
+	code, reason := st.Code(), errinfo.ReasonOf(err)
 	cause := c.lastConnErr.Load()
 
 	switch {
-	case code == codes.Aborted && reason == apierr.ReasonEtagMismatch:
+	case code == codes.Aborted && reason == errinfo.ReasonEtagMismatch:
 		return c.mismatch(name, st, callErr)
-	case code == codes.FailedPrecondition && reason == apierr.ReasonArbiterUninitialized:
+	case code == codes.FailedPrecondition && reason == errinfo.ReasonArbiterUninitialized:
 		return fmt.Errorf("%w: %w", ErrUninitialized, callErr)
-	case code == codes.NotFound && reason == apierr.ReasonRecordNotFound:
+	case code == codes.NotFound && reason == errinfo.ReasonRecordNotFound:
 		return fmt.Errorf("%w: %w", ErrNotFound, callErr)
 	case code == codes.PermissionDenied || code == codes.Unauthenticated:
 		return &source.Error{Endpoint: c.addr, Reason: source.ReasonAuth, Err: callErr}
@@ -279,16 +278,6 @@ func (c *Client) mismatch(name string, st *status.Status, callErr error) error {
 	}
 
 	return source.Classify(c.addr, fmt.Errorf("%w: %w: no current record", callErr, source.ErrInvalidResponse))
-}
-
-func reasonOf(st *status.Status) apierr.Reason {
-	for _, d := range st.Details() {
-		if info, ok := d.(*errdetails.ErrorInfo); ok && info.GetDomain() == apierr.Domain {
-			return apierr.Reason(info.GetReason())
-		}
-	}
-
-	return ""
 }
 
 // record converts a record the arbiter returned for name.

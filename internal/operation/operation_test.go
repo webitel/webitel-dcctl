@@ -16,7 +16,6 @@ import (
 	"go.uber.org/goleak"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
@@ -608,7 +607,7 @@ func TestStartRefusedByPreflight(t *testing.T) {
 
 		_, err := e.Start(t.Context(), switchPlan(tr.step(dcctlv1.Operation_Step_APPS_STOP, "stop", nil)))
 		require.Error(t, err)
-		assert.Equal(t, codes.FailedPrecondition, status.Code(err))
+		assert.Equal(t, codes.FailedPrecondition, statusOf(err).Code())
 
 		synctest.Wait()
 
@@ -701,7 +700,7 @@ func TestStartRequestIDOfAnotherRequest(t *testing.T) {
 		var tr trace
 
 		_, err := e.Start(t.Context(), switchPlan(tr.step(dcctlv1.Operation_Step_APPS_STOP, "stop", nil)))
-		assert.Equal(t, codes.AlreadyExists, status.Code(err), "error = %v", err)
+		assert.Equal(t, codes.AlreadyExists, statusOf(err).Code(), "error = %v", err)
 		assert.Equal(t, "REQUEST_ID_MISMATCH", reasonOf(err))
 
 		synctest.Wait()

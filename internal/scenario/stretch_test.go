@@ -12,10 +12,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/apps"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/pgctl"
@@ -110,7 +110,7 @@ func TestStretchFailover_lossConfirmed(t *testing.T) {
 		synctest.Wait()
 
 		_, err := e.Start(t.Context(), w.failoverPlan(isolation))
-		assert.Equal(t, apierr.ReasonConfirmationRequired, apierr.ReasonOf(err), "300 bytes are not confirmed")
+		assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err), "300 bytes are not confirmed")
 
 		_, err = e.Start(t.Context(), w.failoverPlan(&dcctlv1.Confirmation{Isolation: true, MaxDiscardBytes: 300}))
 		require.NoError(t, err)
@@ -162,7 +162,7 @@ func TestStretchFailover_lossCountsMoreAdvancedSurvivor(t *testing.T) {
 		w.infra.pg(func(c *stretchCluster) { c.member("c1").received = lagOf(15000) })
 
 		_, err := w.startFailover(isolation)
-		assert.Equal(t, apierr.ReasonConfirmationRequired, apierr.ReasonOf(err))
+		assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err))
 
 		op, err := w.startFailover(&dcctlv1.Confirmation{Isolation: true, MaxDiscardBytes: 5000})
 		require.NoError(t, err)
@@ -202,7 +202,7 @@ func TestStretchFailover_everyMemberOverTheLagLimit(t *testing.T) {
 		})
 
 		_, err := w.startFailover(&dcctlv1.Confirmation{Isolation: true, MaxDiscardBytes: 299})
-		assert.Equal(t, apierr.ReasonConfirmationRequired, apierr.ReasonOf(err))
+		assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err))
 
 		op, err := w.startFailover(&dcctlv1.Confirmation{Isolation: true, MaxDiscardBytes: 300})
 		require.NoError(t, err)
@@ -288,7 +288,7 @@ func TestStretchFailover_lossGrowsBeforeTheStep(t *testing.T) {
 		_, err = e.Resume(t.Context(), operation.ResumeRequest{
 			Operation: id, Initiator: initiator, Confirmations: check.Confirmations{Isolation: true, MaxDiscardBytes: 300},
 		})
-		assert.Equal(t, apierr.ReasonConfirmationRequired, apierr.ReasonOf(err), "the resume measures 400 bytes")
+		assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err), "the resume measures 400 bytes")
 
 		op = w.resume(e, id, operation.ResumeRequest{Confirmations: check.Confirmations{Isolation: true, MaxDiscardBytes: 400}})
 
@@ -511,7 +511,7 @@ func TestStretchFailover_needsIsolation(t *testing.T) {
 		synctest.Wait()
 
 		_, err := e.Start(t.Context(), w.failoverPlan(nil))
-		assert.Equal(t, apierr.ReasonConfirmationRequired, apierr.ReasonOf(err))
+		assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err))
 		assert.Empty(t, w.infra.allCalls())
 	})
 }

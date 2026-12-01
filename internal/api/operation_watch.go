@@ -11,6 +11,7 @@ import (
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 const (
@@ -148,7 +149,7 @@ func (w *watcher) read(ctx context.Context, shared bool) (done bool, err error) 
 
 	op, err := lookup(view, w.name)
 	if err != nil {
-		if w.last != nil && status.Code(err) == codes.Unavailable {
+		if w.last != nil && errinfo.ReasonOf(err) == errinfo.ReasonKVUnavailable {
 			return false, nil
 		}
 

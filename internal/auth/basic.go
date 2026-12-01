@@ -18,10 +18,11 @@ import (
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 
+	kiterrors "github.com/webitel/webitel-go-kit/pkg/errors"
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/config"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 // Values of error.type in the failed login log.
@@ -172,7 +173,7 @@ func authorize(role config.Role, method string) error {
 }
 
 func errUnauthenticated() error {
-	return apierr.New(apierr.ReasonAuthenticationRequired, "authentication required")
+	return kiterrors.New("authentication required", errinfo.WithReason(errinfo.ReasonAuthenticationRequired))
 }
 
 // parseBasic reads the one Basic credentials value; the scheme is case-insensitive.

@@ -8,25 +8,26 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	kiterrors "github.com/webitel/webitel-go-kit/pkg/errors"
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 // errNoCycle is the answer of a read from the status before the first
 // collection cycle finished: an empty status would look like an installation
 // with nothing wrong.
-var errNoCycle = apierr.New(apierr.ReasonStatusNotReady, "no collection cycle has finished yet")
+var errNoCycle = kiterrors.New("no collection cycle has finished yet", errinfo.WithReason(errinfo.ReasonStatusNotReady))
 
-// rpcError returns err as the API answers it. A status error in the chain is
-// answered as it is, without the text that wraps it; a context error with its
-// code and a fixed message. Anything else is logged and answered with
-// Internal and msg. The text around an error may name addresses of the
-// installation, and the client sees the message.
+// rpcError returns err as the API answers it. A dcctl error or a status error
+// in the chain is answered with its status ([errinfo.Status]), without the
+// text that wraps it; a context error with its code and a fixed message.
+// Anything else, a go-kit error with a code but no dcctl reason too, is
+// logged and answered with Internal and msg. The text around an error may
+// name addresses of the installation, and the client sees the message.
 func rpcError(ctx context.Context, log *logging.Logger, msg string, err error) error {
-	var gs interface{ GRPCStatus() *status.Status }
-	if errors.As(err, &gs) {
-		return gs.GRPCStatus().Err()
+	if st, ok := errinfo.Status(err); ok {
+		return st.Err()
 	}
 
 	switch {
@@ -42,6 +43,6 @@ func rpcError(ctx context.Context, log *logging.Logger, msg string, err error) e
 }
 
 func datacenterNotFound(dc string) error {
-	return apierr.Status(apierr.ReasonDatacenterNotFound, fmt.Sprintf("datacenter %s not found", dc),
-		map[string]string{"datacenter": datacenterName(dc)}).Err()
+	return kiterrors.New(fmt.Sprintf("datacenter %s not found", dc), errinfo.WithReason(errinfo.ReasonDatacenterNotFound),
+		errinfo.WithMetadata(map[string]string{"datacenter": datacenterName(dc)}))
 }

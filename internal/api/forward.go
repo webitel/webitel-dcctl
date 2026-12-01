@@ -17,13 +17,14 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
+	kiterrors "github.com/webitel/webitel-go-kit/pkg/errors"
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/auth"
 	"github.com/webitel/webitel-dcctl/internal/buildinfo"
 	"github.com/webitel/webitel-dcctl/internal/config"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/source/consul"
 )
 
@@ -329,7 +330,7 @@ func (s *actionServer) leaderAnswer(ctx context.Context, err error, dc, node str
 	}
 
 	st := status.Convert(err)
-	if apierr.ReasonOf(st.Err()) != "" {
+	if errinfo.ReasonOf(st.Err()) != "" {
 		return st.Err()
 	}
 
@@ -338,10 +339,11 @@ func (s *actionServer) leaderAnswer(ctx context.Context, err error, dc, node str
 		s.log.WarnCtx(ctx, "leading instance did not answer in time", logging.Str("datacenter", dc),
 			logging.Str("node", node), logging.Err(err))
 
-		return apierr.Status(apierr.ReasonLeaderUnavailable,
+		return kiterrors.New(
 			"the instance that leads the action did not answer in time: the outcome is unknown, "+
 				"repeat the request with the same request_id",
-			map[string]string{"datacenters": dc}).Err()
+			errinfo.WithReason(errinfo.ReasonLeaderUnavailable), errinfo.WithMetadata(map[string]string{"datacenters": dc}),
+		)
 	case codes.Unavailable, codes.PermissionDenied, codes.Unauthenticated, codes.Unknown:
 		s.log.WarnCtx(ctx, "leading instance unavailable", logging.Str("datacenter", dc),
 			logging.Str("node", node), logging.Err(err))
@@ -365,5 +367,6 @@ func leaderUnavailable(datacenters []string) error {
 		md = map[string]string{"datacenters": strings.Join(datacenters, ",")}
 	}
 
-	return apierr.Status(apierr.ReasonLeaderUnavailable, "the instance that leads the action is unavailable", md).Err()
+	return kiterrors.New("the instance that leads the action is unavailable",
+		errinfo.WithReason(errinfo.ReasonLeaderUnavailable), errinfo.WithMetadata(md))
 }

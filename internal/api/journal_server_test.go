@@ -12,7 +12,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 func TestListJournalEntries(t *testing.T) {
@@ -47,7 +47,7 @@ func TestListJournalEntriesUnreachable(t *testing.T) {
 
 func TestListJournalEntriesKVUnavailable(t *testing.T) {
 	opts := testOptions()
-	opts.Journal = fakeJournal{err: apierr.KVUnavailable("the journal is not readable: no datacenter answers",
+	opts.Journal = fakeJournal{err: errinfo.KVUnavailable("the journal is not readable: no datacenter answers",
 		[]string{"dc_a", "dc_b"})}
 	h := startAPI(t, opts)
 

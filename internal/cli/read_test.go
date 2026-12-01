@@ -14,8 +14,10 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/webitel/webitel-go-kit/pkg/errors"
+
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 func TestStatus(t *testing.T) {
@@ -238,8 +240,8 @@ func TestJournal(t *testing.T) {
 func TestRefusalsOfReads(t *testing.T) {
 	e := newEnv(t)
 	e.api.getDatacenter = func(*dcctlv1.GetDatacenterRequest) (*dcctlv1.Datacenter, error) {
-		return nil, apierr.Status(apierr.ReasonDatacenterNotFound, "datacenter dc_x is not in the config",
-			map[string]string{"datacenter": "datacenters/dc_x"}).Err()
+		return nil, errinfo.Error(errors.New("datacenter dc_x is not in the config", errinfo.WithReason(errinfo.ReasonDatacenterNotFound),
+			errinfo.WithMetadata(map[string]string{"datacenter": "datacenters/dc_x"})))
 	}
 
 	res := e.run("status", "dc_x")
@@ -251,7 +253,7 @@ func TestRefusalsOfReads(t *testing.T) {
 	golden(t, "error_json", res.stderr)
 
 	e.api.status = func(*dcctlv1.GetStatusRequest) (*dcctlv1.Status, error) {
-		return nil, apierr.New(apierr.ReasonAuthenticationRequired, "invalid credentials")
+		return nil, errinfo.Error(errors.New("invalid credentials", errinfo.WithReason(errinfo.ReasonAuthenticationRequired)))
 	}
 
 	res = e.run("status")

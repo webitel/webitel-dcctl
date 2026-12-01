@@ -9,7 +9,7 @@ import (
 	"google.golang.org/grpc/codes"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/status"
 )
 
@@ -55,7 +55,7 @@ func TestGetDatacenterNotFound(t *testing.T) {
 	_, err := dcctlv1.NewDatacenterServiceClient(h.conn).GetDatacenter(callCtx(t),
 		&dcctlv1.GetDatacenterRequest{Name: "datacenters/dc_c"})
 	st := assertCode(t, codes.NotFound, err)
-	assert.Equal(t, apierr.ReasonDatacenterNotFound, reasonOf(st))
+	assert.Equal(t, errinfo.ReasonDatacenterNotFound, reasonOf(st))
 
 	resp := h.get(t, "/api/v1/datacenters/dc_c")
 	assert.Equal(t, http.StatusNotFound, resp.code)

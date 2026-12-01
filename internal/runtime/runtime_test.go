@@ -34,9 +34,9 @@ import (
 	"github.com/webitel/webitel-go-kit/pkg/logging/logtest"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/auth"
 	"github.com/webitel/webitel-dcctl/internal/config"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 func TestMain(m *testing.M) {
@@ -675,7 +675,7 @@ func TestAuthGRPCReason(t *testing.T) {
 	require.NotEmpty(t, st.Details())
 	info, ok := st.Details()[0].(*errdetails.ErrorInfo)
 	require.True(t, ok)
-	assert.Equal(t, string(apierr.ReasonAuthenticationRequired), info.GetReason())
+	assert.Equal(t, string(errinfo.ReasonAuthenticationRequired), info.GetReason())
 }
 
 func TestAuthGateway(t *testing.T) {

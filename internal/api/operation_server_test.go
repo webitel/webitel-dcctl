@@ -17,8 +17,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/source"
 )
 
@@ -129,7 +129,7 @@ func TestListOperationsInvalidPage(t *testing.T) {
 	for _, token := range []string{"%%%", "bm90LWEtdG9rZW4", "eHxvcGVyYXRpb25zL3g"} {
 		_, err := client.ListOperations(callCtx(t), &dcctlv1.ListOperationsRequest{PageToken: token})
 		st := assertCode(t, codes.InvalidArgument, err)
-		assert.Equal(t, apierr.ReasonRequestInvalid, reasonOf(st), "token %q", token)
+		assert.Equal(t, errinfo.ReasonRequestInvalid, reasonOf(st), "token %q", token)
 		assert.Equal(t, "page_token", badField(st), "token %q", token)
 	}
 
@@ -229,7 +229,7 @@ func TestGetOperationNotFound(t *testing.T) {
 
 	_, err := dcctlv1.NewOperationServiceClient(h.conn).GetOperation(callCtx(t), &dcctlv1.GetOperationRequest{Name: name})
 	st := assertCode(t, codes.NotFound, err)
-	assert.Equal(t, apierr.ReasonOperationNotFound, reasonOf(st))
+	assert.Equal(t, errinfo.ReasonOperationNotFound, reasonOf(st))
 
 	resp := h.get(t, "/api/v1/"+name)
 	assert.Equal(t, http.StatusNotFound, resp.code)
@@ -278,7 +278,7 @@ func TestListOperationsUnavailable(t *testing.T) {
 
 			_, err := s.ListOperations(t.Context(), &dcctlv1.ListOperationsRequest{})
 			st := assertCode(t, codes.Unavailable, err)
-			assert.Equal(t, apierr.ReasonKVUnavailable, reasonOf(st))
+			assert.Equal(t, errinfo.ReasonKVUnavailable, reasonOf(st))
 			assert.Equal(t, "no copy of dcctl/op is readable", st.Message())
 		})
 	}

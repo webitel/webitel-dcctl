@@ -17,9 +17,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/encoding/protojson"
 
+	kiterrors "github.com/webitel/webitel-go-kit/pkg/errors"
+
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/source"
 )
 
@@ -464,22 +466,22 @@ func TestWatchNotFoundOrUnavailable(t *testing.T) {
 		name   string
 		copies []coord.OpCopy
 		code   codes.Code
-		reason apierr.Reason
+		reason errinfo.Reason
 	}{
 		{
 			"every_copy_answered",
 			[]coord.OpCopy{other, {Name: "dc_b", Status: coord.StatusAbsent}},
-			codes.NotFound, apierr.ReasonOperationNotFound,
+			codes.NotFound, errinfo.ReasonOperationNotFound,
 		},
 		{
 			"copy_unreachable",
 			[]coord.OpCopy{other, {Name: "dc_b", Status: coord.StatusUnreachable, Reason: source.ReasonTimeout}},
-			codes.Unavailable, apierr.ReasonKVUnavailable,
+			codes.Unavailable, errinfo.ReasonKVUnavailable,
 		},
 		{
 			"copy_invalid",
 			[]coord.OpCopy{other, {Name: "dc_b", Status: coord.StatusInvalid, Reason: source.ReasonInvalid}},
-			codes.Unavailable, apierr.ReasonKVUnavailable,
+			codes.Unavailable, errinfo.ReasonKVUnavailable,
 		},
 	}
 
@@ -537,7 +539,7 @@ func TestWatchOperationGoneMidStream(t *testing.T) {
 		time.Sleep(watchPollInterval)
 
 		st := assertCode(t, codes.NotFound, w.requireEnded(t))
-		assert.Equal(t, apierr.ReasonOperationNotFound, reasonOf(st))
+		assert.Equal(t, errinfo.ReasonOperationNotFound, reasonOf(st))
 		assert.Equal(t, []int64{1}, w.stream.revisions())
 	})
 }
@@ -636,7 +638,7 @@ func TestWatchGatewayFinalClosesTheStream(t *testing.T) {
 // example of the swagger.
 func TestWatchGatewayFailsBeforeTheFirstMessage(t *testing.T) {
 	unauthenticated := func(any, grpc.ServerStream, *grpc.StreamServerInfo, grpc.StreamHandler) error {
-		return apierr.New(apierr.ReasonAuthenticationRequired, "authentication required")
+		return errinfo.Error(kiterrors.New("authentication required", errinfo.WithReason(errinfo.ReasonAuthenticationRequired)))
 	}
 
 	tests := []struct {

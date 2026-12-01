@@ -9,12 +9,11 @@ import (
 	"sync"
 	"time"
 
-	"google.golang.org/grpc/status"
-
+	kiterrors "github.com/webitel/webitel-go-kit/pkg/errors"
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/config"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/source"
 	"github.com/webitel/webitel-dcctl/internal/source/consul"
@@ -25,8 +24,8 @@ import (
 var ErrLockLost = errors.New("lock lost")
 
 // LockBusyError is returned by [Locker.Acquire] when another holder has the
-// lock. Its gRPC status is Aborted LOCK_BUSY with metadata holder,
-// datacenter (of the holder, as datacenters/{datacenter}) and operation.
+// lock. It is the dcctl error LOCK_BUSY with metadata holder, datacenter (of
+// the holder, as datacenters/{datacenter}) and operation.
 type LockBusyError struct {
 	// Name is the KV where the lock is held.
 	Name string
@@ -50,8 +49,9 @@ func (e *LockBusyError) Error() string {
 		kv.LockKey, e.Name, e.Holder.Instance, e.Holder.Datacenter, e.Holder.Operation)
 }
 
-// GRPCStatus returns the status the API answers with.
-func (e *LockBusyError) GRPCStatus() *status.Status {
+// As matches target against the dcctl error of e, so the go-kit values of an
+// error that wraps e carry its reason and metadata.
+func (e *LockBusyError) As(target any) bool {
 	md := make(map[string]string, 3)
 
 	if e.Holder.Instance != "" {
@@ -66,13 +66,13 @@ func (e *LockBusyError) GRPCStatus() *status.Status {
 		md["operation"] = "operations/" + e.Holder.Operation
 	}
 
-	return apierr.Status(apierr.ReasonLockBusy, e.Error(), md)
+	return errors.As(kiterrors.New(e.Error(), errinfo.WithReason(errinfo.ReasonLockBusy), errinfo.WithMetadata(md)), target)
 }
 
 // LockUnavailableError is returned by [Locker.Acquire] when no KV answered,
-// so the lock was taken nowhere. Its gRPC status is Unavailable
-// LOCK_UNAVAILABLE with metadata datacenters, the unreachable datacenters
-// comma-separated; stretch has none, its one KV is the cluster-wide Consul.
+// so the lock was taken nowhere. It is the dcctl error LOCK_UNAVAILABLE with
+// metadata datacenters, the unreachable datacenters comma-separated; stretch
+// has none, its one KV is the cluster-wide Consul.
 type LockUnavailableError struct {
 	Unreachable []Unreachable
 }
@@ -95,8 +95,8 @@ func (e *LockUnavailableError) Unwrap() []error {
 	return errs
 }
 
-// GRPCStatus returns the status the API answers with.
-func (e *LockUnavailableError) GRPCStatus() *status.Status {
+// As matches target against the dcctl error of e, like [LockBusyError.As].
+func (e *LockUnavailableError) As(target any) bool {
 	dcs := make([]string, 0, len(e.Unreachable))
 	for _, u := range e.Unreachable {
 		if u.Name != StretchName {
@@ -109,7 +109,7 @@ func (e *LockUnavailableError) GRPCStatus() *status.Status {
 		md = map[string]string{"datacenters": strings.Join(dcs, ",")}
 	}
 
-	return apierr.Status(apierr.ReasonLockUnavailable, e.Error(), md)
+	return errors.As(kiterrors.New(e.Error(), errinfo.WithReason(errinfo.ReasonLockUnavailable), errinfo.WithMetadata(md)), target)
 }
 
 // Unreachable is a KV where the lock was not taken because it did not answer.

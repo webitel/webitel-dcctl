@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
@@ -92,7 +92,7 @@ func TestInitializeArbiter_preconditions(t *testing.T) {
 
 				_, err := w.startPlan(p)
 				require.Error(t, err)
-				assert.Equal(t, apierr.ReasonPreflightFailed, apierr.ReasonOf(err), "%v", err)
+				assert.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
 				assert.Nil(t, w.voters[2].lease(t))
 			})
 		})

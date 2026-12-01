@@ -14,9 +14,9 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
@@ -176,8 +176,8 @@ func TestActionRefusalIsTheSame(t *testing.T) {
 			_, realErr := tc.call(aliceCtx(t), dcs, tc.req(false, requestA, false))
 
 			st := assertCode(t, codes.FailedPrecondition, dryErr)
-			assert.Equal(t, apierr.ReasonPreflightFailed, reasonOf(st))
-			assert.True(t, proto.Equal(st.Proto(), status.Convert(realErr).Proto()), "dry run: %v; request: %v", dryErr, realErr)
+			assert.Equal(t, errinfo.ReasonPreflightFailed, reasonOf(st))
+			assert.True(t, proto.Equal(st.Proto(), status.Convert(errinfo.Error(realErr)).Proto()), "dry run: %v; request: %v", dryErr, realErr)
 
 			pre := preflightOf(st)
 			require.NotNil(t, pre)
@@ -244,7 +244,7 @@ func TestActionRequestIDMismatch(t *testing.T) {
 
 			_, err = tc.call(aliceCtx(t), dcs, tc.req(false, requestA, true))
 			st := assertCode(t, codes.AlreadyExists, err)
-			assert.Equal(t, apierr.ReasonRequestIDMismatch, reasonOf(st))
+			assert.Equal(t, errinfo.ReasonRequestIDMismatch, reasonOf(st))
 			assert.Equal(t, map[string]string{"operation": first.GetName()}, metadataOf(st))
 			assert.Len(t, env.engine.started(), 1)
 		})
@@ -353,7 +353,7 @@ func TestActionUnknownDatacenter(t *testing.T) {
 
 	_, err := dcs.SwitchDatacenter(aliceCtx(t), &dcctlv1.SwitchDatacenterRequest{Name: "datacenters/dc_x"})
 	st := assertCode(t, codes.NotFound, err)
-	assert.Equal(t, apierr.ReasonDatacenterNotFound, reasonOf(st))
+	assert.Equal(t, errinfo.ReasonDatacenterNotFound, reasonOf(st))
 	assert.Equal(t, map[string]string{"datacenter": "datacenters/dc_x"}, metadataOf(st))
 	assert.Empty(t, env.forwarder.forwarded())
 }
@@ -393,7 +393,7 @@ func TestActionNeedsInitiator(t *testing.T) {
 
 	_, err := dcs.SwitchDatacenter(t.Context(), &dcctlv1.SwitchDatacenterRequest{Name: "datacenters/dc_a"})
 	st := assertCode(t, codes.Unauthenticated, err)
-	assert.Equal(t, apierr.ReasonAuthenticationRequired, reasonOf(st))
+	assert.Equal(t, errinfo.ReasonAuthenticationRequired, reasonOf(st))
 
 	_, err = ops.AbandonOperation(t.Context(), &dcctlv1.AbandonOperationRequest{Name: "operations/x"})
 	assertCode(t, codes.Unauthenticated, err)
@@ -409,7 +409,7 @@ func TestActionPlannerFails(t *testing.T) {
 
 		_, err := dcs.SwitchDatacenter(aliceCtx(t), &dcctlv1.SwitchDatacenterRequest{Name: "datacenters/dc_a", ValidateOnly: true})
 		st := assertCode(t, codes.FailedPrecondition, err)
-		assert.Equal(t, apierr.ReasonPreflightFailed, reasonOf(st))
+		assert.Equal(t, errinfo.ReasonPreflightFailed, reasonOf(st))
 		assert.Empty(t, preflightOf(st).GetSteps())
 	})
 
@@ -432,7 +432,7 @@ func TestActionEngineRefusal(t *testing.T) {
 
 	_, err := dcs.SwitchDatacenter(aliceCtx(t), &dcctlv1.SwitchDatacenterRequest{Name: "datacenters/dc_a"})
 	st := assertCode(t, codes.Aborted, err)
-	assert.Equal(t, apierr.ReasonLockBusy, reasonOf(st))
+	assert.Equal(t, errinfo.ReasonLockBusy, reasonOf(st))
 }
 
 func preflightOf(st *status.Status) *dcctlv1.Preflight {

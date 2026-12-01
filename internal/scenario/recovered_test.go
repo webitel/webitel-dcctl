@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
@@ -128,7 +128,7 @@ func TestMarkRecovered_refusedWhileNotStreaming(t *testing.T) {
 
 		_, err := w.startPlan(w.markPlan())
 		require.Error(t, err)
-		assert.Equal(t, apierr.ReasonPreflightFailed, apierr.ReasonOf(err))
+		assert.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err))
 
 		for _, s := range w.voterStates() {
 			assert.Equal(t, needingRecovery, withoutTime(s))
@@ -180,7 +180,7 @@ func TestMarkRecovered_refusesPayloadSplit(t *testing.T) {
 
 		_, err := w.startPlan(w.markPlan())
 		require.Error(t, err)
-		assert.Equal(t, apierr.ReasonPreflightFailed, apierr.ReasonOf(err))
+		assert.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err))
 		assert.Contains(t, err.Error(), string(check.CoordPayloadSettled))
 	})
 

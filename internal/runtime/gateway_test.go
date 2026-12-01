@@ -12,6 +12,7 @@ import (
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 	"github.com/webitel/webitel-dcctl/internal/runtime"
 )
@@ -56,7 +57,7 @@ func refusalBody(t *testing.T, checks []check.Check, given check.Confirmations, 
 
 	w := httptest.NewRecorder()
 	r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api"+switchPath, nil)
-	runtime.WriteError(w, r, err)
+	runtime.WriteError(w, r, errinfo.Error(err))
 
 	var body map[string]any
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))

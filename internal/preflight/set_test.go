@@ -8,12 +8,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/collect"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 	"github.com/webitel/webitel-dcctl/internal/source/consul"
@@ -388,7 +387,7 @@ func TestRefusal_factsOfCoordinationChecks(t *testing.T) {
 		action   Action
 		params   Params
 		code     codes.Code
-		reason   apierr.Reason
+		reason   errinfo.Reason
 		metadata map[string]string
 	}{
 		{
@@ -398,19 +397,19 @@ func TestRefusal_factsOfCoordinationChecks(t *testing.T) {
 					s.Voters[i].KV = down[collect.KV]()
 				}
 			}),
-			code: codes.Unavailable, reason: apierr.ReasonLockUnavailable,
+			code: codes.Unavailable, reason: errinfo.ReasonLockUnavailable,
 			metadata: map[string]string{"datacenters": "dc_a,dc_b"},
 		},
 		{
 			name: "lock_held",
 			snap: snap(func(s *collect.Snapshot) { s.Voters[1].KV.Data.Lock = lockEntry("s-1") }),
-			code: codes.Aborted, reason: apierr.ReasonLockBusy,
+			code: codes.Aborted, reason: errinfo.ReasonLockBusy,
 			metadata: map[string]string{"holder": "dcctl-dc_a", "datacenter": "datacenters/" + dcA, "operation": "operations/op-9"},
 		},
 		{
 			name: "operation_running",
 			snap: withOp(operation("op-2", dcctlv1.Operation_RUNNING, dcB, dcB), nil),
-			code: codes.FailedPrecondition, reason: apierr.ReasonOperationRunning,
+			code: codes.FailedPrecondition, reason: errinfo.ReasonOperationRunning,
 			metadata: map[string]string{"operation": "operations/op-2"},
 		},
 		{
@@ -418,26 +417,26 @@ func TestRefusal_factsOfCoordinationChecks(t *testing.T) {
 			snap: snap(func(s *collect.Snapshot) {
 				s.Voters[0].KV.Data.Op = &consul.KVEntry{Key: kv.OpKey, Value: []byte("{")}
 			}),
-			code: codes.FailedPrecondition, reason: apierr.ReasonPreflightFailed,
+			code: codes.FailedPrecondition, reason: errinfo.ReasonPreflightFailed,
 		},
 		{
 			name:   "resume_running_operation",
 			snap:   withOp(operation("op-2", dcctlv1.Operation_RUNNING, dcB, dcB), nil),
 			action: Resume, params: Params{Operation: "op-2"},
-			code: codes.FailedPrecondition, reason: apierr.ReasonOperationNotInterrupted,
+			code: codes.FailedPrecondition, reason: errinfo.ReasonOperationNotInterrupted,
 			metadata: map[string]string{"operation": "operations/op-2", "state": "RUNNING"},
 		},
 		{
 			name:   "abandon_finished_operation",
 			snap:   withOp(operation("op-2", dcctlv1.Operation_SUCCEEDED, dcB, dcB), nil),
 			action: Abandon, params: Params{Operation: "op-2"},
-			code: codes.FailedPrecondition, reason: apierr.ReasonOperationNotInterrupted,
+			code: codes.FailedPrecondition, reason: errinfo.ReasonOperationNotInterrupted,
 			metadata: map[string]string{"operation": "operations/op-2", "state": "SUCCEEDED"},
 		},
 		{
 			name: "resume_missing_operation",
 			snap: snap(nil), action: Resume, params: Params{Operation: "op-2"},
-			code: codes.NotFound, reason: apierr.ReasonOperationNotFound,
+			code: codes.NotFound, reason: errinfo.ReasonOperationNotFound,
 			metadata: map[string]string{"operation": "operations/op-2"},
 		},
 		{
@@ -448,12 +447,12 @@ func TestRefusal_factsOfCoordinationChecks(t *testing.T) {
 				}
 			}),
 			action: Abandon, params: Params{Operation: "op-2"},
-			code: codes.FailedPrecondition, reason: apierr.ReasonPreflightFailed,
+			code: codes.FailedPrecondition, reason: errinfo.ReasonPreflightFailed,
 		},
 		{
 			name: "another_datacenter_leads",
 			snap: snap(nil), action: Demote, params: Params{Datacenter: dcA},
-			code: codes.Unavailable, reason: apierr.ReasonLeaderUnavailable,
+			code: codes.Unavailable, reason: errinfo.ReasonLeaderUnavailable,
 			metadata: map[string]string{"datacenters": dcA},
 		},
 		{
@@ -462,7 +461,7 @@ func TestRefusal_factsOfCoordinationChecks(t *testing.T) {
 				d, _ := s.Datacenter(dcB)
 				d.Services.Data.Dcctl[0].Status = "critical"
 			}),
-			code: codes.Unavailable, reason: apierr.ReasonLeaderUnavailable,
+			code: codes.Unavailable, reason: errinfo.ReasonLeaderUnavailable,
 			metadata: map[string]string{"instance": "dcctl-" + dcB},
 		},
 	}
@@ -476,7 +475,7 @@ func TestRefusal_factsOfCoordinationChecks(t *testing.T) {
 
 			v := verdict(t, newInput(tt.snap(t), action, params), check.Confirmations{})
 
-			st, ok := status.FromError(answer.Refusal(v, nil, dcctlv1.Operation_MODE_UNSPECIFIED))
+			st, ok := errinfo.Status(answer.Refusal(v, nil, dcctlv1.Operation_MODE_UNSPECIFIED))
 			require.True(t, ok)
 			assert.Equal(t, tt.code, st.Code(), st.Message())
 

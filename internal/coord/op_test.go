@@ -158,6 +158,9 @@ func TestCheckIdleInvalid(t *testing.T) {
 	st, info := errorInfo(t, err)
 	assert.Equal(t, codes.FailedPrecondition, st.Code())
 	assert.NotContains(t, info.GetMetadata(), "operation")
+	assert.Equal(t, "dcctl/op in dc_a cannot be read and may hold an unfinished operation", st.Message(),
+		"the read error stays out of the message")
+	assert.Contains(t, running.Error(), running.Err.Error(), "the log keeps the read error")
 }
 
 func TestCheckIdleSkipsUnreachable(t *testing.T) {

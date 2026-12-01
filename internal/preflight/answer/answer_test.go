@@ -8,12 +8,11 @@ import (
 	"go.uber.org/goleak"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/check"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 )
 
@@ -131,7 +130,7 @@ func decode(t *testing.T, err error) refusal {
 
 	require.Error(t, err)
 
-	st, ok := status.FromError(err)
+	st, ok := errinfo.Status(err)
 	require.True(t, ok, "%v is a gRPC status", err)
 
 	out := refusal{code: st.Code(), message: st.Message()}
@@ -150,7 +149,7 @@ func decode(t *testing.T, err error) refusal {
 	}
 
 	require.NotNil(t, out.info, "ErrorInfo")
-	assert.Equal(t, apierr.Domain, out.info.GetDomain())
+	assert.Equal(t, errinfo.Domain, out.info.GetDomain())
 
 	return out
 }
@@ -209,52 +208,52 @@ func TestRefusal_specialReasons(t *testing.T) {
 		name     string
 		failed   check.Check
 		code     codes.Code
-		reason   apierr.Reason
+		reason   errinfo.Reason
 		message  string
 		metadata map[string]string
 	}{
 		{
 			name: "operation_running", failed: operationRunning,
-			code: codes.FailedPrecondition, reason: apierr.ReasonOperationRunning,
+			code: codes.FailedPrecondition, reason: errinfo.ReasonOperationRunning,
 			message: "operation operations/op-2 is running", metadata: map[string]string{"operation": "operations/op-2"},
 		},
 		{
 			name: "operation_not_interrupted", failed: opNotInterrupted,
-			code: codes.FailedPrecondition, reason: apierr.ReasonOperationNotInterrupted,
+			code: codes.FailedPrecondition, reason: errinfo.ReasonOperationNotInterrupted,
 			message:  "operations/op-2 is running",
 			metadata: map[string]string{"operation": "operations/op-2", "state": "RUNNING"},
 		},
 		{
 			name: "operation_not_found", failed: opNotFound,
-			code: codes.NotFound, reason: apierr.ReasonOperationNotFound,
+			code: codes.NotFound, reason: errinfo.ReasonOperationNotFound,
 			message: "operations/op-2 is not found", metadata: map[string]string{"operation": "operations/op-2"},
 		},
 		{
 			name: "lock_busy", failed: lockHeld,
-			code: codes.Aborted, reason: apierr.ReasonLockBusy,
+			code: codes.Aborted, reason: errinfo.ReasonLockBusy,
 			message:  "dcctl/lock in dc_b is held by instance dcctl-dc_a of dc_a for operation op-9",
 			metadata: map[string]string{"holder": "dcctl-dc_a", "datacenter": "datacenters/dc_a", "operation": "operations/op-9"},
 		},
 		{
 			name: "lock_unreachable", failed: lockUnknown,
-			code: codes.Unavailable, reason: apierr.ReasonLockUnavailable,
+			code: codes.Unavailable, reason: errinfo.ReasonLockUnavailable,
 			message:  "dcctl/lock not taken: no kv answered (dc_a, dc_b)",
 			metadata: map[string]string{"datacenters": "dc_a,dc_b"},
 		},
 		{
 			name: "operation_unreachable", failed: operationUnknown,
-			code: codes.Unavailable, reason: apierr.ReasonLockUnavailable,
+			code: codes.Unavailable, reason: errinfo.ReasonLockUnavailable,
 			message:  "dcctl/lock not taken: no kv answered (dc_a, dc_b)",
 			metadata: map[string]string{"datacenters": "dc_a,dc_b"},
 		},
 		{
 			name: "leader_unavailable", failed: leaderDown,
-			code: codes.Unavailable, reason: apierr.ReasonLeaderUnavailable,
+			code: codes.Unavailable, reason: errinfo.ReasonLeaderUnavailable,
 			message: "the leading instance is critical in Consul", metadata: map[string]string{"instance": "dcctl-dc_b"},
 		},
 		{
 			name: "leader_in_another_datacenter", failed: leaderElsewhere,
-			code: codes.Unavailable, reason: apierr.ReasonLeaderUnavailable,
+			code: codes.Unavailable, reason: errinfo.ReasonLeaderUnavailable,
 			message:  "this instance does not lead the action, its datacenter is dc_b",
 			metadata: map[string]string{"datacenters": "dc_a,dc_c"},
 		},
@@ -284,20 +283,20 @@ func TestRefusal_precedence(t *testing.T) {
 	tests := []struct {
 		name   string
 		checks []check.Check
-		want   apierr.Reason
+		want   errinfo.Reason
 	}{
-		{name: "not_interrupted_over_lock", checks: []check.Check{lockHeld, opNotInterrupted}, want: apierr.ReasonOperationNotInterrupted},
-		{name: "not_found_over_leader", checks: []check.Check{leaderDown, opNotFound}, want: apierr.ReasonOperationNotFound},
-		{name: "operation_over_lock", checks: []check.Check{lockHeld, operationRunning}, want: apierr.ReasonOperationRunning},
-		{name: "operation_over_leader", checks: []check.Check{leaderDown, operationRunning}, want: apierr.ReasonOperationRunning},
-		{name: "lock_over_leader", checks: []check.Check{leaderDown, lockHeld}, want: apierr.ReasonLockBusy},
-		{name: "busy_over_unreachable", checks: []check.Check{operationUnknown, lockHeld}, want: apierr.ReasonLockBusy},
-		{name: "operation_over_unreachable", checks: []check.Check{lockUnknown, operationRunning}, want: apierr.ReasonOperationRunning},
-		{name: "unreachable_kv_over_leader", checks: []check.Check{leaderDown, operationUnknown, lockUnknown}, want: apierr.ReasonLockUnavailable},
-		{name: "unreadable_copy_lets_lock", checks: []check.Check{operationUnreadable, lockHeld}, want: apierr.ReasonLockBusy},
-		{name: "unreadable_copy_lets_leader", checks: []check.Check{operationUnreadable, leaderDown}, want: apierr.ReasonLeaderUnavailable},
-		{name: "special_over_blocked", checks: []check.Check{lagTooBig, leaderDown}, want: apierr.ReasonLeaderUnavailable},
-		{name: "all", checks: []check.Check{leaderDown, lockHeld, lagTooBig, operationRunning}, want: apierr.ReasonOperationRunning},
+		{name: "not_interrupted_over_lock", checks: []check.Check{lockHeld, opNotInterrupted}, want: errinfo.ReasonOperationNotInterrupted},
+		{name: "not_found_over_leader", checks: []check.Check{leaderDown, opNotFound}, want: errinfo.ReasonOperationNotFound},
+		{name: "operation_over_lock", checks: []check.Check{lockHeld, operationRunning}, want: errinfo.ReasonOperationRunning},
+		{name: "operation_over_leader", checks: []check.Check{leaderDown, operationRunning}, want: errinfo.ReasonOperationRunning},
+		{name: "lock_over_leader", checks: []check.Check{leaderDown, lockHeld}, want: errinfo.ReasonLockBusy},
+		{name: "busy_over_unreachable", checks: []check.Check{operationUnknown, lockHeld}, want: errinfo.ReasonLockBusy},
+		{name: "operation_over_unreachable", checks: []check.Check{lockUnknown, operationRunning}, want: errinfo.ReasonOperationRunning},
+		{name: "unreachable_kv_over_leader", checks: []check.Check{leaderDown, operationUnknown, lockUnknown}, want: errinfo.ReasonLockUnavailable},
+		{name: "unreadable_copy_lets_lock", checks: []check.Check{operationUnreadable, lockHeld}, want: errinfo.ReasonLockBusy},
+		{name: "unreadable_copy_lets_leader", checks: []check.Check{operationUnreadable, leaderDown}, want: errinfo.ReasonLeaderUnavailable},
+		{name: "special_over_blocked", checks: []check.Check{lagTooBig, leaderDown}, want: errinfo.ReasonLeaderUnavailable},
+		{name: "all", checks: []check.Check{leaderDown, lockHeld, lagTooBig, operationRunning}, want: errinfo.ReasonOperationRunning},
 	}
 
 	for _, tt := range tests {
@@ -316,7 +315,7 @@ func TestRefusal_preflightFailed(t *testing.T) {
 	got := decode(t, refuse(checks, check.Confirmations{MaxDiscardBytes: 4096}, dcctlv1.Operation_QUORUM))
 
 	assert.Equal(t, codes.FailedPrecondition, got.code)
-	assert.Equal(t, string(apierr.ReasonPreflightFailed), got.info.GetReason())
+	assert.Equal(t, string(errinfo.ReasonPreflightFailed), got.info.GetReason())
 	assert.Equal(t, "preflight failed: patroni.target_lag, patroni.not_paused", got.message)
 	assert.Empty(t, got.info.GetMetadata())
 	requireViolations(t, []*errdetails.PreconditionFailure_Violation{
@@ -347,7 +346,7 @@ func TestRefusal_unknownDiscardAmount(t *testing.T) {
 	got := decode(t, refuse(checks, check.Confirmations{MaxDiscardBytes: 1 << 40}, dcctlv1.Operation_QUORUM))
 
 	assert.Equal(t, codes.FailedPrecondition, got.code)
-	assert.Equal(t, string(apierr.ReasonPreflightFailed), got.info.GetReason())
+	assert.Equal(t, string(errinfo.ReasonPreflightFailed), got.info.GetReason())
 	requireViolations(t, []*errdetails.PreconditionFailure_Violation{
 		violation("check", "patroni.divergence",
 			"the divergence of dc_a is not known (the amount to discard is not known, no max_discard_bytes covers it)"),
@@ -361,7 +360,7 @@ func TestRefusal_specialIDWithUnknownResult(t *testing.T) {
 
 	got := decode(t, refuse([]check.Check{odd}, check.Confirmations{}, dcctlv1.Operation_QUORUM))
 
-	assert.Equal(t, string(apierr.ReasonPreflightFailed), got.info.GetReason())
+	assert.Equal(t, string(errinfo.ReasonPreflightFailed), got.info.GetReason())
 }
 
 func TestRefusal_confirmationRequired(t *testing.T) {
@@ -370,8 +369,8 @@ func TestRefusal_confirmationRequired(t *testing.T) {
 	got := decode(t, refuse(checks, check.Confirmations{NotMaxLSN: true, MaxDiscardBytes: 4096}, dcctlv1.Operation_FORCED))
 
 	assert.Equal(t, codes.FailedPrecondition, got.code)
-	assert.Equal(t, string(apierr.ReasonConfirmationRequired), got.info.GetReason())
-	assert.Equal(t, "dcctl.confirmation.required", apierr.Reason(got.info.GetReason()).ID())
+	assert.Equal(t, string(errinfo.ReasonConfirmationRequired), got.info.GetReason())
+	assert.Equal(t, "dcctl.confirmation.required", errinfo.Reason(got.info.GetReason()).ID())
 	assert.Equal(t, "confirmation required: isolation, max_discard_bytes", got.message)
 	requireViolations(t, []*errdetails.PreconditionFailure_Violation{
 		violation("confirmation", "isolation", "the old primary must be isolated"),
@@ -397,7 +396,7 @@ func TestRefusal_operationCopyUnreadable(t *testing.T) {
 	got := decode(t, refuse(checks, check.Confirmations{}, dcctlv1.Operation_QUORUM))
 
 	assert.Equal(t, codes.FailedPrecondition, got.code)
-	assert.Equal(t, string(apierr.ReasonPreflightFailed), got.info.GetReason())
+	assert.Equal(t, string(errinfo.ReasonPreflightFailed), got.info.GetReason())
 	assert.Equal(t, "preflight failed: coord.no_operation", got.message)
 	requireViolations(t, []*errdetails.PreconditionFailure_Violation{
 		violation("check", "coord.no_operation", "dcctl/op in dc_a cannot be read: invalid"),
@@ -425,18 +424,18 @@ func TestRefusal_operationFactsMissing(t *testing.T) {
 
 			got := decode(t, refuse([]check.Check{c}, check.Confirmations{}, dcctlv1.Operation_QUORUM))
 
-			assert.Equal(t, string(apierr.ReasonPreflightFailed), got.info.GetReason())
+			assert.Equal(t, string(errinfo.ReasonPreflightFailed), got.info.GetReason())
 		})
 	}
 }
 
-// An error Refusal cannot answer with is not a status: the API logs it and answers
+// An error Refusal cannot answer with carries no status: the API logs it and answers
 // with a fixed message.
 func TestRefusal_unknownOutcome(t *testing.T) {
 	err := answer.Refusal(check.Verdict{Outcome: "later"}, plan, dcctlv1.Operation_QUORUM)
 
 	require.Error(t, err)
-	_, ok := status.FromError(err)
+	_, ok := errinfo.Status(err)
 	assert.False(t, ok, "%v is not a gRPC status", err)
 }
 
@@ -447,7 +446,7 @@ func TestRefusal_factsStructCannotHold(t *testing.T) {
 	err := refuse([]check.Check{bad}, check.Confirmations{}, dcctlv1.Operation_QUORUM)
 
 	require.Error(t, err)
-	_, ok := status.FromError(err)
+	_, ok := errinfo.Status(err)
 	assert.False(t, ok, "%v is not a gRPC status", err)
 }
 

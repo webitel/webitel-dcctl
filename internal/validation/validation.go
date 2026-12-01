@@ -4,7 +4,6 @@ package validation
 
 import (
 	"context"
-	"errors"
 
 	"buf.build/go/protovalidate"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
@@ -13,7 +12,9 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-go-kit/pkg/errors"
+
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 // UnaryServerInterceptor rejects a request that breaks its rules with
@@ -76,5 +77,5 @@ func validate(v protovalidate.Validator, req any) error {
 		})
 	}
 
-	return apierr.New(apierr.ReasonRequestInvalid, "invalid request", bad)
+	return errors.New("invalid request", errinfo.WithReason(errinfo.ReasonRequestInvalid), errinfo.WithDetails(bad))
 }

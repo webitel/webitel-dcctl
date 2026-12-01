@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
@@ -84,11 +84,11 @@ func TestResolve_preconditions(t *testing.T) {
 		world     func(t *testing.T) *world
 		winner    string
 		isolation bool
-		reason    apierr.Reason
+		reason    errinfo.Reason
 	}{
-		{name: "isolation not confirmed", world: newConflictWorld, winner: dcB, reason: apierr.ReasonConfirmationRequired},
-		{name: "winner not a side", world: newConflictWorld, winner: dcC, isolation: true, reason: apierr.ReasonPreflightFailed},
-		{name: "no conflict", world: newWorld, winner: dcA, isolation: true, reason: apierr.ReasonPreflightFailed},
+		{name: "isolation not confirmed", world: newConflictWorld, winner: dcB, reason: errinfo.ReasonConfirmationRequired},
+		{name: "winner not a side", world: newConflictWorld, winner: dcC, isolation: true, reason: errinfo.ReasonPreflightFailed},
+		{name: "no conflict", world: newWorld, winner: dcA, isolation: true, reason: errinfo.ReasonPreflightFailed},
 	}
 
 	for _, tt := range tests {
@@ -103,7 +103,7 @@ func TestResolve_preconditions(t *testing.T) {
 				p.Preflight.Params.Datacenter = tt.winner
 
 				_, err := w.startPlan(p)
-				require.Equal(t, tt.reason, apierr.ReasonOf(err), "%v", err)
+				require.Equal(t, tt.reason, errinfo.ReasonOf(err), "%v", err)
 				assert.Equal(t, before, w.voterStates())
 			})
 		})
@@ -239,7 +239,7 @@ func TestResolve_abandon(t *testing.T) {
 			w.voters[2].set(func(v *fakeVoter) { v.getErr = unreachable() })
 
 			_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
-			require.Equal(t, apierr.ReasonPreflightFailed, apierr.ReasonOf(err), "%v", err)
+			require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
 			assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op().GetState())
 
 			view, err := w.coord.Read(t.Context())
@@ -292,7 +292,7 @@ func TestResolve_abandon(t *testing.T) {
 				held := w.voterStates()
 
 				_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
-				require.Equal(t, apierr.ReasonPreflightFailed, apierr.ReasonOf(err), "%v", err)
+				require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
 
 				view, err := w.coord.Read(t.Context())
 				require.NoError(t, err)

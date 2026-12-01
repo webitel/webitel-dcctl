@@ -15,8 +15,10 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/webitel/webitel-go-kit/pkg/errors"
+
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 func succeedingWatch(e *env) {
@@ -103,7 +105,7 @@ func TestYesSendsOnlyTheFlags(t *testing.T) {
 
 func TestYesFailsWithTheFactsOfARefusal(t *testing.T) {
 	e := newEnv(t)
-	e.script(failWith(refusal(apierr.ReasonConfirmationRequired, "confirmation required",
+	e.script(failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required",
 		isolationCheck(map[string]any{"mode": "forced_only"}))))
 
 	res := e.run("failover", "dc_b", "--yes")
@@ -138,7 +140,7 @@ func TestDryRun(t *testing.T) {
 
 func TestDryRunRefused(t *testing.T) {
 	e := newEnv(t)
-	e.script(failWith(refusal(apierr.ReasonPreflightFailed, "preflight failed: patroni.target_lag",
+	e.script(failWith(refusal(errinfo.ReasonPreflightFailed, "preflight failed: patroni.target_lag",
 		testCheck("patroni.target_lag", dcctlv1.Check_FAIL, dcctlv1.Check_BLOCK, "dc_b lags 52428800 bytes"))))
 
 	res := e.run("switch", "dc_b", "--dry-run")
@@ -150,7 +152,7 @@ func TestDryRunRefused(t *testing.T) {
 
 func TestDryRunNeedsFlagsForConfirmations(t *testing.T) {
 	e := newEnv(t)
-	e.script(failWith(refusal(apierr.ReasonConfirmationRequired, "confirmation required", isolationCheck(nil))))
+	e.script(failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", isolationCheck(nil))))
 
 	res := e.run("failover", "dc_b", "--dry-run")
 
@@ -160,7 +162,7 @@ func TestDryRunNeedsFlagsForConfirmations(t *testing.T) {
 
 	e = newEnv(t)
 	e.script(
-		failWith(refusal(apierr.ReasonConfirmationRequired, "confirmation required", isolationCheck(nil))),
+		failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", isolationCheck(nil))),
 		answer(planOf(isolationCheck(nil))),
 	)
 
@@ -194,7 +196,7 @@ func TestDetach(t *testing.T) {
 }
 
 func TestFailoverAsksForConfirmations(t *testing.T) {
-	asked := refusal(apierr.ReasonConfirmationRequired, "confirmation required",
+	asked := refusal(errinfo.ReasonConfirmationRequired, "confirmation required",
 		isolationCheck(map[string]any{"mode": "forced_only"}),
 		confirmCheck("patroni.target_max_lsn", confNotMaxLSN, nil))
 	covered := planOf(isolationCheck(map[string]any{"mode": "forced_only"}), confirmCheck("patroni.target_max_lsn", confNotMaxLSN, nil))
@@ -234,7 +236,7 @@ func TestFailoverAsksForConfirmations(t *testing.T) {
 
 // An answer given to some facts does not stand for other facts.
 func TestChangedFactsAreAskedAgain(t *testing.T) {
-	first := refusal(apierr.ReasonConfirmationRequired, "confirmation required", isolationCheck(map[string]any{"voters": "a"}))
+	first := refusal(errinfo.ReasonConfirmationRequired, "confirmation required", isolationCheck(map[string]any{"voters": "a"}))
 	second := planOf(isolationCheck(map[string]any{"voters": "b"}))
 
 	e := newEnv(t)
@@ -259,9 +261,9 @@ func TestFactsChangedUnderTheTypedName(t *testing.T) {
 	e.stdin = "y\ndc_b\ny\ndc_b\n"
 	succeedingWatch(e)
 	e.script(
-		failWith(refusal(apierr.ReasonConfirmationRequired, "x", a)), // dry-run 1
+		failWith(refusal(errinfo.ReasonConfirmationRequired, "x", a)), // dry-run 1
 		answer(planOf(a)), // dry-run 2, with the isolation
-		failWith(refusal(apierr.ReasonConfirmationRequired, "facts changed", b)), // the start
+		failWith(refusal(errinfo.ReasonConfirmationRequired, "facts changed", b)), // the start
 		answer(planOf(b)), // dry-run 3: the isolation of the operator is for facts a
 		answer(planOf(b)), // dry-run 4
 		answer(testOperation("op7", dcctlv1.Operation_RUNNING)),
@@ -284,7 +286,7 @@ func TestDiscardBytes(t *testing.T) {
 		e.stdin = "y\ndc_a\n"
 		succeedingWatch(e)
 		e.script(
-			failWith(refusal(apierr.ReasonConfirmationRequired, "x", divergence(4096))),
+			failWith(refusal(errinfo.ReasonConfirmationRequired, "x", divergence(4096))),
 			answer(planOf(divergence(4096))),
 			answer(testOperation("op7", dcctlv1.Operation_RUNNING)),
 		)
@@ -305,7 +307,7 @@ func TestDiscardBytes(t *testing.T) {
 		e.stdin = "dc_a\n"
 		succeedingWatch(e)
 		e.script(
-			failWith(refusal(apierr.ReasonConfirmationRequired, "x", divergence(4096))),
+			failWith(refusal(errinfo.ReasonConfirmationRequired, "x", divergence(4096))),
 			answer(planOf(divergence(4096))),
 			answer(testOperation("op7", dcctlv1.Operation_RUNNING)),
 		)
@@ -323,7 +325,7 @@ func TestDiscardBytes(t *testing.T) {
 
 	t.Run("a flag below the amount is an error", func(t *testing.T) {
 		e := newEnv(t)
-		e.script(failWith(refusal(apierr.ReasonConfirmationRequired, "x", divergence(4096))))
+		e.script(failWith(refusal(errinfo.ReasonConfirmationRequired, "x", divergence(4096))))
 
 		res := e.run("demote", "dc_a", "--max-discard-bytes", "10")
 
@@ -352,10 +354,10 @@ func TestDiscardBytes(t *testing.T) {
 		e.stdin = "dc_a\n"
 		succeedingWatch(e)
 		e.script(
-			failWith(refusal(apierr.ReasonConfirmationRequired, "x", divergence(4096))),
+			failWith(refusal(errinfo.ReasonConfirmationRequired, "x", divergence(4096))),
 			answer(planOf(divergence(4096))),
-			failWith(refusal(apierr.ReasonConfirmationRequired, "x", divergence(20000))),
-			failWith(refusal(apierr.ReasonConfirmationRequired, "x", divergence(20000))),
+			failWith(refusal(errinfo.ReasonConfirmationRequired, "x", divergence(20000))),
+			failWith(refusal(errinfo.ReasonConfirmationRequired, "x", divergence(20000))),
 		)
 
 		res := e.run("demote", "dc_a", "--max-discard-bytes", "5000")
@@ -366,7 +368,7 @@ func TestDiscardBytes(t *testing.T) {
 
 	t.Run("an amount the server does not tell", func(t *testing.T) {
 		e := newEnv(t)
-		e.script(failWith(refusal(apierr.ReasonConfirmationRequired, "x",
+		e.script(failWith(refusal(errinfo.ReasonConfirmationRequired, "x",
 			confirmCheck("patroni.divergence", confMaxDiscard, nil))))
 
 		res := e.run("demote", "dc_a")
@@ -380,7 +382,7 @@ func TestDiscardBytes(t *testing.T) {
 func TestUnknownConfirmationBlocksTheAction(t *testing.T) {
 	e := newEnv(t)
 	e.stdin = "y\ndc_b\n"
-	e.script(failWith(refusal(apierr.ReasonConfirmationRequired, "x", confirmCheck("x.new", "teleport", nil))))
+	e.script(failWith(refusal(errinfo.ReasonConfirmationRequired, "x", confirmCheck("x.new", "teleport", nil))))
 
 	res := e.run("failover", "dc_b", "--confirm-isolation")
 
@@ -496,7 +498,7 @@ func TestAbandon(t *testing.T) {
 }
 
 func TestStartIsRepeatedWithTheSameRequestID(t *testing.T) {
-	unavailable := failWith(apierr.New(apierr.ReasonLeaderUnavailable, "the leading instance did not answer in time"))
+	unavailable := failWith(errinfo.Error(errors.New("the leading instance did not answer in time", errinfo.WithReason(errinfo.ReasonLeaderUnavailable))))
 
 	t.Run("it works the second time", func(t *testing.T) {
 		e := newEnv(t)
@@ -537,7 +539,7 @@ func TestStartIsRepeatedWithTheSameRequestID(t *testing.T) {
 
 	t.Run("a refusal is not repeated", func(t *testing.T) {
 		e := newEnv(t)
-		e.script(failWith(apierr.New(apierr.ReasonLockBusy, "busy")))
+		e.script(failWith(errinfo.Error(errors.New("busy", errinfo.WithReason(errinfo.ReasonLockBusy)))))
 
 		assert.Equal(t, ExitFailed, e.run("switch", "dc_b", "--yes").code)
 		assert.Len(t, e.api.requests(rpcSwitch), 1)
@@ -592,25 +594,26 @@ func TestFinalStatesOfAnAction(t *testing.T) {
 // Every refusal of the API ends the command with the same code; the message
 // tells which one it is by the reason.
 func TestRefusalsOfActions(t *testing.T) {
-	for _, r := range apierr.Reasons() {
+	for _, r := range errinfo.Reasons() {
 		t.Run(string(r), func(t *testing.T) {
 			e := newEnv(t)
-			e.script(failWith(apierr.Status(r, "refused", map[string]string{"operation": "operations/op9"}).Err()))
+			e.script(failWith(errinfo.Error(errors.New("refused", errinfo.WithReason(r),
+				errinfo.WithMetadata(map[string]string{"operation": "operations/op9"})))))
 
 			res := e.run("switch", "dc_b", "--yes")
 
 			assert.Equal(t, ExitFailed, res.code)
 			assert.NotEqual(t, ExitInterrupted, res.code)
 
-			if r != apierr.ReasonAuthenticationRequired {
+			if r != errinfo.ReasonAuthenticationRequired {
 				assert.Contains(t, res.stderr, "["+string(r)+"]")
 			}
 		})
 	}
 
 	e := newEnv(t)
-	e.script(failWith(apierr.Status(apierr.ReasonOperationRunning, "an operation is running",
-		map[string]string{"operation": "operations/op9"}).Err()))
+	e.script(failWith(errinfo.Error(errors.New("an operation is running", errinfo.WithReason(errinfo.ReasonOperationRunning),
+		errinfo.WithMetadata(map[string]string{"operation": "operations/op9"})))))
 
 	res := e.run("switch", "dc_b", "--yes")
 	assert.Contains(t, res.stderr, "webitel-dcctl watch op9")
@@ -740,7 +743,7 @@ func (s *syncBuffer) String() string {
 // on all the same, before the name is typed.
 func TestFlagAnswerShowsTheFacts(t *testing.T) {
 	iso := isolationCheck(map[string]any{"mode": "forced_only", "last_seen": "A-was-primary-at-10:14"})
-	asked := failWith(refusal(apierr.ReasonConfirmationRequired, "x", iso))
+	asked := failWith(refusal(errinfo.ReasonConfirmationRequired, "x", iso))
 
 	t.Run("before the typed name", func(t *testing.T) {
 		e := newEnv(t)
@@ -819,7 +822,7 @@ func TestCtrlCAtThePrompt(t *testing.T) {
 			if name == "typed name" {
 				e.script(answer(planOf()))
 			} else {
-				e.script(failWith(refusal(apierr.ReasonConfirmationRequired, "x", isolationCheck(nil))))
+				e.script(failWith(refusal(errinfo.ReasonConfirmationRequired, "x", isolationCheck(nil))))
 			}
 
 			pr, pw := io.Pipe()
@@ -886,7 +889,7 @@ func TestCtrlCOnTheCall(t *testing.T) {
 				close(started)
 				<-release
 
-				return nil, apierr.New(apierr.ReasonLockBusy, "late")
+				return nil, errinfo.Error(errors.New("late", errinfo.WithReason(errinfo.ReasonLockBusy)))
 			}
 
 			ctx, cancel := context.WithCancel(t.Context())

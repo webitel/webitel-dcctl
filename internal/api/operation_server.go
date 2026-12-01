@@ -11,11 +11,12 @@ import (
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
+	"github.com/webitel/webitel-go-kit/pkg/errors"
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 const defaultPageSize = 50
@@ -65,7 +66,7 @@ func (s *OperationServer) ListOperations(ctx context.Context, req *dcctlv1.ListO
 	}
 
 	if !slices.ContainsFunc(view.Copies, readable) {
-		return nil, apierr.KVUnavailable("no copy of dcctl/op is readable", unreadable(view))
+		return nil, errinfo.KVUnavailable("no copy of dcctl/op is readable", unreadable(view))
 	}
 
 	ops := operations(view)
@@ -112,7 +113,7 @@ func lookup(view coord.OpView, name string) (*dcctlv1.Operation, error) {
 		return nil, operationNotFound(name)
 	}
 
-	return nil, apierr.KVUnavailable("the operation may be in a copy of dcctl/op that is not readable", unreadable(view))
+	return nil, errinfo.KVUnavailable("the operation may be in a copy of dcctl/op that is not readable", unreadable(view))
 }
 
 // unreadable returns the datacenters whose copy of dcctl/op was not read. The
@@ -202,14 +203,15 @@ func decodePageToken(token string) (*pagePosition, error) {
 }
 
 func operationNotFound(name string) error {
-	return apierr.Status(apierr.ReasonOperationNotFound, "operation not found",
-		map[string]string{"operation": name}).Err()
+	return errors.New("operation not found", errinfo.WithReason(errinfo.ReasonOperationNotFound),
+		errinfo.WithMetadata(map[string]string{"operation": name}))
 }
 
 func invalidPageToken() error {
-	return apierr.New(apierr.ReasonRequestInvalid, "invalid request", &errdetails.BadRequest{
-		FieldViolations: []*errdetails.BadRequest_FieldViolation{
-			{Field: "page_token", Description: "is not a token of this service"},
-		},
-	})
+	return errors.New("invalid request", errinfo.WithReason(errinfo.ReasonRequestInvalid),
+		errinfo.WithDetails(&errdetails.BadRequest{
+			FieldViolations: []*errdetails.BadRequest_FieldViolation{
+				{Field: "page_token", Description: "is not a token of this service"},
+			},
+		}))
 }

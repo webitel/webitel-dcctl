@@ -1,17 +1,15 @@
-// Package apierr holds the error contract of the dcctl API: the ErrorInfo
-// domain, the reasons gRPC clients match on, the ids HTTP clients match on
-// and the gRPC code of each reason.
-package apierr
+// Package errinfo holds the error contract of the dcctl API: the
+// google.rpc.ErrorInfo domain, the reasons gRPC clients match on, the ids
+// HTTP clients match on and the gRPC code of each reason.
+//
+// A dcctl error is a webitel-go-kit error with a reason attached by
+// [WithReason], and optionally metadata and details. [Status] turns it into
+// the gRPC status the API answers with, and [UnaryServerInterceptor] and
+// [StreamServerInterceptor] do so for every call of a server; [InfoOf] and
+// [ReasonOf] read the ErrorInfo back on both sides of a call.
+package errinfo
 
-import (
-	"errors"
-	"strings"
-
-	"google.golang.org/genproto/googleapis/rpc/errdetails"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/protoadapt"
-)
+import "google.golang.org/grpc/codes"
 
 // Domain is the google.rpc.ErrorInfo domain of every dcctl error.
 const Domain = "dcctl.webitel.com"
@@ -105,63 +103,4 @@ func (r Reason) Code() codes.Code {
 	}
 
 	return e.code
-}
-
-// New returns a gRPC status error with the code of r, msg and the details,
-// after an ErrorInfo with r.
-func New(r Reason, msg string, details ...protoadapt.MessageV1) error {
-	return Status(r, msg, nil, details...).Err()
-}
-
-// KVUnavailable returns the KV_UNAVAILABLE error with msg. datacenters are
-// the datacenters whose Consul KV could not be read; the metadata lists them
-// in `datacenters`, comma separated, and leaves the key out when there are
-// none.
-func KVUnavailable(msg string, datacenters []string) error {
-	var md map[string]string
-	if len(datacenters) > 0 {
-		md = map[string]string{"datacenters": strings.Join(datacenters, ",")}
-	}
-
-	return Status(ReasonKVUnavailable, msg, md).Err()
-}
-
-// InfoOf returns the dcctl ErrorInfo of the gRPC status in the chain of err,
-// nil when there is none.
-func InfoOf(err error) *errdetails.ErrorInfo {
-	var gs interface{ GRPCStatus() *status.Status }
-	if !errors.As(err, &gs) {
-		return nil
-	}
-
-	for _, d := range gs.GRPCStatus().Details() {
-		if info, ok := d.(*errdetails.ErrorInfo); ok && info.GetDomain() == Domain {
-			return info
-		}
-	}
-
-	return nil
-}
-
-// ReasonOf returns the reason of [InfoOf], "" without one.
-func ReasonOf(err error) Reason {
-	return Reason(InfoOf(err).GetReason())
-}
-
-// Status returns the gRPC status of [New] with metadata in its ErrorInfo,
-// for an error type that implements GRPCStatus.
-func Status(r Reason, msg string, metadata map[string]string, details ...protoadapt.MessageV1) *status.Status {
-	st := status.New(r.Code(), msg)
-
-	withDetails, err := st.WithDetails(append(
-		[]protoadapt.MessageV1{&errdetails.ErrorInfo{Domain: Domain, Reason: string(r), Metadata: metadata}},
-		details...,
-	)...)
-	if err != nil {
-		// Only a detail that cannot be marshaled gets here; the code and
-		// message still reach the client.
-		return st
-	}
-
-	return withDetails
 }

@@ -19,9 +19,9 @@ import (
 	"github.com/webitel/webitel-go-kit/pkg/logging/logtest"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
 	"github.com/webitel/webitel-dcctl/internal/arbiter"
 	"github.com/webitel/webitel-dcctl/internal/arbiter/store"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 var (
@@ -75,10 +75,10 @@ func initialize(t *testing.T, s *arbiter.Server) (state, lease *dcctlv1.Record) 
 }
 
 // requireReason checks the code and the ErrorInfo reason of err.
-func requireReason(t *testing.T, err error, code codes.Code, reason apierr.Reason) *status.Status {
+func requireReason(t *testing.T, err error, code codes.Code, reason errinfo.Reason) *status.Status {
 	t.Helper()
 
-	st := status.Convert(err)
+	st := status.Convert(errinfo.Error(err))
 	require.Equal(t, code, st.Code(), "error = %v", err)
 
 	var info *errdetails.ErrorInfo
@@ -90,7 +90,7 @@ func requireReason(t *testing.T, err error, code codes.Code, reason apierr.Reaso
 	}
 
 	require.NotNil(t, info, "no ErrorInfo in %v", err)
-	assert.Equal(t, apierr.Domain, info.GetDomain())
+	assert.Equal(t, errinfo.Domain, info.GetDomain())
 	assert.Equal(t, string(reason), info.GetReason())
 
 	return st
@@ -100,7 +100,7 @@ func requireReason(t *testing.T, err error, code codes.Code, reason apierr.Reaso
 func mismatchRecord(t *testing.T, err error) *dcctlv1.Record {
 	t.Helper()
 
-	st := requireReason(t, err, codes.Aborted, apierr.ReasonEtagMismatch)
+	st := requireReason(t, err, codes.Aborted, errinfo.ReasonEtagMismatch)
 
 	for _, d := range st.Details() {
 		if r, ok := d.(*dcctlv1.Record); ok {
@@ -117,16 +117,16 @@ func TestUninitialized(t *testing.T) {
 	s, _ := newServer(t)
 
 	_, err := s.GetRecord(t.Context(), &dcctlv1.GetRecordRequest{Name: "records/state"})
-	requireReason(t, err, codes.FailedPrecondition, apierr.ReasonArbiterUninitialized)
+	requireReason(t, err, codes.FailedPrecondition, errinfo.ReasonArbiterUninitialized)
 
 	_, err = s.GetRecord(t.Context(), &dcctlv1.GetRecordRequest{Name: "records/lease"})
-	requireReason(t, err, codes.FailedPrecondition, apierr.ReasonArbiterUninitialized)
+	requireReason(t, err, codes.FailedPrecondition, errinfo.ReasonArbiterUninitialized)
 
 	_, err = update(t, s, "records/lease", "", leaseJSON, true)
-	requireReason(t, err, codes.FailedPrecondition, apierr.ReasonArbiterUninitialized)
+	requireReason(t, err, codes.FailedPrecondition, errinfo.ReasonArbiterUninitialized)
 
 	_, err = update(t, s, "records/state", "1", stateJSON, false)
-	requireReason(t, err, codes.FailedPrecondition, apierr.ReasonArbiterUninitialized)
+	requireReason(t, err, codes.FailedPrecondition, errinfo.ReasonArbiterUninitialized)
 }
 
 func TestCreateState(t *testing.T) {
@@ -148,7 +148,7 @@ func TestCreateState(t *testing.T) {
 	assert.True(t, proto.Equal(got, read), "GetRecord() = %v; want %v", read, got)
 
 	_, err = s.GetRecord(t.Context(), &dcctlv1.GetRecordRequest{Name: "records/lease"})
-	requireReason(t, err, codes.NotFound, apierr.ReasonRecordNotFound)
+	requireReason(t, err, codes.NotFound, errinfo.ReasonRecordNotFound)
 }
 
 func TestUpdate(t *testing.T) {
@@ -178,7 +178,7 @@ func TestUpdateMissingLease(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = update(t, s, "records/lease", state.GetEtag(), leaseJSON, false)
-	requireReason(t, err, codes.NotFound, apierr.ReasonRecordNotFound)
+	requireReason(t, err, codes.NotFound, errinfo.ReasonRecordNotFound)
 }
 
 func TestInvalidEtag(t *testing.T) {
@@ -200,7 +200,7 @@ func TestInvalidEtag(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := update(t, s, "records/state", tt.etag, nextJSON, tt.allowMissing)
-			requireReason(t, err, codes.InvalidArgument, apierr.ReasonRequestInvalid)
+			requireReason(t, err, codes.InvalidArgument, errinfo.ReasonRequestInvalid)
 		})
 	}
 }
@@ -211,11 +211,11 @@ func TestUnknownRecord(t *testing.T) {
 
 	for _, name := range []string{"records/journal", "state", ""} {
 		_, err := s.GetRecord(t.Context(), &dcctlv1.GetRecordRequest{Name: name})
-		st := requireReason(t, err, codes.InvalidArgument, apierr.ReasonRequestInvalid)
+		st := requireReason(t, err, codes.InvalidArgument, errinfo.ReasonRequestInvalid)
 		assert.Equal(t, []string{"name"}, violatedFields(st), "GetRecord(%q)", name)
 
 		_, err = update(t, s, name, "7", nextJSON, false)
-		st = requireReason(t, err, codes.InvalidArgument, apierr.ReasonRequestInvalid)
+		st = requireReason(t, err, codes.InvalidArgument, errinfo.ReasonRequestInvalid)
 		assert.Equal(t, []string{"record.name"}, violatedFields(st), "UpdateRecord(%q)", name)
 	}
 }

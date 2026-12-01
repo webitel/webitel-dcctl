@@ -3,7 +3,6 @@ package operation_test
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 	"sync"
@@ -23,6 +22,7 @@ import (
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/journal"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/operation"
@@ -678,9 +678,8 @@ func runningOp(id string, revision int64) *dcctlv1.Operation {
 
 // statusOf returns the gRPC status the API answers err with.
 func statusOf(err error) *status.Status {
-	var gs interface{ GRPCStatus() *status.Status }
-	if errors.As(err, &gs) {
-		return gs.GRPCStatus()
+	if st, ok := errinfo.Status(err); ok {
+		return st
 	}
 
 	return status.New(codes.Unknown, err.Error())

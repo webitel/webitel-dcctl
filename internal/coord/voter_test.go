@@ -26,6 +26,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/arbiter/store"
 	"github.com/webitel/webitel-dcctl/internal/config"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/source"
 	"github.com/webitel/webitel-dcctl/internal/source/consul"
@@ -215,7 +216,7 @@ func startArbiter(t *testing.T) *arbiter.Client {
 		ClientCAs:    ca.Pool,
 		ClientAuth:   tls.RequireAndVerifyClientCert,
 		MinVersion:   tls.VersionTLS13,
-	})))
+	})), grpc.ChainUnaryInterceptor(errinfo.UnaryServerInterceptor()))
 	srv.RegisterService(&dcctlv1.ArbiterService_ServiceDesc,
 		arbiter.NewServer(st, logging.New(logging.WithProvider(logtest.NewRecorder()))))
 

@@ -18,8 +18,10 @@ import (
 	grpccreds "google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/status"
 
+	"github.com/webitel/webitel-go-kit/pkg/errors"
+
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/apierr"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/testpki"
 )
 
@@ -326,7 +328,7 @@ func TestPasswordIsNeverPrinted(t *testing.T) {
 	cases := map[string]func(e *env) []string{
 		"auth failure": func(e *env) []string {
 			e.api.status = func(*dcctlv1.GetStatusRequest) (*dcctlv1.Status, error) {
-				return nil, apierr.New(apierr.ReasonAuthenticationRequired, "bad")
+				return nil, errinfo.Error(errors.New("bad", errinfo.WithReason(errinfo.ReasonAuthenticationRequired)))
 			}
 
 			return []string{"status"}
@@ -339,7 +341,7 @@ func TestPasswordIsNeverPrinted(t *testing.T) {
 			return []string{"status", "-o", "json"}
 		},
 		"refusal json": func(e *env) []string {
-			e.script(failWith(refusal(apierr.ReasonPreflightFailed, "x",
+			e.script(failWith(refusal(errinfo.ReasonPreflightFailed, "x",
 				testCheck("a.b", dcctlv1.Check_FAIL, dcctlv1.Check_BLOCK, "d"))))
 
 			return []string{"switch", "dc_b", "--yes", "-o", "json"}
