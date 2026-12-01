@@ -108,17 +108,28 @@ export interface PayloadGroup {
 	entries: readonly StateRecord[];
 }
 
-/** The payload entries by record: the effective one, each conflict side, the undetermined ones. */
+/**
+ * The payload entries by record: the effective one, each conflict side, the
+ * undetermined ones. A split record is never settled, so `effective_record` is
+ * absent while it lasts: the effective one is told by the generation and the
+ * active datacenter of the status.
+ */
 export const payloadGroups = (
 	status:
 		| Pick<
 				Status,
-				'payload_split_records' | 'effective_record' | 'conflict_records'
+				| 'payload_split_records'
+				| 'conflict_records'
+				| 'generation'
+				| 'active_datacenter'
 		  >
 		| undefined,
 ): PayloadGroup[] => {
 	const groups = new Map<string, PayloadGroup>();
-	const effective = status?.effective_record;
+	const isEffective = (entry: StateRecord): boolean =>
+		!!status?.generation &&
+		entry.generation === status.generation &&
+		entry.active_datacenter === status.active_datacenter;
 	for (const entry of payloadChoices(status)) {
 		const key = recordKey(entry);
 		const found = groups.get(key);
@@ -127,7 +138,7 @@ export const payloadGroups = (
 			continue;
 		}
 		let kind: PayloadGroupKind = 'undetermined';
-		if (effective && recordKey(effective) === key) kind = 'effective';
+		if (isEffective(entry)) kind = 'effective';
 		else if (
 			(status?.conflict_records ?? []).some((c) => recordKey(c) === key)
 		) {
