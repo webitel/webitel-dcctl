@@ -36,7 +36,8 @@ var (
 
 // OperationRunningError means a copy of dcctl/op holds an operation that is
 // not finished, or cannot be read and so may hold one. It is the dcctl error
-// OPERATION_RUNNING with metadata operation.
+// OPERATION_RUNNING with metadata operation. Its message leaves out Err, which
+// stays in Error for the log.
 type OperationRunningError struct {
 	// Name is the KV of the copy.
 	Name string
@@ -48,7 +49,16 @@ type OperationRunningError struct {
 
 func (e *OperationRunningError) Error() string {
 	if e.Operation == nil {
-		return fmt.Sprintf("%s in %s cannot be read and may hold an unfinished operation: %v", kv.OpKey, e.Name, e.Err)
+		return fmt.Sprintf("%s: %v", e.message(), e.Err)
+	}
+
+	return e.message()
+}
+
+// message is the text of the dcctl error of e.
+func (e *OperationRunningError) message() string {
+	if e.Operation == nil {
+		return fmt.Sprintf("%s in %s cannot be read and may hold an unfinished operation", kv.OpKey, e.Name)
 	}
 
 	return fmt.Sprintf("operation %s is %s in %s", e.Operation.GetName(), e.Operation.GetState(), e.Name)
@@ -63,7 +73,7 @@ func (e *OperationRunningError) As(target any) bool {
 		md = map[string]string{"operation": name}
 	}
 
-	return errors.As(kiterrors.New(e.Error(), errinfo.WithReason(errinfo.ReasonOperationRunning), errinfo.WithMetadata(md)), target)
+	return errors.As(kiterrors.New(e.message(), errinfo.WithReason(errinfo.ReasonOperationRunning), errinfo.WithMetadata(md)), target)
 }
 
 // OpCopy is dcctl/op as read from one KV.
