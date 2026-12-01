@@ -48,6 +48,8 @@ func Commands(o Options) []*cli.Command {
 		o.repointCommand(),
 		o.markRecoveredCommand(),
 		o.resolveCommand(),
+		o.chooseRecordCommand(),
+		o.reseedCommand(),
 		o.initCommand(),
 		o.initArbiterCommand(),
 		o.appsCommand(),

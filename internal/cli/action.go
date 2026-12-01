@@ -58,6 +58,17 @@ type plan struct {
 	resuming bool
 	// abandoning marks abandon, which succeeds with the ABANDONED state.
 	abandoning bool
+	// discarded and reseed are the state records the command read from the
+	// status and the operator confirms by running it, see offer.
+	discarded []*dcctlv1.StateRecord
+	reseed    *dcctlv1.StateRecord
+	// details shows what the action does to the records, before the
+	// confirmations.
+	details func(w io.Writer)
+	// refreshable marks a plan built from the status: a refusal that asks for
+	// confirmations again means the status changed, so the command reads it
+	// again.
+	refreshable bool
 	// idempotent is set when the request carries a request_id, so a call that
 	// failed on the way can be repeated.
 	idempotent bool
@@ -105,12 +116,26 @@ func (o Options) action(spec actionSpec) *cli.Command {
 		Flags:     append(flags, spec.flags...),
 		Before:    spec.before,
 		Action: o.run(func(ctx context.Context, c *cli.Context, s *session) error {
-			p, err := spec.plan(ctx, c, s)
-			if err != nil {
-				return err
-			}
+			for attempt := 1; ; attempt++ {
+				p, err := spec.plan(ctx, c, s)
+				if err != nil {
+					return err
+				}
 
-			return s.runAction(ctx, c, p)
+				err = s.runAction(ctx, c, p)
+				if !p.refreshable || errinfo.ReasonOf(err) != errinfo.ReasonConfirmationRequired {
+					return err
+				}
+
+				// Without a question to put to the operator the command does not
+				// choose again for them.
+				if c.Bool(flagYes) || c.Bool(flagDryRun) || attempt >= maxStartAttempts {
+					return withHint(err, "the state records changed since the status was read: nothing was started; "+
+						"read the status and run the command again")
+				}
+
+				_, _ = fmt.Fprintln(s.errOut, "The state records changed after they were read: reading the status again.")
+			}
 		}),
 	})
 }
@@ -184,6 +209,8 @@ func (s *session) act(ctx context.Context, c *cli.Context, p plan) error {
 		return err
 	}
 
+	off.discarded, off.reseed = p.discarded, p.reseed
+
 	dryRun := c.Bool(flagDryRun)
 
 	if c.Bool(flagYes) && !dryRun {
@@ -207,7 +234,7 @@ func (s *session) act(ctx context.Context, c *cli.Context, p plan) error {
 			return err
 		}
 
-		s.showPlan(preview, dec)
+		s.showPlan(p, preview, dec)
 
 		if err := s.typeName(ctx, p, preview); err != nil {
 			return err
@@ -353,6 +380,8 @@ func (s *session) ask(ctx context.Context, n need) (decision, error) {
 		question = "Confirm that the old primary is isolated"
 	case confNotMaxLSN:
 		question = "Confirm the target although it does not have the largest received LSN"
+	case confDiscardedRecords, confReseedRecord:
+		return decision{}, errors.New("the server asks to confirm state records, which this command does not read from the status")
 	case confMaxDiscard:
 		if n.amount < 0 {
 			return decision{}, errors.New("the server asks to accept discarded data but does not say how much: " +
@@ -439,12 +468,17 @@ func (s *session) planWriter() io.Writer {
 	return s.out
 }
 
-func (s *session) showPlan(preview *dcctlv1.Operation, dec decisions) {
+func (s *session) showPlan(p plan, preview *dcctlv1.Operation, dec decisions) {
 	w := s.planWriter()
 
 	_, _ = fmt.Fprintln(w, "Nothing is changed yet. The plan:")
 
 	printOperation(w, preview)
+
+	if p.details != nil {
+		_, _ = fmt.Fprintln(w)
+		p.details(w)
+	}
 
 	if c := dec.confirmation(); c != nil {
 		_, _ = fmt.Fprintf(w, "\nConfirmed: %s\n", confirmedText(c))
@@ -464,6 +498,14 @@ func confirmedText(c *dcctlv1.Confirmation) string {
 
 	if c.GetMaxDiscardBytes() > 0 {
 		parts = append(parts, fmt.Sprintf("discarding up to %d bytes", c.GetMaxDiscardBytes()))
+	}
+
+	if n := len(c.GetDiscardedRecords()); n > 0 {
+		parts = append(parts, fmt.Sprintf("discarding %d other payload(s)", n))
+	}
+
+	if c.GetReseedRecord() != nil {
+		parts = append(parts, "copying the record shown")
 	}
 
 	return strings.Join(parts, ", ")

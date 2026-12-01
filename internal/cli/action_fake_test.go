@@ -22,6 +22,8 @@ const (
 	rpcDemote   = "/webitel.dcctl.v1.DatacenterService/DemoteDatacenter"
 	rpcResume   = "/webitel.dcctl.v1.OperationService/ResumeOperation"
 	rpcAbandon  = "/webitel.dcctl.v1.OperationService/AbandonOperation"
+	rpcChoose   = "/webitel.dcctl.v1.DatacenterService/ChooseStateRecord"
+	rpcReseed   = "/webitel.dcctl.v1.DatacenterService/ReseedVoter"
 )
 
 var uuid4 = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
@@ -131,6 +133,10 @@ func assertNoStart(t *testing.T, e *env, method string) {
 		case *dcctlv1.ResumeOperationRequest:
 			assert.True(t, r.GetValidateOnly(), "the action was started")
 		case *dcctlv1.AbandonOperationRequest:
+			assert.True(t, r.GetValidateOnly(), "the action was started")
+		case *dcctlv1.ChooseStateRecordRequest:
+			assert.True(t, r.GetValidateOnly(), "the action was started")
+		case *dcctlv1.ReseedVoterRequest:
 			assert.True(t, r.GetValidateOnly(), "the action was started")
 		}
 	}

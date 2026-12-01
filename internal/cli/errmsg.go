@@ -176,6 +176,8 @@ func confirmationFlag(kind string) string {
 		return "--confirm-not-max-lsn"
 	case confMaxDiscard:
 		return "--max-discard-bytes N"
+	case confDiscardedRecords, confReseedRecord:
+		return "the records as the status shows them"
 	}
 
 	return ""
