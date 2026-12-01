@@ -13,6 +13,7 @@ require (
 	github.com/webitel/webitel-go-kit/infra/discovery v0.0.0-20261123164451-517eb2e1276d
 	github.com/webitel/webitel-go-kit/infra/health v0.4.0
 	github.com/webitel/webitel-go-kit/infra/otel v0.7.1
+	github.com/webitel/webitel-go-kit/pkg/errors v0.2.0
 	github.com/webitel/webitel-go-kit/pkg/logging v0.1.1
 	go.einride.tech/aip v0.87.0
 	go.etcd.io/bbolt v1.5.0
