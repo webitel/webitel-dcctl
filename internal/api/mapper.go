@@ -149,23 +149,9 @@ func (m *mapper) status() *dcctlv1.Status {
 // members of the evaluated voters, which are in the order of the voters of
 // the status.
 func (m *mapper) stateRecord(s kv.State, members []int) *dcctlv1.StateRecord {
-	out := &dcctlv1.StateRecord{
-		Generation:       s.Generation,
-		Revision:         s.Revision,
-		ActiveDatacenter: datacenterName(s.ActiveDatacenter),
-		Forced:           s.Forced,
-		PatroniTimeline:  s.PatroniTimeline,
-		UpdateTime:       timestamp(s.UpdatedAt),
-		Voters:           make([]*dcctlv1.VoterRef, 0, len(members)),
-	}
-
-	if s.OpID != "" {
-		out.Operation = "operations/" + s.OpID
-	}
-
-	for _, dc := range s.NeedsRecovery {
-		out.NeedsRecoveryDatacenters = append(out.NeedsRecoveryDatacenters, datacenterName(dc))
-	}
+	out := coord.StateRecord(s)
+	out.UpdateTime = timestamp(s.UpdatedAt)
+	out.Voters = make([]*dcctlv1.VoterRef, 0, len(members))
 
 	for _, i := range members {
 		if i >= len(m.st.Voters) {

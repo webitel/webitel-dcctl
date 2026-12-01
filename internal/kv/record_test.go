@@ -162,3 +162,48 @@ func TestEncodeStatePrevNotObject(t *testing.T) {
 		require.Error(t, err, prev)
 	}
 }
+
+func TestSamePayload(t *testing.T) {
+	tests := []struct {
+		name   string
+		change func(s *kv.State)
+		want   bool
+	}{
+		{name: "updated_at_ignored", change: func(s *kv.State) { s.UpdatedAt = s.UpdatedAt.Add(time.Hour) }, want: true},
+		{name: "revision", change: func(s *kv.State) { s.Revision++ }},
+		{name: "op_id", change: func(s *kv.State) { s.OpID = "other" }},
+		{name: "forced", change: func(s *kv.State) { s.Forced = false }},
+		{name: "timeline", change: func(s *kv.State) { s.PatroniTimeline++ }},
+		{name: "needs_recovery", change: func(s *kv.State) { s.NeedsRecovery = nil }},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := sampleState
+			tt.change(&s)
+			assert.Equal(t, tt.want, kv.SamePayload(sampleState, s))
+		})
+	}
+}
+
+func TestSamePayloads(t *testing.T) {
+	other := sampleState
+	other.PatroniTimeline = 9
+
+	tests := []struct {
+		name string
+		a, b []kv.State
+		want bool
+	}{
+		{name: "empty", want: true},
+		{name: "any_order", a: []kv.State{sampleState, other}, b: []kv.State{other, sampleState}, want: true},
+		{name: "missing", a: []kv.State{sampleState, other}, b: []kv.State{other}},
+		{name: "twice_against_once", a: []kv.State{sampleState, sampleState}, b: []kv.State{sampleState, other}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, kv.SamePayloads(tt.a, tt.b))
+		})
+	}
+}

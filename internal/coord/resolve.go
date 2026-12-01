@@ -169,7 +169,7 @@ func resolveSteps(view View, winner, to kv.State) ([]advanceStep, error) {
 		return nil, fmt.Errorf("%s is not a side of a conflict: %w", recordName(winner), ErrBaseNotFound)
 	case !base.Settled:
 		return nil, fmt.Errorf("%s: %w", recordName(winner), ErrUnsettled)
-	case !samePayload(base.State, winner):
+	case !kv.SamePayload(base.State, winner):
 		return nil, fmt.Errorf("%s is at revision %d: %w", recordName(winner), base.State.Revision, ErrBaseChanged)
 	}
 

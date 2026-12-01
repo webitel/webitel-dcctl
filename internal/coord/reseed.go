@@ -57,12 +57,12 @@ func (c *Coordinator) Reseed(ctx context.Context, voter string, confirmed kv.Sta
 		return Alignment{}, err
 	}
 
-	rec, err := reseedRecord(view, idx)
+	rec, err := reseedSource(view, idx)
 	if err != nil {
 		return Alignment{}, err
 	}
 
-	if !samePayload(rec.State, confirmed) {
+	if !kv.SamePayload(rec.State, confirmed) {
 		return Alignment{}, fmt.Errorf("voters hold %s revision %d, confirmed %s revision %d: %w",
 			recordName(rec.State), rec.State.Revision, recordName(confirmed), confirmed.Revision, ErrConfirmedRecordChanged)
 	}
@@ -86,8 +86,30 @@ func (c *Coordinator) Reseed(ctx context.Context, voter string, confirmed kv.Sta
 	return a, nil
 }
 
-// reseedRecord returns the record to copy to the voter idx of view.
-func reseedRecord(view View, idx int) (*Record, error) {
+// ReseedRecord returns the record [Coordinator.Reseed] copies to voter on view, or why
+// it refuses: [ErrReseedRefused], or [ErrUnsettled] for a record whose payload is
+// split.
+func ReseedRecord(view View, voter string) (Record, error) {
+	idx := slices.IndexFunc(view.Voters, func(vs VoterState) bool { return vs.Name == voter })
+
+	switch {
+	case idx < 0:
+		return Record{}, fmt.Errorf("unknown voter %q: %w", voter, ErrReseedRefused)
+	case view.Voters[idx].Kind != KindKV:
+		return Record{}, fmt.Errorf("voter %s is not a KV, only its initialization creates its records: %w", voter,
+			ErrReseedRefused)
+	}
+
+	rec, err := reseedSource(view, idx)
+	if err != nil {
+		return Record{}, err
+	}
+
+	return *rec, nil
+}
+
+// reseedSource returns the record to copy to the voter idx of view.
+func reseedSource(view View, idx int) (*Record, error) {
 	target := view.Voters[idx]
 	if target.Status != StatusAbsent {
 		return nil, fmt.Errorf("voter %s is %s, not without the key: %w", target.Name, target.Status, ErrReseedRefused)

@@ -31,6 +31,43 @@ type State struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+// SamePayload reports whether a and b are the same payload: every field but
+// UpdatedAt, which is for display only, is equal.
+func SamePayload(a, b State) bool {
+	return a.Generation == b.Generation &&
+		a.Revision == b.Revision &&
+		a.ActiveDatacenter == b.ActiveDatacenter &&
+		a.OpID == b.OpID &&
+		a.Forced == b.Forced &&
+		a.PatroniTimeline == b.PatroniTimeline &&
+		slices.Equal(a.NeedsRecovery, b.NeedsRecovery)
+}
+
+// SamePayloads reports whether a and b hold the same payloads in any order,
+// each as many times, compared by [SamePayload].
+func SamePayloads(a, b []State) bool {
+	if len(a) != len(b) {
+		return false
+	}
+
+	matched := make([]bool, len(b))
+
+next:
+	for _, s := range a {
+		for i, o := range b {
+			if !matched[i] && SamePayload(s, o) {
+				matched[i] = true
+
+				continue next
+			}
+		}
+
+		return false
+	}
+
+	return true
+}
+
 // stateFields are the JSON names of the fields of [State].
 var stateFields = jsonNames(reflect.TypeFor[State]())
 
