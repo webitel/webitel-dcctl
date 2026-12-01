@@ -2024,7 +2024,7 @@ export const ListOperationsResponse = zod
 									})
 									.optional()
 									.describe('Confirmations: `reseed_record`.'),
-								datacenter: zod
+								name: zod
 									.string()
 									.describe(
 										'Datacenter whose Consul KV answers without `dcctl/state`:\n`datacenters/{datacenter}`.',
@@ -4604,7 +4604,7 @@ export const GetOperationResponse = zod
 					})
 					.optional()
 					.describe('Confirmations: `reseed_record`.'),
-				datacenter: zod
+				name: zod
 					.string()
 					.describe(
 						'Datacenter whose Consul KV answers without `dcctl/state`:\n`datacenters/{datacenter}`.',
@@ -7303,7 +7303,7 @@ export const AbandonOperationResponse = zod
 					})
 					.optional()
 					.describe('Confirmations: `reseed_record`.'),
-				datacenter: zod
+				name: zod
 					.string()
 					.describe(
 						'Datacenter whose Consul KV answers without `dcctl/state`:\n`datacenters/{datacenter}`.',
@@ -10000,7 +10000,7 @@ export const ResumeOperationResponse = zod
 					})
 					.optional()
 					.describe('Confirmations: `reseed_record`.'),
-				datacenter: zod
+				name: zod
 					.string()
 					.describe(
 						'Datacenter whose Consul KV answers without `dcctl/state`:\n`datacenters/{datacenter}`.',
@@ -12580,7 +12580,7 @@ export const WatchOperationResponse = zod.object({
 						})
 						.optional()
 						.describe('Confirmations: `reseed_record`.'),
-					datacenter: zod
+					name: zod
 						.string()
 						.describe(
 							'Datacenter whose Consul KV answers without `dcctl/state`:\n`datacenters/{datacenter}`.',

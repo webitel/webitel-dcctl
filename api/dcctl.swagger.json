@@ -4918,7 +4918,7 @@
     "webitel.dcctl.v1.ReseedVoterRequest": {
       "type": "object",
       "properties": {
-        "datacenter": {
+        "name": {
           "type": "string",
           "description": "Datacenter whose Consul KV answers without `dcctl/state`:\n`datacenters/{datacenter}`."
         },
@@ -4938,7 +4938,7 @@
       },
       "description": "Request message for DatacenterService.ReseedVoter.",
       "required": [
-        "datacenter"
+        "name"
       ]
     },
     "webitel.dcctl.v1.ResolveConflictRequest": {

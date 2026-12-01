@@ -194,7 +194,7 @@ const file_webitel_dcctl_v1_datacenter_service_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\rnextPageToken\"y\n" +
 	"\x14GetDatacenterRequest\x12a\n" +
 	"\x04name\x18\x01 \x01(\tBM\xe2A\x01\x02\xfaA\x1e\n" +
-	"\x1cdcctl.webitel.com/Datacenter\xbaH%r#2!^datacenters/[A-Za-z0-9_-]{1,63}$R\x04name2\xf1\xdc\x01\n" +
+	"\x1cdcctl.webitel.com/Datacenter\xbaH%r#2!^datacenters/[A-Za-z0-9_-]{1,63}$R\x04name2\xeb\xdc\x01\n" +
 	"\x11DatacenterService\x12\xde\x0f\n" +
 	"\x0fListDatacenters\x12(.webitel.dcctl.v1.ListDatacentersRequest\x1a).webitel.dcctl.v1.ListDatacentersResponse\"\xf5\x0e\x92A\xda\x0eJ\x91\n" +
 	"\n" +
@@ -408,8 +408,8 @@ const file_webitel_dcctl_v1_datacenter_service_proto_rawDesc = "" +
 	"\x03503\x12\xe5\x02\n" +
 	"\x89\x01The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`).\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xb9\x01\n" +
-	"\x10application/json\x12\xa4\x01{\"id\":\"dcctl.leader.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the leading instance is critical in Consul\",\"metadata\":{\"instance\":\"dcctl-b1\"}}\x82\xd3\xe4\x93\x02&:\x01*\"!/v1/datacenters:chooseStateRecord\x12\xf6\v\n" +
-	"\vReseedVoter\x12$.webitel.dcctl.v1.ReseedVoterRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\xa3\v\x92A\xea\n" +
+	"\x10application/json\x12\xa4\x01{\"id\":\"dcctl.leader.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the leading instance is critical in Consul\",\"metadata\":{\"instance\":\"dcctl-b1\"}}\x82\xd3\xe4\x93\x02&:\x01*\"!/v1/datacenters:chooseStateRecord\x12\xf0\v\n" +
+	"\vReseedVoter\x12$.webitel.dcctl.v1.ReseedVoterRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\x9d\v\x92A\xea\n" +
 	"J\xb2\x01\n" +
 	"\x03200\x12\xaa\x01\n" +
 	"\xa7\x01The operation: started, or the existing one for the same request_id. With validate_only, the checks and the plan of the operation that would start, with an empty name.J\x92\x03\n" +
@@ -424,7 +424,7 @@ const file_webitel_dcctl_v1_datacenter_service_proto_rawDesc = "" +
 	"\x03503\x12\xee\x02\n" +
 	"\x89\x01The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`).\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xc2\x01\n" +
-	"\x10application/json\x12\xad\x01{\"id\":\"dcctl.lock.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"dcctl/lock not taken: no kv answered (dc_a, dc_b)\",\"metadata\":{\"datacenters\":\"dc_a,dc_b\"}}\x82\xd3\xe4\x93\x02/:\x01*\"*/v1/{datacenter=datacenters/*}:reseedVoterB:Z8github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1b\x06proto3"
+	"\x10application/json\x12\xad\x01{\"id\":\"dcctl.lock.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"dcctl/lock not taken: no kv answered (dc_a, dc_b)\",\"metadata\":{\"datacenters\":\"dc_a,dc_b\"}}\x82\xd3\xe4\x93\x02):\x01*\"$/v1/{name=datacenters/*}:reseedVoterB:Z8github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1b\x06proto3"
 
 var (
 	file_webitel_dcctl_v1_datacenter_service_proto_rawDescOnce sync.Once

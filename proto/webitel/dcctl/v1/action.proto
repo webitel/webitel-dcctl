@@ -262,7 +262,7 @@ message ChooseStateRecordRequest {
 message ReseedVoterRequest {
   // Datacenter whose Consul KV answers without `dcctl/state`:
   // `datacenters/{datacenter}`.
-  string datacenter = 1 [
+  string name = 1 [
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).type = "dcctl.webitel.com/Datacenter",
     (buf.validate.field).string.pattern = "^datacenters/[A-Za-z0-9_-]{1,63}$"

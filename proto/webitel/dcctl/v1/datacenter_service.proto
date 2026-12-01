@@ -1003,7 +1003,7 @@ service DatacenterService {
   //     instead of google.longrunning.Operation. --)
   rpc ReseedVoter(ReseedVoterRequest) returns (Operation) {
     option (google.api.http) = {
-      post: "/v1/{datacenter=datacenters/*}:reseedVoter"
+      post: "/v1/{name=datacenters/*}:reseedVoter"
       body: "*"
     };
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {

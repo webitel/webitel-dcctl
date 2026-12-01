@@ -2859,7 +2859,7 @@ export const GetStatusResponse = zod
 							})
 							.optional()
 							.describe('Confirmations: `reseed_record`.'),
-						datacenter: zod
+						name: zod
 							.string()
 							.describe(
 								'Datacenter whose Consul KV answers without `dcctl/state`:\n`datacenters/{datacenter}`.',

@@ -17,7 +17,7 @@ export interface WebitelDcctlV1ReseedVoterRequest {
 	 * Datacenter whose Consul KV answers without `dcctl/state`:
 	 * `datacenters/{datacenter}`.
 	 */
-	datacenter: string;
+	name: string;
 	/**
 	 * Idempotency key, UUID v4. A repeat with the same body returns the
 	 * existing operation; with another body it fails with REQUEST_ID_MISMATCH.

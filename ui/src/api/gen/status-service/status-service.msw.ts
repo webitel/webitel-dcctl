@@ -2240,7 +2240,7 @@ export const getGetStatusResponseMock = (
 						},
 						undefined,
 					]),
-					datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+					name: faker.string.alpha({ length: { min: 10, max: 20 } }),
 					request_id: faker.helpers.arrayElement([
 						faker.string.uuid(),
 						undefined,

@@ -1501,7 +1501,7 @@ export const getInitializeArbiterResponseMock = (
 				},
 				undefined,
 			]),
-			datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
 			validate_only: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
@@ -4384,7 +4384,7 @@ export const getDemoteDatacenterResponseMock = (
 				},
 				undefined,
 			]),
-			datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
 			validate_only: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
@@ -6357,7 +6357,7 @@ export const getFailoverDatacenterResponseMock = (
 				},
 				undefined,
 			]),
-			datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
 			validate_only: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
@@ -8330,7 +8330,7 @@ export const getMarkDatacenterRecoveredResponseMock = (
 				},
 				undefined,
 			]),
-			datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
 			validate_only: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
@@ -10303,7 +10303,7 @@ export const getRepointDatacenterResponseMock = (
 				},
 				undefined,
 			]),
-			datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
 			validate_only: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
@@ -12276,7 +12276,7 @@ export const getReseedVoterResponseMock = (
 				},
 				undefined,
 			]),
-			datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
 			validate_only: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
@@ -14249,7 +14249,7 @@ export const getSwitchDatacenterResponseMock = (
 				},
 				undefined,
 			]),
-			datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
 			validate_only: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
@@ -16222,7 +16222,7 @@ export const getChooseStateRecordResponseMock = (
 				},
 				undefined,
 			]),
-			datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
 			validate_only: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
@@ -18195,7 +18195,7 @@ export const getInitializeDatacentersResponseMock = (
 				},
 				undefined,
 			]),
-			datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
 			validate_only: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
@@ -20168,7 +20168,7 @@ export const getResolveConflictResponseMock = (
 				},
 				undefined,
 			]),
-			datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
 			validate_only: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
@@ -22141,7 +22141,7 @@ export const getSyncAppsResponseMock = (
 				},
 				undefined,
 			]),
-			datacenter: faker.string.alpha({ length: { min: 10, max: 20 } }),
+			name: faker.string.alpha({ length: { min: 10, max: 20 } }),
 			request_id: faker.helpers.arrayElement([faker.string.uuid(), undefined]),
 			validate_only: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
