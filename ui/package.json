@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "dependencies": {
     "@webitel/api-services": "~26.10.8",
@@ -21,7 +21,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "@faker-js/faker": "10.6.0",
-    "@types/node": "22.20.7",
+    "@types/node": "24.19.4",
     "@vitejs/plugin-vue": "6.0.11",
     "@vue/test-utils": "2.6.0",
     "api-spec-converter": "2.12.0",
