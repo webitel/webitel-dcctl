@@ -31,6 +31,7 @@ func TestServeValidate_valid(t *testing.T) {
 		{name: "no_arbiter", mutate: func(c *Serve) { c.Arbiter.Address = "" }},
 		{name: "ui_dir", mutate: func(c *Serve) { c.UI.Dir = "/usr/share/webitel-dcctl/ui" }},
 		{name: "consul_server_hostname", mutate: func(c *Serve) { c.Consul.Servers[1].Address = "consul.dc-b.example:8500" }},
+		{name: "datacenter_with_reserved_prefix", mutate: func(c *Serve) { c.Datacenter, c.Consul.Servers[0].Datacenter = "consul_a", "consul_a" }},
 		{name: "patroni_endpoints_on_stretch", mutate: func(c *Serve) {
 			c.Profile, c.Arbiter.Address = ProfileStretch, ""
 			c.Patroni.Endpoints = []string{"10.1.0.11:8008", "pg-b1.example:8008"}
@@ -126,6 +127,10 @@ func TestServeValidate_invalid(t *testing.T) {
 		{"consul_server_address_no_port", func(c *Serve) { c.Consul.Servers[0].Address = "10.1.0.89" }, `consul.servers[0].address: "10.1.0.89" is not a host:port address`},
 		{"consul_server_address_bad_port", func(c *Serve) { c.Consul.Servers[0].Address = "10.1.0.89:http" }, `consul.servers[0].address: "10.1.0.89:http" is not a host:port address`},
 		{"consul_server_datacenter_empty", func(c *Serve) { c.Consul.Servers[1].Datacenter = "" }, "consul.servers[1].datacenter: must not be empty"},
+		{"consul_server_datacenter_arbiter", func(c *Serve) { c.Consul.Servers[1].Datacenter = "arbiter" }, `consul.servers[1].datacenter: "arbiter" is a reserved name (arbiter, consul, in any case)`},
+		{"consul_server_datacenter_consul", func(c *Serve) { c.Consul.Servers[1].Datacenter = "consul" }, `consul.servers[1].datacenter: "consul" is a reserved name (arbiter, consul, in any case)`},
+		{"consul_server_datacenter_reserved_upper_case", func(c *Serve) { c.Consul.Servers[0].Datacenter = "Consul" }, `consul.servers[0].datacenter: "Consul" is a reserved name (arbiter, consul, in any case)`},
+		{"datacenter_reserved", func(c *Serve) { c.Datacenter, c.Consul.Servers[0].Datacenter = "ARBITER", "ARBITER" }, `consul.servers[0].datacenter: "ARBITER" is a reserved name (arbiter, consul, in any case)`},
 
 		{"patroni_scope_empty", func(c *Serve) { c.Patroni.Scope = "" }, "patroni.scope: must not be empty"},
 		{"patroni_password_without_username", func(c *Serve) { c.Patroni.Username = "" }, "patroni.username: must be set together with patroni.password"},
