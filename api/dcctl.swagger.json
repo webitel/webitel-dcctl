@@ -3274,7 +3274,7 @@
         },
         "facts": {
           "type": "object",
-          "description": "- `lag_bytes`: how far a datacenter or a Patroni member is behind its\n  leader;\n- `limit_bytes` (`patroni.target_lag`): the lag a planned switch allows,\n  `patroni.planned_max_lag_bytes` of the config;\n- `maximum_lag_bytes` (`patroni.target_candidate`): Patroni\n  `maximum_lag_on_failover`;\n- `divergence_bytes`: the WAL a datacenter holds that a rewind\n  discards, past the point where it left the history of the active\n  datacenter (`patroni.divergence`) or past what the failover target\n  received (`patroni.source_discard`);\n- `discard_bytes` (`patroni.candidate_loss`): the WAL a failover in\n  stretch discards.\n\nFacts name datacenters without `datacenters/` (`dc_a`), and a voter by\nthe datacenter of its Consul KV in warm_standby, `consul` for the Consul\nof stretch, or `arbiter`.",
+          "description": "- `lag_bytes`: how far a datacenter or a Patroni member is behind its\n  leader;\n- `limit_bytes` (`patroni.target_lag`): the lag a planned switch allows,\n  `patroni.planned_max_lag_bytes` of the config;\n- `maximum_lag_bytes` (`patroni.target_candidate`): Patroni\n  `maximum_lag_on_failover`;\n- `divergence_bytes`: the WAL a datacenter holds that a rewind\n  discards, past the point where it left the history of the active\n  datacenter (`patroni.divergence`) or past what the failover target\n  received (`patroni.source_discard`);\n- `discard_bytes` (`patroni.candidate_loss`): the WAL a failover in\n  stretch discards.\n\nFacts name datacenters without `datacenters/` (`dc_a`), and a voter by\nthe datacenter of its Consul KV in warm_standby, `consul` for the Consul\nof stretch, or `arbiter`. The serve config rejects these two as\ndatacenter names, in any letter case, so a name in facts is unambiguous.",
           "title": "Data the result is based on. Keys depend on the check. Numbers inside\nare JSON numbers, unlike int64 fields of the API, which are JSON strings.\nAmounts of WAL are in bytes:",
           "readOnly": true
         },
@@ -3379,7 +3379,7 @@
             "type": "object",
             "$ref": "#/definitions/webitel.dcctl.v1.VoterRef"
           },
-          "description": "AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts."
+          "description": "AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them, with their `type`, from Check.lost_voters\nof the failing check. Its facts name the same voters in `unknown`\n(`arbiter`, `consul` for the Consul of stretch, `dc_b`) for display;\nthe serve config rejects a datacenter named `arbiter` or `consul`, so\nthese names are unambiguous. A lost voter that comes back with its copy\nmay bring the abandoned write back over the record; that is what the\noperator accepts."
         }
       },
       "description": "Operator confirmations of risky effects. A confirmation that does not apply\nto the current situation is ignored and not stored in the operation."
@@ -3389,7 +3389,7 @@
       "properties": {
         "name": {
           "type": "string",
-          "description": "Resource name: `datacenters/{datacenter}`, where `{datacenter}` is the\nConsul datacenter name."
+          "description": "Resource name: `datacenters/{datacenter}`, where `{datacenter}` is the\nConsul datacenter name. The serve config rejects the names `arbiter`\nand `consul`, in any letter case, which check facts give to voters."
         },
         "state": {
           "$ref": "#/definitions/webitel.dcctl.v1.Datacenter.State",

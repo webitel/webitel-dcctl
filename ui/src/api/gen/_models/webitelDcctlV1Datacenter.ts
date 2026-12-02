@@ -30,7 +30,8 @@ export interface WebitelDcctlV1Datacenter {
 	readonly info_checks?: readonly WebitelDcctlV1Check[];
 	/**
 	 * Resource name: `datacenters/{datacenter}`, where `{datacenter}` is the
-	 * Consul datacenter name.
+	 * Consul datacenter name. The serve config rejects the names `arbiter`
+	 * and `consul`, in any letter case, which check facts give to voters.
 	 */
 	name?: string;
 	/**

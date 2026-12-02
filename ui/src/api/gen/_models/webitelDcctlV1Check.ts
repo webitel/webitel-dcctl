@@ -48,7 +48,8 @@ export interface WebitelDcctlV1Check {
 	 *
 	 * Facts name datacenters without `datacenters/` (`dc_a`), and a voter by
 	 * the datacenter of its Consul KV in warm_standby, `consul` for the Consul
-	 * of stretch, or `arbiter`.
+	 * of stretch, or `arbiter`. The serve config rejects these two as
+	 * datacenter names, in any letter case, so a name in facts is unambiguous.
 	 */
 	readonly facts?: WebitelDcctlV1CheckFacts;
 	/** Stable check identifier, for example `coord.lock_free`. */

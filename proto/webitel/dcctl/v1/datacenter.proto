@@ -376,7 +376,8 @@ message Datacenter {
   }
 
   // Resource name: `datacenters/{datacenter}`, where `{datacenter}` is the
-  // Consul datacenter name.
+  // Consul datacenter name. The serve config rejects the names `arbiter`
+  // and `consul`, in any letter case, which check facts give to voters.
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
   // Role in coordination.
