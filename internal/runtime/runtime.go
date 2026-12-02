@@ -318,7 +318,7 @@ func (r *Runtime) listen(ctx context.Context) error {
 		return fmt.Errorf("listen.http: %T is not a TCP listener", ln)
 	}
 
-	r.httpLn = newLimitListener(tcp, maxHTTPConns)
+	r.httpLn = newLimitListener(tcp, maxHTTPConns, r.log)
 
 	return nil
 }

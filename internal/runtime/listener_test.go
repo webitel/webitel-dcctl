@@ -8,10 +8,26 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/log"
+
+	"github.com/webitel/webitel-go-kit/pkg/logging"
+	"github.com/webitel/webitel-go-kit/pkg/logging/logtest"
 )
 
 func newTestLimitListener(t *testing.T, n int) *limitListener {
 	t.Helper()
+
+	l, _ := newRecordedLimitListener(t, n)
+
+	return l
+}
+
+// newRecordedLimitListener returns a limitListener on loopback and the
+// recorder of its logs.
+func newRecordedLimitListener(t *testing.T, n int) (*limitListener, *logtest.Recorder) {
+	t.Helper()
+
+	rec := logtest.NewRecorder()
 
 	var lc net.ListenConfig
 
@@ -21,11 +37,94 @@ func newTestLimitListener(t *testing.T, n int) *limitListener {
 	tcp, ok := ln.(*net.TCPListener)
 	require.True(t, ok, "listener is %T", ln)
 
-	l := newLimitListener(tcp, n)
+	l := newLimitListener(tcp, n, logging.New(logging.WithProvider(rec)))
 
 	t.Cleanup(func() { _ = l.Close() })
 
-	return l
+	return l, rec
+}
+
+// countLogs returns how many records of rec have severity and body.
+func countLogs(rec *logtest.Recorder, severity log.Severity, body string) int {
+	n := 0
+
+	for _, r := range rec.Records() {
+		if r.Severity() == severity && r.Body().AsString() == body {
+			n++
+		}
+	}
+
+	return n
+}
+
+const (
+	limitReachedLog = "connection limit reached, new connections wait"
+	limitFreedLog   = "connections below the limit again"
+)
+
+func TestLimitListenerWarnsOncePerSaturation(t *testing.T) {
+	l, rec := newRecordedLimitListener(t, 1)
+
+	dialTest(t, l.Addr())
+
+	first, err := l.Accept()
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = first.Close() })
+
+	// No place frees before Close, so every Accept finds the listener full.
+	waiting := []<-chan acceptResult{acceptAsync(l), acceptAsync(l), acceptAsync(l)}
+
+	require.Eventually(t, func() bool {
+		return countLogs(rec, log.SeverityWarn, limitReachedLog) > 0
+	}, 5*time.Second, 5*time.Millisecond)
+	require.NoError(t, l.Close())
+
+	for _, res := range waiting {
+		require.ErrorIs(t, (<-res).err, net.ErrClosed)
+	}
+
+	assert.Equal(t, 1, countLogs(rec, log.SeverityWarn, limitReachedLog))
+	assert.Zero(t, countLogs(rec, log.SeverityInfo, limitFreedLog))
+}
+
+func TestLimitListenerWarnsAgainAfterFree(t *testing.T) {
+	l, rec := newRecordedLimitListener(t, 1)
+
+	dialTest(t, l.Addr())
+	dialTest(t, l.Addr())
+	dialTest(t, l.Addr())
+
+	first, err := l.Accept()
+	require.NoError(t, err)
+
+	reached := func(n int) func() bool {
+		return func() bool { return countLogs(rec, log.SeverityWarn, limitReachedLog) == n }
+	}
+
+	// The warning comes before the wait, so once it is logged the Accept
+	// takes the place first frees.
+	res := acceptAsync(l)
+
+	require.Eventually(t, reached(1), 5*time.Second, 5*time.Millisecond)
+	require.NoError(t, first.Close())
+
+	second := <-res
+	require.NoError(t, second.err)
+	require.NoError(t, second.conn.Close())
+
+	third, err := l.Accept()
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = third.Close() })
+
+	assert.Equal(t, 1, countLogs(rec, log.SeverityInfo, limitFreedLog))
+
+	res = acceptAsync(l)
+
+	require.Eventually(t, reached(2), 5*time.Second, 5*time.Millisecond)
+	require.NoError(t, l.Close())
+	require.ErrorIs(t, (<-res).err, net.ErrClosed)
 }
 
 func dialTest(t *testing.T, addr net.Addr) {
