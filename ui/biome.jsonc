@@ -2,7 +2,9 @@
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"files": {
 		"includes": ["src/**", "*.ts", "*.mjs"],
-		"ignoreUnknown": true
+		"ignoreUnknown": true,
+		// The generated zod schemas of a service run past the default 1 MiB.
+		"maxSize": 2097152
 	},
 	"formatter": { "indentStyle": "tab" },
 	"javascript": { "formatter": { "quoteStyle": "single" } },
