@@ -337,11 +337,11 @@ type AbandonOperationRequest struct {
 	// Short of that, while voters may hold the write and the server cannot
 	// see whether they do, as they do not answer, their record cannot be read
 	// or, for a RESOLVE_CONFLICT, their Consul KV lost the key, the abandon
-	// needs exactly them in `lost_voters`; for a RESEED_VOTER, that is the
-	// Consul KV of the target when it does not answer. Holders that answer
-	// keep the write. Otherwise, while a voter that answers holds the write,
-	// the abandon is refused; it passes when no voter holds the write or may
-	// hold it.
+	// needs exactly them in `lost_voters`, copied from Check.lost_voters of
+	// the failing check; for a RESEED_VOTER, that is the Consul KV of the
+	// target when it does not answer. Holders that answer keep the write.
+	// Otherwise, while a voter that answers holds the write, the abandon is
+	// refused; it passes when no voter holds the write or may hold it.
 	Confirmation *Confirmation `protobuf:"bytes,2,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// Run the preflight only.
 	ValidateOnly bool `protobuf:"varint,3,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`

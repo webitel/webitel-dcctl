@@ -251,12 +251,12 @@ type Confirmation struct {
 	// server cannot see whether they do: they do not answer, their record
 	// cannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the
 	// key; each of them once, in any order, and no other, compared by `type`
-	// and `datacenter`. The failing check lists them in its facts as
-	// `unknown`: `arbiter` is `{type: ARBITER}`, `consul` is
-	// `{type: DATACENTER}` with an empty datacenter, and `dc_b` is
-	// `{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that
-	// comes back with its copy may bring the abandoned write back over the
-	// record; that is what the operator accepts.
+	// and `datacenter`. Copy them from Check.lost_voters of the failing
+	// check. Its facts name the same voters in `unknown` (`arbiter`, `consul`
+	// for the Consul of stretch, `dc_b`) for display, which does not tell a
+	// datacenter named `arbiter` or `consul` from those voters. A lost voter
+	// that comes back with its copy may bring the abandoned write back over
+	// the record; that is what the operator accepts.
 	LostVoters    []*VoterRef `protobuf:"bytes,6,rep,name=lost_voters,json=lostVoters,proto3" json:"lost_voters,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

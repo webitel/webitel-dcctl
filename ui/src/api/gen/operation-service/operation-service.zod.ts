@@ -27,6 +27,7 @@ export const ListOperationsQueryParams = zod.object({
 });
 
 export const listOperationsResponseOperationsItemChecksItemEffectDefault = `EFFECT_UNSPECIFIED`;
+export const listOperationsResponseOperationsItemChecksItemLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemChecksItemResultDefault = `RESULT_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemChooseStateRecordConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemChooseStateRecordConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
@@ -130,6 +131,35 @@ export const ListOperationsResponse = zod
 											.optional()
 											.describe(
 												'Stable check identifier, for example `coord.lock_free`.',
+											),
+										lost_voters: zod
+											.array(
+												zod
+													.object({
+														datacenter: zod
+															.string()
+															.optional()
+															.describe(
+																'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+															),
+														type: zod
+															.enum([
+																'TYPE_UNSPECIFIED',
+																'DATACENTER',
+																'ARBITER',
+															])
+															.default(
+																listOperationsResponseOperationsItemChecksItemLostVotersItemTypeDefault,
+															)
+															.describe('Voter kind.'),
+													})
+													.describe(
+														'A voter: the Consul KV of a datacenter or the arbiter.',
+													),
+											)
+											.optional()
+											.describe(
+												'Voters to send in Confirmation.lost_voters, set when `confirmation` is\n`lost_voters`: exactly the voters that may hold the write where the\nserver cannot see whether they do.',
 											),
 										result: zod
 											.enum([
@@ -267,7 +297,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -547,7 +577,7 @@ export const ListOperationsResponse = zod
 									)
 									.optional()
 									.describe(
-										'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+										'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 									),
 								max_discard_bytes: zod
 									.string()
@@ -755,7 +785,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1010,7 +1040,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1234,7 +1264,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1458,7 +1488,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1734,7 +1764,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1974,7 +2004,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -2204,7 +2234,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -2426,7 +2456,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -2756,7 +2786,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -2978,7 +3008,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -3131,6 +3161,7 @@ export const GetOperationParams = zod.object({
 });
 
 export const getOperationResponseChecksItemEffectDefault = `EFFECT_UNSPECIFIED`;
+export const getOperationResponseChecksItemLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseChecksItemResultDefault = `RESULT_UNSPECIFIED`;
 export const getOperationResponseChooseStateRecordConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseChooseStateRecordConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
@@ -3217,6 +3248,31 @@ export const GetOperationResponse = zod
 							.optional()
 							.describe(
 								'Stable check identifier, for example `coord.lock_free`.',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												getOperationResponseChecksItemLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'Voters to send in Confirmation.lost_voters, set when `confirmation` is\n`lost_voters`: exactly the voters that may hold the write where the\nserver cannot see whether they do.',
 							),
 						result: zod
 							.enum(['RESULT_UNSPECIFIED', 'PASS', 'FAIL', 'WARN', 'SKIP'])
@@ -3338,7 +3394,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -3590,7 +3646,7 @@ export const GetOperationResponse = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -3784,7 +3840,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4014,7 +4070,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4220,7 +4276,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4426,7 +4482,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4684,7 +4740,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4906,7 +4962,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -5118,7 +5174,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -5324,7 +5380,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -5630,7 +5686,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -5834,7 +5890,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -6076,7 +6132,7 @@ export const AbandonOperationBody = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -6155,7 +6211,7 @@ export const AbandonOperationBody = zod
 			})
 			.optional()
 			.describe(
-				'Confirmations (`op.generation_determined`):\n- `isolation` to revert the new generation of a SWITCH or FAILOVER\n  while voters that do not answer, or a Consul KV that lost the key,\n  may hold it and make it committed. A committed generation stays.\n- `lost_voters` to abandon an operation whose write is never reverted:\n  RESOLVE_CONFLICT, INITIALIZE, CHOOSE_STATE_RECORD, RESEED_VOTER,\n  DEMOTE and MARK_RECOVERED. The isolation does not apply to them.\n\nThe abandon of such an operation passes without a confirmation when\nits write can no longer come back: an INITIALIZE that is committed; a\nDEMOTE or MARK_RECOVERED whose change a majority holds, or whose\ngeneration the voters moved on from, or, once every voter answers,\nwhose revision the voters hold in different payloads, which a\nCHOOSE_STATE_RECORD decides; a CHOOSE_STATE_RECORD the resume can no\nlonger write as the record moved on, once every voter answers.\nOtherwise it is refused, and the operation is resumed instead, while:\n\n- RESOLVE_CONFLICT: a voter that answers holds its record;\n- INITIALIZE: a voter that answers holds its record;\n- CHOOSE_STATE_RECORD: a voter that answers holds the payload the\n  resume can still write, and the voters that answer are a quorum;\n- DEMOTE, MARK_RECOVERED: a voter that answers holds the write, the\n  voters that answer are a quorum, and its revision is not held in\n  different payloads, as the resume refuses to write over that split;\n- RESEED_VOTER: the Consul KV of the target holds the copy; no other\n  voter counts.\n\nShort of that, while voters may hold the write and the server cannot\nsee whether they do, as they do not answer, their record cannot be read\nor, for a RESOLVE_CONFLICT, their Consul KV lost the key, the abandon\nneeds exactly them in `lost_voters`; for a RESEED_VOTER, that is the\nConsul KV of the target when it does not answer. Holders that answer\nkeep the write. Otherwise, while a voter that answers holds the write,\nthe abandon is refused; it passes when no voter holds the write or may\nhold it.',
+				'Confirmations (`op.generation_determined`):\n- `isolation` to revert the new generation of a SWITCH or FAILOVER\n  while voters that do not answer, or a Consul KV that lost the key,\n  may hold it and make it committed. A committed generation stays.\n- `lost_voters` to abandon an operation whose write is never reverted:\n  RESOLVE_CONFLICT, INITIALIZE, CHOOSE_STATE_RECORD, RESEED_VOTER,\n  DEMOTE and MARK_RECOVERED. The isolation does not apply to them.\n\nThe abandon of such an operation passes without a confirmation when\nits write can no longer come back: an INITIALIZE that is committed; a\nDEMOTE or MARK_RECOVERED whose change a majority holds, or whose\ngeneration the voters moved on from, or, once every voter answers,\nwhose revision the voters hold in different payloads, which a\nCHOOSE_STATE_RECORD decides; a CHOOSE_STATE_RECORD the resume can no\nlonger write as the record moved on, once every voter answers.\nOtherwise it is refused, and the operation is resumed instead, while:\n\n- RESOLVE_CONFLICT: a voter that answers holds its record;\n- INITIALIZE: a voter that answers holds its record;\n- CHOOSE_STATE_RECORD: a voter that answers holds the payload the\n  resume can still write, and the voters that answer are a quorum;\n- DEMOTE, MARK_RECOVERED: a voter that answers holds the write, the\n  voters that answer are a quorum, and its revision is not held in\n  different payloads, as the resume refuses to write over that split;\n- RESEED_VOTER: the Consul KV of the target holds the copy; no other\n  voter counts.\n\nShort of that, while voters may hold the write and the server cannot\nsee whether they do, as they do not answer, their record cannot be read\nor, for a RESOLVE_CONFLICT, their Consul KV lost the key, the abandon\nneeds exactly them in `lost_voters`, copied from Check.lost_voters of\nthe failing check; for a RESEED_VOTER, that is the Consul KV of the\ntarget when it does not answer. Holders that answer keep the write.\nOtherwise, while a voter that answers holds the write, the abandon is\nrefused; it passes when no voter holds the write or may hold it.',
 			),
 		request_id: zod
 			.uuid()
@@ -6168,6 +6224,7 @@ export const AbandonOperationBody = zod
 	.describe('Request message for OperationService.AbandonOperation.');
 
 export const abandonOperationResponseChecksItemEffectDefault = `EFFECT_UNSPECIFIED`;
+export const abandonOperationResponseChecksItemLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseChecksItemResultDefault = `RESULT_UNSPECIFIED`;
 export const abandonOperationResponseChooseStateRecordConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseChooseStateRecordConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
@@ -6254,6 +6311,31 @@ export const AbandonOperationResponse = zod
 							.optional()
 							.describe(
 								'Stable check identifier, for example `coord.lock_free`.',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												abandonOperationResponseChecksItemLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'Voters to send in Confirmation.lost_voters, set when `confirmation` is\n`lost_voters`: exactly the voters that may hold the write where the\nserver cannot see whether they do.',
 							),
 						result: zod
 							.enum(['RESULT_UNSPECIFIED', 'PASS', 'FAIL', 'WARN', 'SKIP'])
@@ -6375,7 +6457,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -6627,7 +6709,7 @@ export const AbandonOperationResponse = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -6821,7 +6903,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7051,7 +7133,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7257,7 +7339,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7463,7 +7545,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7721,7 +7803,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7943,7 +8025,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8155,7 +8237,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8361,7 +8443,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8667,7 +8749,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8871,7 +8953,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -9113,7 +9195,7 @@ export const ResumeOperationBody = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -9203,6 +9285,7 @@ export const ResumeOperationBody = zod
 	.describe('Request message for OperationService.ResumeOperation.');
 
 export const resumeOperationResponseChecksItemEffectDefault = `EFFECT_UNSPECIFIED`;
+export const resumeOperationResponseChecksItemLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseChecksItemResultDefault = `RESULT_UNSPECIFIED`;
 export const resumeOperationResponseChooseStateRecordConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseChooseStateRecordConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
@@ -9289,6 +9372,31 @@ export const ResumeOperationResponse = zod
 							.optional()
 							.describe(
 								'Stable check identifier, for example `coord.lock_free`.',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												resumeOperationResponseChecksItemLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'Voters to send in Confirmation.lost_voters, set when `confirmation` is\n`lost_voters`: exactly the voters that may hold the write where the\nserver cannot see whether they do.',
 							),
 						result: zod
 							.enum(['RESULT_UNSPECIFIED', 'PASS', 'FAIL', 'WARN', 'SKIP'])
@@ -9410,7 +9518,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -9662,7 +9770,7 @@ export const ResumeOperationResponse = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -9856,7 +9964,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10086,7 +10194,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10292,7 +10400,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10498,7 +10606,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10756,7 +10864,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10978,7 +11086,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -11190,7 +11298,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -11396,7 +11504,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -11702,7 +11810,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -11906,7 +12014,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -12049,6 +12157,7 @@ export const WatchOperationParams = zod.object({
 });
 
 export const watchOperationResponseResultChecksItemEffectDefault = `EFFECT_UNSPECIFIED`;
+export const watchOperationResponseResultChecksItemLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultChecksItemResultDefault = `RESULT_UNSPECIFIED`;
 export const watchOperationResponseResultChooseStateRecordConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultChooseStateRecordConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
@@ -12138,6 +12247,31 @@ export const WatchOperationResponse = zod.object({
 								.optional()
 								.describe(
 									'Stable check identifier, for example `coord.lock_free`.',
+								),
+							lost_voters: zod
+								.array(
+									zod
+										.object({
+											datacenter: zod
+												.string()
+												.optional()
+												.describe(
+													'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+												),
+											type: zod
+												.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+												.default(
+													watchOperationResponseResultChecksItemLostVotersItemTypeDefault,
+												)
+												.describe('Voter kind.'),
+										})
+										.describe(
+											'A voter: the Consul KV of a datacenter or the arbiter.',
+										),
+								)
+								.optional()
+								.describe(
+									'Voters to send in Confirmation.lost_voters, set when `confirmation` is\n`lost_voters`: exactly the voters that may hold the write where the\nserver cannot see whether they do.',
 								),
 							result: zod
 								.enum(['RESULT_UNSPECIFIED', 'PASS', 'FAIL', 'WARN', 'SKIP'])
@@ -12261,7 +12395,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -12521,7 +12655,7 @@ export const WatchOperationResponse = zod.object({
 						)
 						.optional()
 						.describe(
-							'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+							'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 						),
 					max_discard_bytes: zod
 						.string()
@@ -12715,7 +12849,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -12952,7 +13086,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -13164,7 +13298,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -13374,7 +13508,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -13636,7 +13770,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -13862,7 +13996,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -14078,7 +14212,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -14288,7 +14422,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -14600,7 +14734,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -14808,7 +14942,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()

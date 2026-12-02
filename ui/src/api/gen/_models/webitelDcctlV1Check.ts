@@ -8,6 +8,7 @@
 import type { WebitelDcctlV1CheckEffect } from './webitelDcctlV1CheckEffect';
 import type { WebitelDcctlV1CheckFacts } from './webitelDcctlV1CheckFacts';
 import type { WebitelDcctlV1CheckResult } from './webitelDcctlV1CheckResult';
+import type { WebitelDcctlV1VoterRef } from './webitelDcctlV1VoterRef';
 
 /**
  * Result of one preflight, verify or informational check.
@@ -52,6 +53,12 @@ export interface WebitelDcctlV1Check {
 	readonly facts?: WebitelDcctlV1CheckFacts;
 	/** Stable check identifier, for example `coord.lock_free`. */
 	readonly id?: string;
+	/**
+	 * Voters to send in Confirmation.lost_voters, set when `confirmation` is
+	 * `lost_voters`: exactly the voters that may hold the write where the
+	 * server cannot see whether they do.
+	 */
+	readonly lost_voters?: readonly WebitelDcctlV1VoterRef[];
 	/** Check result. */
 	readonly result?: WebitelDcctlV1CheckResult;
 }
