@@ -303,8 +303,9 @@ func newEnv(t *testing.T) *env {
 	t.Setenv(passwordEnv, testPassword)
 
 	return &env{t: t, api: api, addr: addr, opts: Options{
-		ConfigPath: filepath.Join(t.TempDir(), "none.yaml"),
-		RetryDelay: time.Millisecond,
+		ConfigPath:   filepath.Join(t.TempDir(), "none.yaml"),
+		LookupIPAddr: fakeLookup,
+		RetryDelay:   time.Millisecond,
 		ReadPassword: func(string, io.Writer) (string, error) {
 			return "", errors.New("the test has no terminal")
 		},
