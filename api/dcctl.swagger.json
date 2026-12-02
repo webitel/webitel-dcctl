@@ -122,6 +122,20 @@
               }
             }
           },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
+              }
+            }
+          },
           "503": {
             "description": "No Consul KV answered to tell whether an operation runs: `dcctl.lock.unavailable`.",
             "schema": {
@@ -311,6 +325,20 @@
                 "code": 413,
                 "status": "Request Entity Too Large",
                 "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
               }
             }
           },
@@ -588,6 +616,20 @@
               }
             }
           },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
+              }
+            }
+          },
           "503": {
             "description": "No collection cycle has finished yet: `dcctl.status.not_ready`.",
             "schema": {
@@ -719,6 +761,20 @@
                 "code": 413,
                 "status": "Request Entity Too Large",
                 "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
               }
             }
           },
@@ -925,6 +981,20 @@
               }
             }
           },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
+              }
+            }
+          },
           "503": {
             "description": "The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`).",
             "schema": {
@@ -1102,6 +1172,20 @@
                 "code": 413,
                 "status": "Request Entity Too Large",
                 "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
               }
             }
           },
@@ -1334,6 +1418,20 @@
               }
             }
           },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
+              }
+            }
+          },
           "503": {
             "description": "The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`).",
             "schema": {
@@ -1459,6 +1557,20 @@
                 "code": 413,
                 "status": "Request Entity Too Large",
                 "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
               }
             }
           },
@@ -1725,6 +1837,20 @@
               }
             }
           },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
+              }
+            }
+          },
           "503": {
             "description": "The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`).",
             "schema": {
@@ -1852,6 +1978,20 @@
                 "code": 413,
                 "status": "Request Entity Too Large",
                 "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
               }
             }
           },
@@ -2022,6 +2162,20 @@
                 "code": 413,
                 "status": "Request Entity Too Large",
                 "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
               }
             }
           }
@@ -2211,6 +2365,20 @@
               }
             }
           },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
+              }
+            }
+          },
           "503": {
             "description": "The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`).",
             "schema": {
@@ -2331,6 +2499,20 @@
                 "code": 413,
                 "status": "Request Entity Too Large",
                 "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
               }
             }
           },
@@ -2510,6 +2692,20 @@
                 "code": 413,
                 "status": "Request Entity Too Large",
                 "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
               }
             }
           },
@@ -2759,6 +2955,20 @@
               }
             }
           },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
+              }
+            }
+          },
           "503": {
             "description": "No copy of `dcctl/op` is readable: `dcctl.kv.unavailable`.",
             "schema": {
@@ -2973,6 +3183,20 @@
               }
             }
           },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
+              }
+            }
+          },
           "503": {
             "description": "The operation is not found, but a copy of `dcctl/op` that may hold it is not readable: `dcctl.kv.unavailable`.",
             "schema": {
@@ -3089,6 +3313,20 @@
                 "code": 413,
                 "status": "Request Entity Too Large",
                 "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
               }
             }
           }
@@ -3218,6 +3456,20 @@
                 "code": 413,
                 "status": "Request Entity Too Large",
                 "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
               }
             }
           },
@@ -3439,6 +3691,20 @@
                 "code": 413,
                 "status": "Request Entity Too Large",
                 "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
               }
             }
           },
@@ -3697,6 +3963,20 @@
               }
             }
           },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
+              }
+            }
+          },
           "503": {
             "description": "No collection cycle has finished yet: `dcctl.status.not_ready`.",
             "schema": {
@@ -3794,6 +4074,20 @@
                 "code": 413,
                 "status": "Request Entity Too Large",
                 "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
+          "415": {
+            "description": "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 415,
+                "status": "Unsupported Media Type",
+                "detail": "content type must be application/json"
               }
             }
           },

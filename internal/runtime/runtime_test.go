@@ -21,6 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/goleak"
 	"golang.org/x/crypto/bcrypt"
+	"golang.org/x/net/http2"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -274,6 +275,161 @@ func TestHTTPWithoutUI(t *testing.T) {
 
 	resp := httpGet(t, "http://"+rt.httpLn.Addr().String()+"/")
 	assert.Equal(t, http.StatusNotFound, resp.code)
+}
+
+func TestHTTPMaxHeaderBytes(t *testing.T) {
+	rt := newTestRuntime(t, testConfig(newTestPKI(t)), &fakeStatus{})
+	start(t, rt)
+
+	url := "http://" + rt.httpLn.Addr().String() + "/api/v1/status"
+
+	tests := []struct {
+		name string
+		size int
+		code int
+	}{
+		{"under", maxHeaderBytes / 2, http.StatusOK},
+		// The server reads 4 KiB past MaxHeaderBytes before it refuses.
+		{"over", maxHeaderBytes + 8<<10, http.StatusRequestHeaderFieldsTooLarge},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			header := http.Header{}
+			header.Set("X-Padding", strings.Repeat("x", tt.size))
+
+			resp := httpDo(t, http.MethodGet, url, header, nil)
+			assert.Equal(t, tt.code, resp.code, "%s", resp.body)
+		})
+	}
+}
+
+func TestHTTPH2CSettings(t *testing.T) {
+	rt := newTestRuntime(t, testConfig(newTestPKI(t)), &fakeStatus{})
+	start(t, rt)
+
+	var d net.Dialer
+
+	conn, err := d.DialContext(t.Context(), "tcp", rt.httpLn.Addr().String())
+	require.NoError(t, err)
+
+	defer conn.Close()
+
+	require.NoError(t, conn.SetDeadline(time.Now().Add(5*time.Second)))
+
+	_, err = io.WriteString(conn, http2.ClientPreface)
+	require.NoError(t, err)
+
+	fr := http2.NewFramer(conn, conn)
+	require.NoError(t, fr.WriteSettings())
+
+	f, err := fr.ReadFrame()
+	require.NoError(t, err)
+
+	settings, ok := f.(*http2.SettingsFrame)
+	require.True(t, ok, "first server frame is %T, want SETTINGS", f)
+	require.False(t, settings.IsAck())
+
+	streams, ok := settings.Value(http2.SettingMaxConcurrentStreams)
+	require.True(t, ok, "SETTINGS_MAX_CONCURRENT_STREAMS not sent")
+	assert.EqualValues(t, maxConcurrentStreams, streams)
+
+	headerList, ok := settings.Value(http2.SettingMaxHeaderListSize)
+	require.True(t, ok, "SETTINGS_MAX_HEADER_LIST_SIZE not sent")
+	assert.GreaterOrEqual(t, headerList, uint32(maxHeaderBytes))
+	assert.Less(t, headerList, uint32(2*maxHeaderBytes))
+}
+
+// rawGet sends a GET of / on conn.
+func rawGet(t *testing.T, conn net.Conn) {
+	t.Helper()
+
+	_, err := io.WriteString(conn, "GET / HTTP/1.1\r\nHost: dcctl\r\n\r\n")
+	require.NoError(t, err)
+}
+
+// readStatus reads a response from conn and returns its status code.
+func readStatus(conn net.Conn) (int, error) {
+	resp, err := http.ReadResponse(bufio.NewReader(conn), nil)
+	if err != nil {
+		return 0, err
+	}
+
+	return resp.StatusCode, resp.Body.Close()
+}
+
+// saturateHTTP fills the connections of listen.http at addr: maxHTTPConns
+// answered ones, held by keep-alive, and one past the limit with a request
+// sent.
+func saturateHTTP(t *testing.T, addr string) (conns []net.Conn, extra net.Conn) {
+	t.Helper()
+
+	dial := func() net.Conn {
+		var d net.Dialer
+
+		conn, err := d.DialContext(t.Context(), "tcp", addr)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = conn.Close() })
+
+		require.NoError(t, conn.SetDeadline(time.Now().Add(5*time.Second)))
+
+		return conn
+	}
+
+	// A response proves the server accepted the connection.
+	conns = make([]net.Conn, maxHTTPConns)
+	for i := range conns {
+		conns[i] = dial()
+		rawGet(t, conns[i])
+
+		code, err := readStatus(conns[i])
+		require.NoError(t, err)
+		require.Equal(t, http.StatusNotFound, code)
+	}
+
+	extra = dial()
+	rawGet(t, extra)
+
+	return conns, extra
+}
+
+func TestHTTPMaxConns(t *testing.T) {
+	rt := newTestRuntime(t, testConfig(newTestPKI(t)), &fakeStatus{})
+	start(t, rt)
+
+	conns, extra := saturateHTTP(t, rt.httpLn.Addr().String())
+
+	// The server never reads a connection past the limit, so the wait ends
+	// only by the deadline.
+	require.NoError(t, extra.SetReadDeadline(time.Now().Add(200*time.Millisecond)))
+
+	_, err := readStatus(extra)
+	require.ErrorIs(t, err, os.ErrDeadlineExceeded, "a connection past the limit is served")
+
+	require.NoError(t, conns[0].Close())
+	require.NoError(t, extra.SetReadDeadline(time.Now().Add(5*time.Second)))
+
+	code, err := readStatus(extra)
+	require.NoError(t, err, "a closed connection frees its place")
+	assert.Equal(t, http.StatusNotFound, code)
+}
+
+func TestHTTPSaturatedShutdown(t *testing.T) {
+	cfg := testConfig(newTestPKI(t))
+	cfg.StopTimeout = 20 * time.Second
+
+	rt := newTestRuntime(t, cfg, &fakeStatus{})
+	stop := start(t, rt)
+
+	saturateHTTP(t, rt.httpLn.Addr().String())
+
+	began := time.Now()
+
+	require.NoError(t, stop())
+
+	// Run cuts a stop that outlasts StopTimeout and still returns nil, so
+	// only the time shows a blocked shutdown.
+	assert.Less(t, time.Since(began), cfg.StopTimeout/2)
 }
 
 // freeAddr returns a loopback address with a port that was free a moment ago.
@@ -765,6 +921,7 @@ func TestAuthPostRequiresJSON(t *testing.T) {
 
 	assert.Equal(t, http.StatusUnsupportedMediaType, resp.code)
 	assert.JSONEq(t, `{
+		"id": "dcctl.request.invalid",
 		"code": 415,
 		"status": "Unsupported Media Type",
 		"detail": "content type must be application/json"

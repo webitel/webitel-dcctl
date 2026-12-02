@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
+	"github.com/webitel/webitel-dcctl/internal/auth"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
@@ -211,13 +212,17 @@ func TestRefusalBody_reasons(t *testing.T) {
 	}
 }
 
-func TestBodyErrorExamples(t *testing.T) {
+func TestRequestInvalidExamples(t *testing.T) {
+	textReq := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api"+switchPath, nil)
+	textReq.Header.Set("Content-Type", "text/plain")
+
 	tests := []struct {
 		code string
 		err  error
 	}{
 		{"408", runtime.BodyTimeoutError()},
 		{"413", runtime.TooLargeError()},
+		{"415", auth.CheckAPIRequest(textReq)},
 	}
 
 	for _, tt := range tests {

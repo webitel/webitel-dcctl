@@ -9,8 +9,11 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/webitel/webitel-dcctl/internal/auth"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 func TestCheckAPIRequestAccepts(t *testing.T) {
@@ -60,6 +63,8 @@ func TestCheckAPIRequestRejects(t *testing.T) {
 
 			require.ErrorAs(t, auth.CheckAPIRequest(r), &se)
 			assert.Equal(t, http.StatusUnsupportedMediaType, se.HTTPStatus)
+			assert.Equal(t, errinfo.ReasonRequestInvalid, errinfo.ReasonOf(se.Err))
+			assert.Equal(t, codes.InvalidArgument, status.Code(se.Err))
 		})
 	}
 }

@@ -43,6 +43,15 @@ const (
 	maxRequestBody = 1 << 20
 	// bodyReadTimeout bounds reading the request body of the gateway.
 	bodyReadTimeout = 10 * time.Second
+	// maxHeaderBytes bounds the request header, in bytes, on the HTTP
+	// listener, for HTTP/1 and h2c.
+	maxHeaderBytes = 64 << 10
+	// maxConcurrentStreams bounds the h2c streams, gRPC calls included, open
+	// at once on one connection of the HTTP listener.
+	maxConcurrentStreams = 100
+	// maxHTTPConns bounds the open connections of the HTTP listener; a
+	// connection past it waits to be accepted.
+	maxHTTPConns = 128
 	// peerPingMinTime is the shortest keepalive interval Peer accepts from
 	// clients; gRPC closes a connection pinged more often with too_many_pings.
 	peerPingMinTime = 5 * time.Second
@@ -294,12 +303,22 @@ func (r *Runtime) listen(ctx context.Context) error {
 		return nil
 	}
 
-	r.httpLn, err = lc.Listen(ctx, "tcp", r.cfg.HTTP)
+	ln, err := lc.Listen(ctx, "tcp", r.cfg.HTTP)
 	if err != nil {
 		_ = peer.Close()
 
 		return fmt.Errorf("listen.http: %w", err)
 	}
+
+	tcp, ok := ln.(*net.TCPListener)
+	if !ok {
+		_ = ln.Close()
+		_ = peer.Close()
+
+		return fmt.Errorf("listen.http: %T is not a TCP listener", ln)
+	}
+
+	r.httpLn = newLimitListener(tcp, maxHTTPConns, r.log)
 
 	return nil
 }
@@ -324,6 +343,8 @@ func (r *Runtime) serve(wg *sync.WaitGroup, served chan<- error) {
 		Protocols:         protocols,
 		ReadHeaderTimeout: readHeaderTimeout,
 		IdleTimeout:       idleTimeout,
+		MaxHeaderBytes:    maxHeaderBytes,
+		HTTP2:             &http.HTTP2Config{MaxConcurrentStreams: maxConcurrentStreams},
 		ErrorLog:          slog.NewLogLogger(r.log.Slog().Handler(), slog.LevelWarn),
 	}
 

@@ -71,4 +71,17 @@ option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
       }
     }
   }
+  responses: {
+    key: "415"
+    value: {
+      description: "Request body sent as a content type other than `application/json`: `dcctl.request.invalid`."
+      schema: {
+        json_schema: {ref: ".webitel.dcctl.v1.Error"}
+      }
+      examples: {
+        key: "application/json"
+        value: '{"id":"dcctl.request.invalid","code":415,"status":"Unsupported Media Type","detail":"content type must be application/json"}'
+      }
+    }
+  }
 };
