@@ -489,8 +489,9 @@ message AbandonOperationRequest {
   // - INITIALIZE: a voter that answers holds its record;
   // - CHOOSE_STATE_RECORD: a voter that answers holds the payload the
   //   resume can still write, and the voters that answer are a quorum;
-  // - DEMOTE, MARK_RECOVERED: a voter that answers holds the write and the
-  //   voters that answer are a quorum;
+  // - DEMOTE, MARK_RECOVERED: a voter that answers holds the write, the
+  //   voters that answer are a quorum, and its revision is not held in
+  //   different payloads, as the resume refuses to write over that split;
   // - RESEED_VOTER: the Consul KV of the target holds the copy; no other
   //   voter counts.
   //
