@@ -764,7 +764,7 @@ describe('chooseRecord', () => {
 		const mounted = await openChoose();
 		await until(mounted, 'action-payloads');
 
-		const group = find(mounted, 'payload-group-undetermined');
+		const group = find(mounted, 'payload-group-effective');
 		expect(group.exists()).toBe(true);
 		expect(group.findAll('input[type="radio"]')).toHaveLength(2);
 	});

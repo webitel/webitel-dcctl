@@ -253,6 +253,14 @@ func (f *fakeAPI) SyncApps(_ context.Context, r *dcctlv1.SyncAppsRequest) (*dcct
 	return f.action("SyncApps", r)
 }
 
+func (f *fakeAPI) ChooseStateRecord(_ context.Context, r *dcctlv1.ChooseStateRecordRequest) (*dcctlv1.Operation, error) {
+	return f.action("ChooseStateRecord", r)
+}
+
+func (f *fakeAPI) ReseedVoter(_ context.Context, r *dcctlv1.ReseedVoterRequest) (*dcctlv1.Operation, error) {
+	return f.action("ReseedVoter", r)
+}
+
 func (f *fakeAPI) ResumeOperation(_ context.Context, r *dcctlv1.ResumeOperationRequest) (*dcctlv1.Operation, error) {
 	return f.action("ResumeOperation", r)
 }

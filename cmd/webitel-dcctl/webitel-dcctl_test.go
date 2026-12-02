@@ -96,7 +96,7 @@ func TestUnknownCommandIsAUsageError(t *testing.T) {
 func TestCLICommandsAreRegistered(t *testing.T) {
 	want := []string{
 		"status", "datacenters", "verify", "ops", "watch", "switch", "failover", "demote", "repoint",
-		"mark-recovered", "resolve", "init", "init-arbiter", "apps", "resume", "abandon", "journal",
+		"mark-recovered", "resolve", "choose-record", "reseed", "init", "init-arbiter", "apps", "resume", "abandon", "journal",
 	}
 
 	for _, name := range want {

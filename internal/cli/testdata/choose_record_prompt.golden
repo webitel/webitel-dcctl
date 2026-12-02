@@ -1,0 +1,12 @@
+
+effective record, active dc_a:
+  1) generation 7, revision 2, active dc_a; updated 2026-11-23T09:15:00Z; held by dc_a
+  2) generation 7, revision 2, active dc_a; forced; updated 2026-11-23T09:15:00Z; held by dc_b, arbiter
+
+conflict side record, active dc_b:
+  3) generation 7, revision 0, active dc_b; updated 2026-11-23T09:15:00Z; held by dc_c
+  4) generation 7, revision 0, active dc_b; operation op3; updated 2026-11-23T09:15:00Z; held by dc_d
+
+Keep which payload [1-4]? 
+keep the payload held by dc_b, arbiter and discard 1 other payload(s) of the record of dc_a.
+Type "dc_a" to continue: 

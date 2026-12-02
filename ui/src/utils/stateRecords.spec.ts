@@ -5,6 +5,7 @@ import type { WebitelDcctlV1StateRecord as StateRecord } from '@/api/gen/_models
 import { needSignature } from './actionPreview';
 import {
 	discardedBy,
+	payloadGroups,
 	recordKey,
 	reseedSource,
 	samePayload,
@@ -145,5 +146,45 @@ describe('voterText', () => {
 		).toBe('dc_a');
 		expect(voterText({ type: 'ARBITER' }, words)).toBe('arbiter');
 		expect(voterText({ type: 'DATACENTER' }, words)).toBe('cluster Consul');
+	});
+});
+
+describe('payloadGroups', () => {
+	const sideB = record({
+		active_datacenter: 'datacenters/dc_b',
+		revision: '0',
+	});
+	const status = {
+		generation: '7',
+		active_datacenter: 'datacenters/dc_a',
+		conflict_records: [sideB],
+		payload_split_records: [
+			record({ patroni_timeline: '5' }),
+			record({ patroni_timeline: '6' }),
+			{ ...sideB, patroni_timeline: '1' },
+			record({ generation: '9', patroni_timeline: '2' }),
+		],
+	};
+
+	it('tells the effective record by the generation and datacenter of the status, as its split has no effective_record', () => {
+		expect(payloadGroups(status).map((g) => g.kind)).toEqual([
+			'effective',
+			'conflict',
+			'undetermined',
+		]);
+	});
+
+	it('groups the payloads of one record', () => {
+		expect(payloadGroups(status).map((g) => g.entries.length)).toEqual([
+			2, 1, 1,
+		]);
+	});
+
+	it('has no effective record without a generation', () => {
+		const kinds = payloadGroups({ ...status, generation: undefined }).map(
+			(g) => g.kind,
+		);
+
+		expect(kinds).not.toContain('effective');
 	});
 });

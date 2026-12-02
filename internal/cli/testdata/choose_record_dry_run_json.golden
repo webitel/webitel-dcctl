@@ -1,0 +1,39 @@
+{
+  "type": "CHOOSE_STATE_RECORD",
+  "target": "datacenters/dc_a",
+  "mode": "QUORUM",
+  "previous_generation": "7",
+  "checks": [
+    {
+      "id": "coord.lock_free",
+      "result": "PASS",
+      "effect": "BLOCK",
+      "detail": "the lock is free"
+    },
+    {
+      "id": "choose.record_split",
+      "result": "PASS",
+      "effect": "BLOCK",
+      "detail": "the voters hold 2 payloads of revision 2, none on a majority"
+    },
+    {
+      "id": "choose.discarded_records",
+      "result": "FAIL",
+      "effect": "CONFIRM",
+      "confirmation": "discarded_records",
+      "detail": "choose.discarded_records failed",
+      "facts": {
+        "records": "listed"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "index": 1,
+      "type": "GENERATION",
+      "state": "PENDING",
+      "datacenter": "datacenters/dc_a"
+    }
+  ],
+  "end_time": "2026-11-23T10:17:00Z"
+}

@@ -58,6 +58,15 @@ type plan struct {
 	resuming bool
 	// abandoning marks abandon, which succeeds with the ABANDONED state.
 	abandoning bool
+	// confirmation holds the records the command read from the status and the
+	// operator confirms by running it, see offer.
+	confirmation *dcctlv1.Confirmation
+	// details shows what the action does to the records, before the
+	// confirmations.
+	details func(w io.Writer)
+	// fromStatus is set from the spec of the command: its request is built from
+	// the status of this run, so a repeat in another run may differ.
+	fromStatus bool
 	// idempotent is set when the request carries a request_id, so a call that
 	// failed on the way can be repeated.
 	idempotent bool
@@ -69,17 +78,28 @@ type actionSpec struct {
 	argsUsage string
 	flags     []cli.Flag
 	before    cli.BeforeFunc
-	plan      func(ctx context.Context, c *cli.Context, s *session) (plan, error)
+	// fromStatus marks a command that builds its request from the status it
+	// reads: a refusal that the confirmed records changed makes it read the
+	// status again, and a request ID cannot make a repeat safe, since the body
+	// of the repeat is built again.
+	fromStatus bool
+	plan       func(ctx context.Context, c *cli.Context, s *session) (plan, error)
 }
 
-func actionFlags() []cli.Flag {
+func actionFlags(fromStatus bool) []cli.Flag {
+	requestID := "UUID that makes a repeat of the command return the operation it started " +
+		"(default: a new one); not supported by the server for resume and abandon yet"
+	if fromStatus {
+		requestID = "UUID that makes a repeat of the command return the operation it started (default: a new one); " +
+			"a repeat after the status changed does not: look at the operations with \"webitel-dcctl ops\""
+	}
+
 	return []cli.Flag{
 		&cli.BoolFlag{Name: flagDryRun, Usage: "only show the checks, the plan and the confirmations it needs"},
 		&cli.BoolFlag{Name: flagYes, Usage: "do not check first and do not ask to type the name: " +
 			"the confirmations are only those of the flags"},
 		&cli.BoolFlag{Name: flagDetach, Usage: "print the operation and return, do not follow it"},
-		&cli.StringFlag{Name: flagRequestID, Usage: "UUID that makes a repeat of the command return the operation it started " +
-			"(default: a new one); not supported by the server for resume and abandon yet"},
+		&cli.StringFlag{Name: flagRequestID, Usage: requestID},
 	}
 }
 
@@ -96,7 +116,7 @@ func maxDiscardFlag() cli.Flag {
 }
 
 func (o Options) action(spec actionSpec) *cli.Command {
-	flags := append(connFlags(), actionFlags()...)
+	flags := append(connFlags(), actionFlags(spec.fromStatus)...)
 
 	return leaf(&cli.Command{
 		Name:      spec.name,
@@ -105,12 +125,28 @@ func (o Options) action(spec actionSpec) *cli.Command {
 		Flags:     append(flags, spec.flags...),
 		Before:    spec.before,
 		Action: o.run(func(ctx context.Context, c *cli.Context, s *session) error {
-			p, err := spec.plan(ctx, c, s)
-			if err != nil {
-				return err
-			}
+			for attempt := 1; ; attempt++ {
+				p, err := spec.plan(ctx, c, s)
+				if err != nil {
+					return err
+				}
 
-			return s.runAction(ctx, c, p)
+				p.fromStatus = spec.fromStatus
+
+				err = s.runAction(ctx, c, p)
+				if !spec.fromStatus || !recordsRefused(err, p.confirmation) {
+					return err
+				}
+
+				// Without a question to put to the operator the command does not
+				// choose again for them.
+				if c.Bool(flagYes) || c.Bool(flagDryRun) || attempt >= maxStartAttempts {
+					return withHint(err, "the state records changed since the status was read: nothing was started; "+
+						"read the status and run the command again")
+				}
+
+				_, _ = fmt.Fprintln(s.errOut, "The state records changed after they were read: reading the status again.")
+			}
 		}),
 	})
 }
@@ -184,6 +220,8 @@ func (s *session) act(ctx context.Context, c *cli.Context, p plan) error {
 		return err
 	}
 
+	off.base = p.confirmation
+
 	dryRun := c.Bool(flagDryRun)
 
 	if c.Bool(flagYes) && !dryRun {
@@ -207,13 +245,13 @@ func (s *session) act(ctx context.Context, c *cli.Context, p plan) error {
 			return err
 		}
 
-		s.showPlan(preview, dec)
+		s.showPlan(p, preview, dec)
 
 		if err := s.typeName(ctx, p, preview); err != nil {
 			return err
 		}
 
-		op, err := s.start(ctx, p, dec.confirmation(), reqID)
+		op, err := s.start(ctx, p, dec.confirmation(p.confirmation), reqID)
 		if errinfo.ReasonOf(err) == errinfo.ReasonConfirmationRequired {
 			_, _ = fmt.Fprintln(s.errOut, "The facts changed after the check: checking again.")
 
@@ -237,7 +275,7 @@ func (s *session) act(ctx context.Context, c *cli.Context, p plan) error {
 func (s *session) settle(ctx context.Context, p plan, off offer, dec decisions, reqID string, dryRun bool) (*dcctlv1.Operation, error) {
 	for range maxRounds {
 		op, err := call(ctx, s, func(ctx context.Context) (*dcctlv1.Operation, error) {
-			return p.invoke(ctx, true, dec.confirmation(), reqID)
+			return p.invoke(ctx, true, dec.confirmation(p.confirmation), reqID)
 		})
 
 		refused := errinfo.ReasonOf(err) == errinfo.ReasonConfirmationRequired
@@ -353,6 +391,8 @@ func (s *session) ask(ctx context.Context, n need) (decision, error) {
 		question = "Confirm that the old primary is isolated"
 	case confNotMaxLSN:
 		question = "Confirm the target although it does not have the largest received LSN"
+	case confDiscardedRecords, confReseedRecord:
+		return decision{}, errors.New("the server asks to confirm state records, which this command does not read from the status")
 	case confMaxDiscard:
 		if n.amount < 0 {
 			return decision{}, errors.New("the server asks to accept discarded data but does not say how much: " +
@@ -401,6 +441,9 @@ func (s *session) typeName(ctx context.Context, p plan, preview *dcctlv1.Operati
 	return nil
 }
 
+// errNoInput is the failure to read an answer from the input.
+var errNoInput = errors.New("no answer on the input: run the command in a terminal, or pass --" + flagYes)
+
 // readLine reads one line from the input of the command. It returns when the
 // command is canceled, though the read itself cannot be: the process ends
 // right after, and the reader goes with it.
@@ -422,7 +465,7 @@ func (s *session) readLine(ctx context.Context) (string, error) {
 		return "", ctx.Err()
 	case r := <-done:
 		if r.err != nil && (!errors.Is(r.err, io.EOF) || r.line == "") {
-			return "", errors.New("no answer on the input: run the command in a terminal, or pass --" + flagYes)
+			return "", errNoInput
 		}
 
 		return strings.TrimSpace(r.line), nil
@@ -439,14 +482,19 @@ func (s *session) planWriter() io.Writer {
 	return s.out
 }
 
-func (s *session) showPlan(preview *dcctlv1.Operation, dec decisions) {
+func (s *session) showPlan(p plan, preview *dcctlv1.Operation, dec decisions) {
 	w := s.planWriter()
 
 	_, _ = fmt.Fprintln(w, "Nothing is changed yet. The plan:")
 
 	printOperation(w, preview)
 
-	if c := dec.confirmation(); c != nil {
+	if p.details != nil {
+		_, _ = fmt.Fprintln(w)
+		p.details(w)
+	}
+
+	if c := dec.confirmation(p.confirmation); c != nil {
 		_, _ = fmt.Fprintf(w, "\nConfirmed: %s\n", confirmedText(c))
 	}
 }
@@ -464,6 +512,14 @@ func confirmedText(c *dcctlv1.Confirmation) string {
 
 	if c.GetMaxDiscardBytes() > 0 {
 		parts = append(parts, fmt.Sprintf("discarding up to %d bytes", c.GetMaxDiscardBytes()))
+	}
+
+	if n := len(c.GetDiscardedRecords()); n > 0 {
+		parts = append(parts, fmt.Sprintf("discarding %d other payload(s)", n))
+	}
+
+	if c.GetReseedRecord() != nil {
+		parts = append(parts, "copying the record shown")
 	}
 
 	return strings.Join(parts, ", ")
@@ -508,6 +564,12 @@ func (s *session) start(ctx context.Context, p plan, conf *dcctlv1.Confirmation,
 		}
 
 		if ctx.Err() != nil || !retryable(err) || attempt >= maxStartAttempts {
+			if p.fromStatus {
+				// Another run builds its request from another status; its body may
+				// differ, and the request ID then does not return this operation.
+				return nil, withHint(err, "the action may have started: look at the operations with \"webitel-dcctl ops\" before you repeat it")
+			}
+
 			return nil, withHint(err, "the action may have started: repeat the command with --%s %s, "+
 				"which returns the operation it started instead of starting another", flagRequestID, reqID)
 		}
@@ -551,7 +613,7 @@ func (s *session) showIsolationFacts(ctx context.Context, p plan, dec decisions,
 	}
 
 	conf := &dcctlv1.Confirmation{Isolation: true}
-	if c := dec.confirmation(); c != nil {
+	if c := dec.confirmation(nil); c != nil {
 		conf.NotMaxLsn, conf.MaxDiscardBytes = c.GetNotMaxLsn(), c.GetMaxDiscardBytes()
 	}
 
