@@ -284,7 +284,7 @@ func (o Options) resumeCommand() *cli.Command {
 }
 
 func (o Options) abandonCommand() *cli.Command {
-	return o.operationAction("abandon", "Give up an interrupted operation", true, []cli.Flag{isolationFlag()}, func(s *session, id string) invoke {
+	return o.operationAction("abandon", "Give up an interrupted operation", true, []cli.Flag{isolationFlag(), lostVotersFlag()}, func(s *session, id string) invoke {
 		return func(ctx context.Context, validateOnly bool, conf *dcctlv1.Confirmation, _ string) (*dcctlv1.Operation, error) {
 			return s.operations.AbandonOperation(ctx, &dcctlv1.AbandonOperationRequest{
 				Name: "operations/" + id, Confirmation: conf, ValidateOnly: validateOnly,

@@ -26,6 +26,7 @@ const (
 	flagDryRun           = "dry-run"
 	flagConfirmIsolation = "confirm-isolation"
 	flagConfirmNotMaxLSN = "confirm-not-max-lsn"
+	flagConfirmLost      = "confirm-lost-voters"
 	flagMaxDiscard       = "max-discard-bytes"
 )
 
@@ -111,6 +112,11 @@ func notMaxLSNFlag() cli.Flag {
 	return &cli.BoolFlag{Name: flagConfirmNotMaxLSN, Usage: "accept a target that does not have the largest received LSN"}
 }
 
+func lostVotersFlag() cli.Flag {
+	return &cli.BoolFlag{Name: flagConfirmLost, Usage: "give up the voters that do not answer and may hold the write: " +
+		"the client takes them from the check that asks, and with --yes from the refusal of the server"}
+}
+
 func maxDiscardFlag() cli.Flag {
 	return &cli.Int64Flag{Name: flagMaxDiscard, Usage: "accept discarding up to this many bytes of data", Value: 0}
 }
@@ -177,7 +183,7 @@ func requestIDOf(c *cli.Context) (string, error) {
 }
 
 func offerOf(c *cli.Context) (offer, error) {
-	o := offer{isolation: c.Bool(flagConfirmIsolation), notMaxLSN: c.Bool(flagConfirmNotMaxLSN)}
+	o := offer{isolation: c.Bool(flagConfirmIsolation), notMaxLSN: c.Bool(flagConfirmNotMaxLSN), lostVoters: c.Bool(flagConfirmLost)}
 
 	if c.IsSet(flagMaxDiscard) {
 		n := c.Int64(flagMaxDiscard)
@@ -225,7 +231,7 @@ func (s *session) act(ctx context.Context, c *cli.Context, p plan) error {
 	dryRun := c.Bool(flagDryRun)
 
 	if c.Bool(flagYes) && !dryRun {
-		op, err := s.start(ctx, p, off.confirmation(), reqID)
+		op, err := s.startYes(ctx, p, off, reqID)
 		if err != nil {
 			return err
 		}
@@ -266,6 +272,60 @@ func (s *session) act(ctx context.Context, c *cli.Context, p plan) error {
 	}
 
 	return errors.New("the facts keep changing: nothing was started")
+}
+
+// startYes starts the action with the confirmations of the flags only. The
+// lost voters are the exception: only the server knows them, so with
+// --confirm-lost-voters a refusal that asks for them is answered once with the
+// voters it names.
+func (s *session) startYes(ctx context.Context, p plan, off offer, reqID string) (*dcctlv1.Operation, error) {
+	conf := off.confirmation()
+
+	op, err := s.start(ctx, p, conf, reqID)
+	if err == nil || errinfo.ReasonOf(err) != errinfo.ReasonConfirmationRequired {
+		return op, err
+	}
+
+	voters := lostVotersOfRefusal(err)
+	if len(voters) == 0 {
+		return nil, err
+	}
+
+	if !off.lostVoters {
+		return nil, withHint(err, "pass --%s to give up the voters the check names", flagConfirmLost)
+	}
+
+	if conf == nil {
+		conf = &dcctlv1.Confirmation{}
+	}
+
+	conf.LostVoters = voters
+
+	return s.start(ctx, p, conf, reqID)
+}
+
+// lostVotersOfRefusal returns the voters a refusal asks to confirm as lost,
+// none when it does not ask or its checks do not agree.
+func lostVotersOfRefusal(err error) []*dcctlv1.VoterRef {
+	st, ok := statusOf(err)
+	if !ok {
+		return nil
+	}
+
+	pf, _ := detailsOf(st)
+
+	needs, nerr := needsOf(pf.GetChecks(), false)
+	if nerr != nil {
+		return nil
+	}
+
+	for _, n := range needs {
+		if n.kind == confLostVoters {
+			return n.voters
+		}
+	}
+
+	return nil
 }
 
 // settle makes dry-runs until the confirmations in dec cover what the checks
@@ -333,6 +393,10 @@ func (s *session) settle(ctx context.Context, p plan, off offer, dec decisions, 
 			}
 
 			d.facts = n.facts
+			if n.kind == confLostVoters {
+				d.voters = n.voters
+			}
+
 			if n.kind == confMaxDiscard && !d.flag {
 				d.amount = n.amount
 			}
@@ -391,6 +455,16 @@ func (s *session) ask(ctx context.Context, n need) (decision, error) {
 		question = "Confirm that the old primary is isolated"
 	case confNotMaxLSN:
 		question = "Confirm the target although it does not have the largest received LSN"
+	case confLostVoters:
+		_, _ = fmt.Fprintln(w, "Voters you confirm as lost:")
+
+		for _, v := range n.voters {
+			_, _ = fmt.Fprintf(w, "  %s\n", voterLabel(v))
+		}
+
+		_, _ = fmt.Fprintln(w, "A lost voter that comes back with its copy may bring the abandoned write back over the record.")
+
+		question = "Confirm these voters as lost"
 	case confDiscardedRecords, confReseedRecord:
 		return decision{}, errors.New("the server asks to confirm state records, which this command does not read from the status")
 	case confMaxDiscard:
@@ -512,6 +586,15 @@ func confirmedText(c *dcctlv1.Confirmation) string {
 
 	if c.GetMaxDiscardBytes() > 0 {
 		parts = append(parts, fmt.Sprintf("discarding up to %d bytes", c.GetMaxDiscardBytes()))
+	}
+
+	if vs := c.GetLostVoters(); len(vs) > 0 {
+		labels := make([]string, len(vs))
+		for i, v := range vs {
+			labels[i] = voterLabel(v)
+		}
+
+		parts = append(parts, "lost voters: "+strings.Join(labels, ", "))
 	}
 
 	if n := len(c.GetDiscardedRecords()); n > 0 {
