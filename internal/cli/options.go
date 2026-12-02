@@ -1,9 +1,11 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/signal"
 	"syscall"
@@ -22,6 +24,9 @@ type Options struct {
 	// By default it reads from the terminal of the process and fails without
 	// one.
 	ReadPassword func(prompt string, w io.Writer) (string, error)
+	// LookupIPAddr resolves the host name of a plaintext server address to
+	// check that it is on this host. It is net.DefaultResolver by default.
+	LookupIPAddr func(ctx context.Context, host string) ([]net.IPAddr, error)
 	// ConfigPath is the serve config the default server address is read from.
 	ConfigPath string
 	// CallTimeout bounds a call that is not a watch. It is 30 s by default.
@@ -34,6 +39,10 @@ type Options struct {
 func (o Options) withDefaults() Options {
 	if o.LookupEnv == nil {
 		o.LookupEnv = os.LookupEnv
+	}
+
+	if o.LookupIPAddr == nil {
+		o.LookupIPAddr = net.DefaultResolver.LookupIPAddr
 	}
 
 	if o.ReadPassword == nil {

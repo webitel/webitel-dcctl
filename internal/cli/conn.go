@@ -77,7 +77,7 @@ func serverAddress(c *cli.Context, o Options) (string, error) {
 // which is loopback. The addresses have IP literals, so the connection goes
 // where the check looked; all of them are returned, as the server may listen
 // on one family only.
-func loopbackAddrs(ctx context.Context, addr string) ([]string, bool) {
+func loopbackAddrs(ctx context.Context, lookup func(context.Context, string) ([]net.IPAddr, error), addr string) ([]string, bool) {
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil {
 		return nil, false
@@ -90,7 +90,7 @@ func loopbackAddrs(ctx context.Context, addr string) ([]string, bool) {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 
-	ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+	ips, err := lookup(ctx, host)
 	if err != nil || len(ips) == 0 {
 		return nil, false
 	}
@@ -131,7 +131,7 @@ func dialEach(addrs []string) func(ctx context.Context, _ string) (net.Conn, err
 // is h2c, which the server offers on loopback: the password must not cross a
 // network in the clear, so any other address needs TLS. With TLS the name stays
 // the target, so the server name and the authority are the host that was given.
-func transport(ctx context.Context, c *cli.Context, addr string) (grpccreds.TransportCredentials, []string, error) {
+func transport(ctx context.Context, o Options, c *cli.Context, addr string) (grpccreds.TransportCredentials, []string, error) {
 	caFile := c.String(flagTLSCA)
 
 	if !c.Bool(flagTLS) && caFile == "" {
@@ -139,7 +139,7 @@ func transport(ctx context.Context, c *cli.Context, addr string) (grpccreds.Tran
 			return nil, nil, usageErrorf("--%s %q: %v", flagServer, addr, err)
 		}
 
-		addrs, ok := loopbackAddrs(ctx, addr)
+		addrs, ok := loopbackAddrs(ctx, o.LookupIPAddr, addr)
 		if !ok {
 			return nil, nil, usageErrorf("the server %s is not on this host: add --%s or --%s, "+
 				"the password is not sent without TLS", addr, flagTLS, flagTLSCA)
@@ -175,7 +175,7 @@ func dial(c *cli.Context, o Options, creds credentials) (*grpc.ClientConn, error
 		return nil, err
 	}
 
-	tc, addrs, err := transport(c.Context, c, addr)
+	tc, addrs, err := transport(c.Context, o, c, addr)
 	if err != nil {
 		return nil, err
 	}
