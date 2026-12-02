@@ -25,7 +25,7 @@ var File_webitel_dcctl_v1_openapi_proto protoreflect.FileDescriptor
 
 const file_webitel_dcctl_v1_openapi_proto_rawDesc = "" +
 	"\n" +
-	"\x1ewebitel/dcctl/v1/openapi.proto\x12\x10webitel.dcctl.v1\x1a.protoc-gen-openapiv2/options/annotations.protoB\xdd\x04\x92A\x9f\x04\x12\x87\x01\n" +
+	"\x1ewebitel/dcctl/v1/openapi.proto\x12\x10webitel.dcctl.v1\x1a.protoc-gen-openapiv2/options/annotations.protoB\xd4\b\x92A\x96\b\x12\x87\x01\n" +
 	"\x11webitel-dcctl API\x12nDatacenter switching for Webitel. Errors are `Error` objects; tell them apart by `id`, not by the HTTP status.2\x02v1\"\x04/api2\x10application/json:\x10application/jsonRO\n" +
 	"\x03400\x12H\n" +
 	")Invalid request: `dcctl.request.invalid`.\x12\x1b\n" +
@@ -33,7 +33,15 @@ const file_webitel_dcctl_v1_openapi_proto_rawDesc = "" +
 	"\x03401\x12\xeb\x01\n" +
 	"TMissing or wrong basic auth: `dcctl.auth.required`. Sent without `WWW-Authenticate`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"v\n" +
-	"\x10application/json\x12b{\"id\":\"dcctl.auth.required\",\"code\":401,\"status\":\"Unauthorized\",\"detail\":\"authentication required\"}Z\x11\n" +
+	"\x10application/json\x12b{\"id\":\"dcctl.auth.required\",\"code\":401,\"status\":\"Unauthorized\",\"detail\":\"authentication required\"}R\xf8\x01\n" +
+	"\x03408\x12\xf0\x01\n" +
+	"ERequest body not received within 10 seconds: `dcctl.request.invalid`.\x12\x1b\n" +
+	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\x89\x01\n" +
+	"\x10application/json\x12u{\"id\":\"dcctl.request.invalid\",\"code\":408,\"status\":\"Request Timeout\",\"detail\":\"request body was not received in time\"}R\xf9\x01\n" +
+	"\x03413\x12\xf1\x01\n" +
+	"8Request body larger than 1 MiB: `dcctl.request.invalid`.\x12\x1b\n" +
+	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\x97\x01\n" +
+	"\x10application/json\x12\x82\x01{\"id\":\"dcctl.request.invalid\",\"code\":413,\"status\":\"Request Entity Too Large\",\"detail\":\"request body is larger than 1048576 bytes\"}Z\x11\n" +
 	"\x0f\n" +
 	"\tBasicAuth\x12\x02\b\x01b\x0f\n" +
 	"\r\n" +
