@@ -765,6 +765,7 @@ func TestAuthPostRequiresJSON(t *testing.T) {
 
 	assert.Equal(t, http.StatusUnsupportedMediaType, resp.code)
 	assert.JSONEq(t, `{
+		"id": "dcctl.request.invalid",
 		"code": 415,
 		"status": "Unsupported Media Type",
 		"detail": "content type must be application/json"
