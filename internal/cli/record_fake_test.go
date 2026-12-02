@@ -4,9 +4,13 @@ import (
 	"sync"
 	"time"
 
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/webitel/webitel-go-kit/pkg/errors"
+
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 func voterRef(dc string) *dcctlv1.VoterRef {
@@ -132,4 +136,14 @@ func watchRecordOperation(e *env, typ dcctlv1.Operation_Type, target string) *dc
 	e.api.watch = stream(false, running, done)
 
 	return running
+}
+
+// recordRefusal is the refusal of a record confirmation the request carried:
+// the checks, and the violation named by the confirmation.
+func recordRefusal(msg string, c *dcctlv1.Check) error {
+	pf := &dcctlv1.Preflight{Checks: []*dcctlv1.Check{c}, Mode: dcctlv1.Operation_QUORUM}
+	violation := &errdetails.PreconditionFailure_Violation{Type: "confirmation", Subject: c.GetConfirmation(), Description: c.GetDetail()}
+
+	return errinfo.Error(errors.New(msg, errinfo.WithReason(errinfo.ReasonConfirmationRequired),
+		errinfo.WithDetails(&errdetails.PreconditionFailure{Violations: []*errdetails.PreconditionFailure_Violation{violation}}, pf)))
 }

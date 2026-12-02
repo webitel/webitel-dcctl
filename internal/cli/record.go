@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/urfave/cli/v2"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/errinfo"
@@ -74,6 +75,7 @@ func (o Options) chooseRecordCommand() *cli.Command {
 					holdersText(chosen), len(discarded), active),
 				guard:        active,
 				confirmation: &dcctlv1.Confirmation{DiscardedRecords: discarded},
+				idempotent:   true,
 				details: func(w io.Writer) {
 					_, _ = fmt.Fprintf(w, "Kept:\n  %s\n", recordText(chosen))
 					_, _ = fmt.Fprintln(w, "Discarded, overwritten on the voters that hold them:")
@@ -126,6 +128,7 @@ func (o Options) reseedCommand() *cli.Command {
 				describe:     "copy the record to the Consul KV of " + dc,
 				guard:        dc,
 				confirmation: &dcctlv1.Confirmation{ReseedRecord: record},
+				idempotent:   true,
 				details: func(w io.Writer) {
 					_, _ = fmt.Fprintf(w, "Copied to the Consul KV of %s:\n  %s\n", dc, recordText(record))
 				},
@@ -209,7 +212,7 @@ func isEffective(st *dcctlv1.Status, r *dcctlv1.StateRecord) bool {
 
 // recordsRefused reports whether err is a refusal that asks again for a record
 // confirmation in sent: the records changed since the status was read.
-// A refusal without such a check is not that.
+// A refusal without such a violation is not that.
 func recordsRefused(err error, sent *dcctlv1.Confirmation) bool {
 	if errinfo.ReasonOf(err) != errinfo.ReasonConfirmationRequired {
 		return false
@@ -220,14 +223,14 @@ func recordsRefused(err error, sent *dcctlv1.Confirmation) bool {
 		return false
 	}
 
-	pf, _ := detailsOf(st)
+	_, violations := detailsOf(st)
 
-	return slices.ContainsFunc(pf.GetChecks(), func(c *dcctlv1.Check) bool {
-		if c.GetEffect() != dcctlv1.Check_CONFIRM || c.GetResult() != dcctlv1.Check_FAIL {
+	return slices.ContainsFunc(violations, func(v *errdetails.PreconditionFailure_Violation) bool {
+		if v.GetType() != "confirmation" {
 			return false
 		}
 
-		switch c.GetConfirmation() {
+		switch v.GetSubject() {
 		case confDiscardedRecords:
 			return len(sent.GetDiscardedRecords()) > 0
 		case confReseedRecord:

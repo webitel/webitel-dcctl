@@ -64,6 +64,9 @@ type plan struct {
 	// details shows what the action does to the records, before the
 	// confirmations.
 	details func(w io.Writer)
+	// fromStatus is set from the spec of the command: its request is built from
+	// the status of this run, so a repeat in another run may differ.
+	fromStatus bool
 	// idempotent is set when the request carries a request_id, so a call that
 	// failed on the way can be repeated.
 	idempotent bool
@@ -87,8 +90,8 @@ func actionFlags(fromStatus bool) []cli.Flag {
 	requestID := "UUID that makes a repeat of the command return the operation it started " +
 		"(default: a new one); not supported by the server for resume and abandon yet"
 	if fromStatus {
-		requestID = "UUID sent with the request (default: a new one); the request is built from the status " +
-			"read by this run, so a repeat is not safe: look at the operations with \"webitel-dcctl ops\" instead"
+		requestID = "UUID that makes a repeat of the command return the operation it started (default: a new one); " +
+			"a repeat after the status changed does not: look at the operations with \"webitel-dcctl ops\""
 	}
 
 	return []cli.Flag{
@@ -127,6 +130,8 @@ func (o Options) action(spec actionSpec) *cli.Command {
 				if err != nil {
 					return err
 				}
+
+				p.fromStatus = spec.fromStatus
 
 				err = s.runAction(ctx, c, p)
 				if !spec.fromStatus || !recordsRefused(err, p.confirmation) {
@@ -559,6 +564,12 @@ func (s *session) start(ctx context.Context, p plan, conf *dcctlv1.Confirmation,
 		}
 
 		if ctx.Err() != nil || !retryable(err) || attempt >= maxStartAttempts {
+			if p.fromStatus {
+				// Another run builds its request from another status; its body may
+				// differ, and the request ID then does not return this operation.
+				return nil, withHint(err, "the action may have started: look at the operations with \"webitel-dcctl ops\" before you repeat it")
+			}
+
 			return nil, withHint(err, "the action may have started: repeat the command with --%s %s, "+
 				"which returns the operation it started instead of starting another", flagRequestID, reqID)
 		}

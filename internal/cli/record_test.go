@@ -25,7 +25,7 @@ func TestChooseRecordFlow(t *testing.T) {
 	serveStatuses(e, st)
 	started := watchRecordOperation(e, dcctlv1.Operation_CHOOSE_STATE_RECORD, "dc_a")
 	e.script(
-		failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", discardedCheck())),
+		failWith(recordRefusal("confirmation required", discardedCheck())),
 		answer(choosePreview("dc_a")),
 		answer(started),
 	)
@@ -87,7 +87,7 @@ func TestChooseRecordTypesTheActiveDatacenterOfTheChosenRecord(t *testing.T) {
 			e.stdin = stdin
 			serveStatuses(e, splitStatus())
 			e.script(
-				failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", discardedCheck())),
+				failWith(recordRefusal("confirmation required", discardedCheck())),
 				answer(choosePreview("dc_b")),
 			)
 
@@ -197,7 +197,7 @@ func TestChooseRecordDryRun(t *testing.T) {
 	e := newEnv(t)
 	serveStatuses(e, splitStatus())
 	e.script(
-		failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", discardedCheck())),
+		failWith(recordRefusal("confirmation required", discardedCheck())),
 		answer(choosePreview("dc_a")),
 	)
 
@@ -215,7 +215,7 @@ func TestChooseRecordRecordsChanged(t *testing.T) {
 	changed := splitStatus()
 	changed.PayloadSplitRecords[0].Forced = true
 
-	changedRefusal := failWith(refusal(errinfo.ReasonConfirmationRequired, "the records changed", discardedCheck()))
+	changedRefusal := failWith(recordRefusal("the records changed", discardedCheck()))
 
 	t.Run("asks again", func(t *testing.T) {
 		e := newEnv(t)
@@ -223,11 +223,11 @@ func TestChooseRecordRecordsChanged(t *testing.T) {
 		serveStatuses(e, splitStatus(), changed)
 		succeedingWatch(e)
 		e.script(
-			failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", discardedCheck())), // dry-run 1
-			answer(choosePreview("dc_a")), // dry-run 2
-			changedRefusal,                // the start
-			changedRefusal,                // dry-run 3, the confirmation is not the same any more: the status is read again
-			failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", discardedCheck())),
+			failWith(recordRefusal("confirmation required", discardedCheck())), // dry-run 1
+			answer(choosePreview("dc_a")),                                      // dry-run 2
+			changedRefusal,                                                     // the start
+			changedRefusal,                                                     // dry-run 3, the confirmation is not the same any more: the status is read again
+			failWith(recordRefusal("confirmation required", discardedCheck())),
 			answer(choosePreview("dc_a")),
 			answer(testOperation("op7", dcctlv1.Operation_RUNNING)),
 		)
@@ -287,17 +287,42 @@ func TestChooseRecordRecordsChanged(t *testing.T) {
 	})
 }
 
-// The request is built from the status of this run, so a start that failed on
-// the way is not repeated: the operator looks at the operations.
-func TestChooseRecordIsNotRepeated(t *testing.T) {
+// A start that failed on the way is repeated with the same body, record and
+// confirmation included, and the same request ID.
+func TestChooseRecordRetryKeepsTheBody(t *testing.T) {
+	unavailable := failWith(status.Error(codes.Unavailable, "gone"))
+
+	e := newEnv(t)
+	serveStatuses(e, splitStatus())
+	succeedingWatch(e)
+	e.script(unavailable, unavailable, answer(testOperation("op7", dcctlv1.Operation_RUNNING)))
+
+	res := e.run("choose-record", "--keep", "dc_a", "--yes", "--request-id", "6F1C2B9E-8D4A-4F3B-9C2E-1A7D5E3F9B40")
+
+	require.Equal(t, ExitOK, res.code, res.stderr)
+
+	reqs := requestsOf[*dcctlv1.ChooseStateRecordRequest](t, e, rpcChoose)
+	require.Len(t, reqs, 3)
+
+	for _, r := range reqs {
+		assert.True(t, proto.Equal(reqs[0], r), "the same body")
+		assert.Equal(t, "6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40", r.GetRequestId())
+	}
+
+	assert.Equal(t, 1, countOf(e.api.methods(), methodGetStatus), "the status is read once")
+}
+
+// When the retries end, the operator is sent to the operations: a repeat of
+// the command reads the status again and may send another body.
+func TestChooseRecordRetriesEndWithAHintToTheOperations(t *testing.T) {
 	e := newEnv(t)
 	serveStatuses(e, splitStatus())
 	e.script(failWith(status.Error(codes.Unavailable, "gone")))
 
-	res := e.run("choose-record", "--keep", "dc_a", "--yes", "--request-id", "6F1C2B9E-8D4A-4F3B-9C2E-1A7D5E3F9B40")
+	res := e.run("choose-record", "--keep", "dc_a", "--yes")
 
 	assert.Equal(t, ExitFailed, res.code)
-	assert.Len(t, e.api.requests(rpcChoose), 1)
+	assert.Len(t, e.api.requests(rpcChoose), maxStartAttempts)
 	assert.Contains(t, res.stderr, `look at the operations with "webitel-dcctl ops"`)
 	assert.NotContains(t, res.stderr, "repeat the command with --request-id")
 }
@@ -359,7 +384,7 @@ func TestChooseRecordHelp(t *testing.T) {
 	assert.Equal(t, ExitOK, res.code)
 	assert.Contains(t, res.stdout, "--keep value")
 	assert.Contains(t, res.stdout, "required with --yes")
-	assert.Contains(t, res.stdout, "a repeat is not safe")
+	assert.Contains(t, res.stdout, `look at the operations with "webitel-dcctl ops"`)
 }
 
 func TestReseedFlow(t *testing.T) {
@@ -370,7 +395,7 @@ func TestReseedFlow(t *testing.T) {
 	serveStatuses(e, st)
 	started := watchRecordOperation(e, dcctlv1.Operation_RESEED_VOTER, "dc_b")
 	e.script(
-		failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", reseedCheck())),
+		failWith(recordRefusal("confirmation required", reseedCheck())),
 		answer(reseedPreview("dc_b")),
 		answer(started),
 	)
@@ -469,7 +494,7 @@ func TestReseedRefusals(t *testing.T) {
 func TestReseedRecordsChanged(t *testing.T) {
 	e := newEnv(t)
 	serveStatuses(e, reseedStatus())
-	e.script(failWith(refusal(errinfo.ReasonConfirmationRequired, "the record changed", reseedCheck())))
+	e.script(failWith(recordRefusal("the record changed", reseedCheck())))
 
 	res := e.run("reseed", "dc_b", "--yes")
 
@@ -478,14 +503,21 @@ func TestReseedRecordsChanged(t *testing.T) {
 	assert.Len(t, e.api.requests(rpcReseed), 1)
 }
 
-func TestReseedIsNotRepeated(t *testing.T) {
+func TestReseedRetryKeepsTheBody(t *testing.T) {
 	e := newEnv(t)
 	serveStatuses(e, reseedStatus())
-	e.script(failWith(errinfo.Error(errors.New("no answer", errinfo.WithReason(errinfo.ReasonLeaderUnavailable)))))
+	succeedingWatch(e)
+	e.script(
+		failWith(errinfo.Error(errors.New("no answer", errinfo.WithReason(errinfo.ReasonLeaderUnavailable)))),
+		answer(testOperation("op7", dcctlv1.Operation_RUNNING)),
+	)
 
 	res := e.run("reseed", "dc_b", "--yes")
 
-	assert.Equal(t, ExitFailed, res.code)
-	assert.Len(t, e.api.requests(rpcReseed), 1)
-	assert.Contains(t, res.stderr, `look at the operations with "webitel-dcctl ops"`)
+	require.Equal(t, ExitOK, res.code, res.stderr)
+
+	reqs := requestsOf[*dcctlv1.ReseedVoterRequest](t, e, rpcReseed)
+	require.Len(t, reqs, 2)
+	assert.True(t, proto.Equal(reqs[0], reqs[1]), "the same body and request ID")
+	assert.Regexp(t, uuid4, reqs[0].GetRequestId())
 }
