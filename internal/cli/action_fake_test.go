@@ -88,6 +88,20 @@ func isolationCheck(facts map[string]any) *dcctlv1.Check {
 	return confirmCheck("coord.isolation", confIsolation, facts)
 }
 
+// lostVotersCheck is the check that asks to confirm voters as lost.
+func lostVotersCheck(id string, voters ...*dcctlv1.VoterRef) *dcctlv1.Check {
+	c := confirmCheck(id, confLostVoters, nil)
+	c.LostVoters = voters
+
+	return c
+}
+
+func datacenterVoter(dc string) *dcctlv1.VoterRef {
+	return &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_DATACENTER, Datacenter: dc}
+}
+
+func arbiterVoter() *dcctlv1.VoterRef { return &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_ARBITER} }
+
 // refusal is the error of the API: the status with its ErrorInfo, the
 // violations and the preflight detail.
 func refusal(reason errinfo.Reason, msg string, checks ...*dcctlv1.Check) error {

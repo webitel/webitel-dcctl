@@ -23,6 +23,9 @@ const (
 	// operator agrees to discard or to copy.
 	confDiscardedRecords = "discarded_records"
 	confReseedRecord     = "reseed_record"
+	// confLostVoters names the voters that do not answer and that the operator
+	// gives up, so that an abandon goes on although they may hold its write.
+	confLostVoters = "lost_voters"
 )
 
 // checkQuorum is the check that tells whether a majority of voters answers.
@@ -35,6 +38,9 @@ type need struct {
 	// amount is the most data the checks would discard, -1 when the checks do
 	// not tell. It is set for max_discard_bytes only.
 	amount int64
+	// voters are the voters the checks of a lost_voters need ask to confirm as
+	// lost, as the checks give them.
+	voters []*dcctlv1.VoterRef
 	// facts identifies what the operator is shown: when it changes, an answer
 	// given to the earlier facts no longer counts.
 	facts string
@@ -74,7 +80,7 @@ func needsOf(checks []*dcctlv1.Check, resuming bool) ([]need, error) {
 		}
 
 		switch kind := c.GetConfirmation(); kind {
-		case confIsolation, confNotMaxLSN, confMaxDiscard, confDiscardedRecords, confReseedRecord:
+		case confIsolation, confNotMaxLSN, confMaxDiscard, confDiscardedRecords, confReseedRecord, confLostVoters:
 			add(kind, c)
 		default:
 			return nil, fmt.Errorf("the check %s asks for the confirmation %q, which this client does not know: "+
@@ -95,6 +101,16 @@ func needsOf(checks []*dcctlv1.Check, resuming bool) ([]need, error) {
 	for _, n := range byKind {
 		n.facts = factsOf(n.checks)
 		n.amount = amountOf(n)
+
+		if n.kind == confLostVoters {
+			voters, err := lostVotersOf(n.checks)
+			if err != nil {
+				return nil, err
+			}
+
+			n.voters = voters
+		}
+
 		needs = append(needs, *n)
 	}
 
@@ -149,12 +165,85 @@ func amountOf(n *need) int64 {
 	return most
 }
 
+// lostVotersOf returns the voters the checks ask to confirm as lost. The
+// client does not merge sets: checks that ask for different ones are an error,
+// and so is a check that names no voter.
+func lostVotersOf(checks []*dcctlv1.Check) ([]*dcctlv1.VoterRef, error) {
+	var first *dcctlv1.Check
+
+	for _, c := range checks {
+		if len(c.GetLostVoters()) == 0 {
+			return nil, fmt.Errorf("the check %s asks to confirm lost voters but names none", c.GetId())
+		}
+
+		switch {
+		case first == nil:
+			first = c
+		case !sameVoters(first.GetLostVoters(), c.GetLostVoters()):
+			return nil, fmt.Errorf("the checks %s and %s ask to confirm different sets of lost voters: "+
+				"nothing is confirmed for you", first.GetId(), c.GetId())
+		}
+	}
+
+	if first == nil {
+		return nil, nil
+	}
+
+	return cloneVoters(first.GetLostVoters()), nil
+}
+
+// voterKey is what the server tells a voter by.
+func voterKey(v *dcctlv1.VoterRef) string {
+	return fmt.Sprintf("%d/%s", v.GetType(), v.GetDatacenter())
+}
+
+// sameVoters reports whether a and b are the same voters, in any order.
+func sameVoters(a, b []*dcctlv1.VoterRef) bool {
+	keys := func(vs []*dcctlv1.VoterRef) []string {
+		out := make([]string, len(vs))
+		for i, v := range vs {
+			out[i] = voterKey(v)
+		}
+
+		slices.Sort(out)
+
+		return out
+	}
+
+	return slices.Equal(keys(a), keys(b))
+}
+
+func cloneVoters(vs []*dcctlv1.VoterRef) []*dcctlv1.VoterRef {
+	out := make([]*dcctlv1.VoterRef, len(vs))
+	for i, v := range vs {
+		out[i] = &dcctlv1.VoterRef{Type: v.GetType(), Datacenter: v.GetDatacenter()}
+	}
+
+	return out
+}
+
+// voterLabel names a voter for the operator.
+func voterLabel(v *dcctlv1.VoterRef) string {
+	switch {
+	case v.GetType() == dcctlv1.VoterRef_ARBITER:
+		return "arbiter"
+	case v.GetType() == dcctlv1.VoterRef_DATACENTER && v.GetDatacenter() == "":
+		return "Consul (stretch)"
+	case v.GetType() == dcctlv1.VoterRef_DATACENTER:
+		return shortName(v.GetDatacenter())
+	}
+
+	return fmt.Sprintf("voter of an unknown type %d %s", v.GetType(), dash(shortName(v.GetDatacenter())))
+}
+
 // decision is what the operator confirmed.
 type decision struct {
 	// facts are those the operator was shown when they answered.
 	facts string
 	// amount is the bound of max_discard_bytes.
 	amount int64
+	// voters are the voters confirmed as lost.
+	voters []*dcctlv1.VoterRef
 	// flag is set when the answer is a flag of the command, which stays given
 	// when the facts change: the operator sees the facts of the last dry-run
 	// before they type the name.
@@ -178,6 +267,12 @@ func (d decisions) covers(n need) bool {
 		}
 
 		return dec.amount >= n.amount && (dec.flag || dec.facts == n.facts)
+	}
+
+	if n.kind == confLostVoters && !sameVoters(dec.voters, n.voters) {
+		// A flag does not name the voters: they are those of the checks, and the
+		// ones that were confirmed are not those anymore.
+		return false
 	}
 
 	return dec.flag || dec.facts == n.facts
@@ -219,6 +314,10 @@ func (d decisions) confirmation(base *dcctlv1.Confirmation) *dcctlv1.Confirmatio
 		c.ReseedRecord = base.GetReseedRecord()
 	}
 
+	if dec, ok := d[confLostVoters]; ok {
+		c.LostVoters = cloneVoters(dec.voters)
+	}
+
 	return c
 }
 
@@ -240,6 +339,9 @@ func (d decisions) unmet(needs []need) []need {
 type offer struct {
 	isolation bool
 	notMaxLSN bool
+	// lostVoters is set by --confirm-lost-voters: the voters are those of the
+	// check, so the flag gives the answer only where the checks are known.
+	lostVoters bool
 	// discard is the bound of --max-discard-bytes, nil without the flag.
 	discard *int64
 	// base is the confirmation the command built from the status: the records
@@ -259,6 +361,8 @@ func (o offer) answer(n need) (decision, bool, error) {
 		return decision{flag: true}, o.isolation, nil
 	case confNotMaxLSN:
 		return decision{flag: true}, o.notMaxLSN, nil
+	case confLostVoters:
+		return decision{flag: true}, o.lostVoters, nil
 	case confDiscardedRecords:
 		return decision{flag: true}, len(o.base.GetDiscardedRecords()) > 0, nil
 	case confReseedRecord:

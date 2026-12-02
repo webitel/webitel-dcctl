@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 )
@@ -206,4 +207,94 @@ func TestOfferAnswers(t *testing.T) {
 	assert.Nil(t, offer{}.confirmation())
 	assert.EqualValues(t, 500, o.confirmation().GetMaxDiscardBytes(), "--yes sends the bound as it is")
 	assert.True(t, o.confirmation().GetIsolation())
+}
+
+func TestLostVotersNeed(t *testing.T) {
+	a := lostVotersCheck("op.generation_determined", datacenterVoter("datacenters/dc_a"), arbiterVoter())
+	reordered := lostVotersCheck("op.other", arbiterVoter(), datacenterVoter("datacenters/dc_a"))
+	other := lostVotersCheck("op.other", datacenterVoter("datacenters/dc_b"))
+	empty := lostVotersCheck("op.generation_determined")
+	weird := &dcctlv1.VoterRef{Type: 9, Datacenter: "x"}
+
+	tests := []struct {
+		name    string
+		checks  []*dcctlv1.Check
+		want    []*dcctlv1.VoterRef
+		wantErr string
+	}{
+		{"the_set_of_the_check", []*dcctlv1.Check{a}, a.GetLostVoters(), ""},
+		{"the_same_set_in_another_order", []*dcctlv1.Check{a, reordered}, a.GetLostVoters(), ""},
+		{"different_sets", []*dcctlv1.Check{a, other}, nil, "different sets of lost voters"},
+		{"no_voters", []*dcctlv1.Check{empty}, nil, "names none"},
+		{"unknown_type_is_kept_as_it_is", []*dcctlv1.Check{lostVotersCheck("c", weird)}, []*dcctlv1.VoterRef{weird}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			needs, err := needsOf(tt.checks, false)
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+
+				return
+			}
+
+			require.NoError(t, err)
+			require.Len(t, needs, 1)
+			assert.Equal(t, confLostVoters, needs[0].kind)
+			require.Len(t, needs[0].voters, len(tt.want))
+
+			for i, v := range tt.want {
+				assert.True(t, proto.Equal(v, needs[0].voters[i]), "%v", needs[0].voters[i])
+			}
+		})
+	}
+}
+
+func TestLostVotersDecision(t *testing.T) {
+	a, b := []*dcctlv1.VoterRef{datacenterVoter("datacenters/dc_a")}, []*dcctlv1.VoterRef{arbiterVoter()}
+	n := need{kind: confLostVoters, facts: "f", voters: a}
+
+	tests := []struct {
+		name string
+		dec  decision
+		want bool
+	}{
+		{"same_facts_and_voters", decision{facts: "f", voters: a}, true},
+		{"flag_with_the_same_voters", decision{flag: true, voters: a}, true},
+		{"facts_changed", decision{facts: "g", voters: a}, false},
+		{"flag_voters_changed", decision{flag: true, voters: b}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, decisions{confLostVoters: tt.dec}.covers(n))
+		})
+	}
+
+	c := decisions{confLostVoters: {voters: a}}.confirmation(nil)
+	require.Len(t, c.GetLostVoters(), 1)
+	assert.True(t, proto.Equal(a[0], c.GetLostVoters()[0]))
+	assert.Empty(t, decisions{confIsolation: {}}.confirmation(nil).GetLostVoters(), "not decided, not sent")
+
+	_, ok, err := offer{}.answer(n)
+	require.NoError(t, err)
+	assert.False(t, ok)
+
+	_, ok, err = offer{lostVoters: true}.answer(n)
+	require.NoError(t, err)
+	assert.True(t, ok)
+}
+
+func TestVoterLabel(t *testing.T) {
+	tests := []struct {
+		voter *dcctlv1.VoterRef
+		want  string
+	}{
+		{arbiterVoter(), "arbiter"},
+		{datacenterVoter(""), "Consul (stretch)"},
+		{datacenterVoter("datacenters/dc_a"), "dc_a"},
+		{&dcctlv1.VoterRef{Type: 9, Datacenter: "datacenters/dc_a"}, "voter of an unknown type 9 dc_a"},
+		{&dcctlv1.VoterRef{}, "voter of an unknown type 0 -"},
+	}
+	for _, tt := range tests {
+		assert.Equal(t, tt.want, voterLabel(tt.voter))
+	}
 }
