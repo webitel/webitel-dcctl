@@ -598,13 +598,13 @@ func newAuthRuntime(t *testing.T, p testPKI, peers staticCatalog) (*Runtime, *se
 	return rt, st
 }
 
-func httpDo(t *testing.T, method, url string, header http.Header, body string) httpResult {
+func httpDo(t *testing.T, method, url string, header http.Header, body io.Reader) httpResult {
 	t.Helper()
 
 	client := &http.Client{Timeout: 5 * time.Second}
 	defer client.CloseIdleConnections()
 
-	req, err := http.NewRequestWithContext(t.Context(), method, url, strings.NewReader(body))
+	req, err := http.NewRequestWithContext(t.Context(), method, url, body)
 	require.NoError(t, err)
 
 	maps.Copy(req.Header, header)
@@ -685,7 +685,7 @@ func TestAuthGateway(t *testing.T) {
 	for _, tt := range authCases {
 		for _, path := range []string{"status", "operations/op1:watch"} {
 			t.Run(tt.name+"/"+path, func(t *testing.T) {
-				resp := httpDo(t, http.MethodGet, base+path, authHeader(tt.header), "")
+				resp := httpDo(t, http.MethodGet, base+path, authHeader(tt.header), nil)
 
 				assert.Equal(t, tt.httpCode, resp.code, "%s", resp.body)
 				assert.Empty(t, resp.header.Values("Www-Authenticate"))
@@ -705,7 +705,7 @@ func TestAuthGatewayBody(t *testing.T) {
 	}`
 
 	t.Run("unary", func(t *testing.T) {
-		resp := httpDo(t, http.MethodGet, base+"status", authHeader(basicAuth("alice", "wrong")), "")
+		resp := httpDo(t, http.MethodGet, base+"status", authHeader(basicAuth("alice", "wrong")), nil)
 
 		assert.Equal(t, http.StatusUnauthorized, resp.code)
 		assert.Empty(t, resp.header.Values("Www-Authenticate"))
@@ -713,7 +713,7 @@ func TestAuthGatewayBody(t *testing.T) {
 	})
 
 	t.Run("stream", func(t *testing.T) {
-		resp := httpDo(t, http.MethodGet, base+"operations/op1:watch", authHeader(basicAuth("alice", "wrong")), "")
+		resp := httpDo(t, http.MethodGet, base+"operations/op1:watch", authHeader(basicAuth("alice", "wrong")), nil)
 
 		assert.Equal(t, http.StatusUnauthorized, resp.code)
 		assert.Empty(t, resp.header.Values("Www-Authenticate"))
@@ -727,7 +727,7 @@ func TestAuthCredentialsNotInHandlerMetadata(t *testing.T) {
 	header := authHeader(basicAuth("alice", alicePassword))
 	header.Set("Cookie", "session=secret")
 
-	resp := httpDo(t, http.MethodGet, "http://"+rt.httpLn.Addr().String()+"/api/v1/status", header, "")
+	resp := httpDo(t, http.MethodGet, "http://"+rt.httpLn.Addr().String()+"/api/v1/status", header, nil)
 	require.Equal(t, http.StatusOK, resp.code, "%s", resp.body)
 
 	st.mu.Lock()
@@ -748,7 +748,7 @@ func TestAuthCredentialsInQueryIgnored(t *testing.T) {
 		{"authorization": {creds}},
 		{"access_token": {strings.TrimPrefix(creds, "Basic ")}},
 	} {
-		resp := httpDo(t, http.MethodGet, "http://"+rt.httpLn.Addr().String()+"/api/v1/status?"+query.Encode(), nil, "")
+		resp := httpDo(t, http.MethodGet, "http://"+rt.httpLn.Addr().String()+"/api/v1/status?"+query.Encode(), nil, nil)
 		assert.Equal(t, http.StatusUnauthorized, resp.code, "query %s: %s", query, resp.body)
 	}
 }
@@ -761,7 +761,7 @@ func TestAuthPostRequiresJSON(t *testing.T) {
 	header.Set("Authorization", basicAuth("alice", alicePassword))
 	header.Set("Content-Type", "text/plain")
 
-	resp := httpDo(t, http.MethodPost, url, header, `{}`)
+	resp := httpDo(t, http.MethodPost, url, header, strings.NewReader(`{}`))
 
 	assert.Equal(t, http.StatusUnsupportedMediaType, resp.code)
 	assert.JSONEq(t, `{
@@ -772,7 +772,7 @@ func TestAuthPostRequiresJSON(t *testing.T) {
 
 	header.Set("Content-Type", "application/json")
 
-	resp = httpDo(t, http.MethodPost, url, header, `{}`)
+	resp = httpDo(t, http.MethodPost, url, header, strings.NewReader(`{}`))
 	assert.Equal(t, http.StatusNotImplemented, resp.code, "the JSON request reaches the service: %s", resp.body)
 }
 
@@ -786,7 +786,7 @@ func TestAuthNoCORS(t *testing.T) {
 	header.Set("Authorization", basicAuth("alice", alicePassword))
 
 	for _, method := range []string{http.MethodOptions, http.MethodGet} {
-		resp := httpDo(t, method, url, header, "")
+		resp := httpDo(t, method, url, header, nil)
 
 		for k := range resp.header {
 			assert.False(t, strings.HasPrefix(k, "Access-Control-"), "%s %s sets %s", method, url, k)
@@ -800,7 +800,7 @@ func TestAuthValidationGateway(t *testing.T) {
 	header := http.Header{}
 	header.Set("Authorization", basicAuth("alice", alicePassword))
 
-	resp := httpDo(t, http.MethodGet, "http://"+rt.httpLn.Addr().String()+"/api/v1/operations/bad%21name", header, "")
+	resp := httpDo(t, http.MethodGet, "http://"+rt.httpLn.Addr().String()+"/api/v1/operations/bad%21name", header, nil)
 	require.Equal(t, http.StatusBadRequest, resp.code, "%s", resp.body)
 
 	var body struct {
@@ -839,7 +839,7 @@ func TestAuthInitiatorIgnoredOnHTTP(t *testing.T) {
 		header.Set("Authorization", basicAuth("alice", alicePassword))
 		header.Set("Grpc-Metadata-X-Dcctl-Initiator", "user=mallory")
 
-		resp := httpDo(t, http.MethodGet, "http://"+rt.httpLn.Addr().String()+"/api/v1/status", header, "")
+		resp := httpDo(t, http.MethodGet, "http://"+rt.httpLn.Addr().String()+"/api/v1/status", header, nil)
 		require.Equal(t, http.StatusOK, resp.code)
 
 		st.mu.Lock()
