@@ -222,6 +222,19 @@ func cloneVoters(vs []*dcctlv1.VoterRef) []*dcctlv1.VoterRef {
 	return out
 }
 
+// lostVotersWarning is what the operator accepts by confirming voters as lost.
+const lostVotersWarning = "A lost voter that comes back with its copy may bring the abandoned write back over the record."
+
+// voterLabels names the voters in one line.
+func voterLabels(vs []*dcctlv1.VoterRef) string {
+	labels := make([]string, len(vs))
+	for i, v := range vs {
+		labels[i] = voterLabel(v)
+	}
+
+	return strings.Join(labels, ", ")
+}
+
 // voterLabel names a voter for the operator.
 func voterLabel(v *dcctlv1.VoterRef) string {
 	switch {

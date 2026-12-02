@@ -634,7 +634,77 @@ func TestAbandonLostVoters(t *testing.T) {
 		res := e.run("abandon", "op7", "--yes", "--confirm-lost-voters")
 
 		assert.Equal(t, ExitFailed, res.code)
+		assert.Contains(t, res.stderr, "different sets of lost voters")
+		assert.NotContains(t, res.stderr, "needs --confirm-lost-voters")
 		assert.Len(t, e.api.requests(rpcAbandon), 1)
+	})
+
+	t.Run("yes_warns_before_the_retry", func(t *testing.T) {
+		e := setup(t, "", refused(asks()), answer(done))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-lost-voters")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+		assert.Contains(t, res.stderr, "Confirming as lost: dc_a, arbiter, Consul (stretch)")
+		assert.Contains(t, res.stderr, "may bring the abandoned write back")
+	})
+
+	t.Run("yes_refused_again_with_a_changed_set_stops", func(t *testing.T) {
+		changed := lostVotersCheck("op.generation_determined", datacenterVoter("datacenters/dc_b"))
+		e := setup(t, "", refused(asks()), refused(changed))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-lost-voters")
+
+		assert.Equal(t, ExitFailed, res.code)
+		assert.Len(t, e.api.requests(rpcAbandon), 2)
+	})
+
+	t.Run("yes_sends_both_with_isolation", func(t *testing.T) {
+		iso := isolationCheck(nil)
+		e := setup(t, "", refused(asks(), iso), answer(done))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-isolation", "--confirm-lost-voters")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		require.Len(t, reqs, 2)
+		assert.True(t, reqs[1].GetConfirmation().GetIsolation())
+		assertSet(t, voters, reqs[1].GetConfirmation().GetLostVoters())
+	})
+
+	t.Run("yes_does_not_retry_without_a_flag_for_the_rest", func(t *testing.T) {
+		e := setup(t, "", refused(asks(), isolationCheck(nil)))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-lost-voters")
+
+		assert.Equal(t, ExitFailed, res.code)
+		assert.Contains(t, res.stderr, "pass --confirm-isolation")
+		assert.Len(t, e.api.requests(rpcAbandon), 1)
+	})
+
+	t.Run("dry_run_without_the_flag_lists_it", func(t *testing.T) {
+		e := setup(t, "", refused(asks()))
+
+		res := e.run("abandon", "op7", "--dry-run")
+
+		assert.Equal(t, ExitFailed, res.code)
+		assert.Contains(t, res.stderr, "--confirm-lost-voters")
+		assertNoStart(t, e, rpcAbandon)
+	})
+
+	t.Run("dry_run_with_the_flag_sends_the_set", func(t *testing.T) {
+		e := setup(t, "", refused(asks()), answer(planOf(asks())))
+
+		res := e.run("abandon", "op7", "--dry-run", "--confirm-lost-voters")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		require.Len(t, reqs, 2)
+		assert.True(t, reqs[1].GetValidateOnly())
+		assertSet(t, voters, reqs[1].GetConfirmation().GetLostVoters())
+		assertNoStart(t, e, rpcAbandon)
 	})
 
 	t.Run("unknown_type_is_sent_as_it_is", func(t *testing.T) {

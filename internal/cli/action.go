@@ -20,14 +20,14 @@ import (
 
 // Flag names of the actions.
 const (
-	flagYes              = "yes"
-	flagDetach           = "detach"
-	flagRequestID        = "request-id"
-	flagDryRun           = "dry-run"
-	flagConfirmIsolation = "confirm-isolation"
-	flagConfirmNotMaxLSN = "confirm-not-max-lsn"
-	flagConfirmLost      = "confirm-lost-voters"
-	flagMaxDiscard       = "max-discard-bytes"
+	flagYes               = "yes"
+	flagDetach            = "detach"
+	flagRequestID         = "request-id"
+	flagDryRun            = "dry-run"
+	flagConfirmIsolation  = "confirm-isolation"
+	flagConfirmNotMaxLSN  = "confirm-not-max-lsn"
+	flagConfirmLostVoters = "confirm-lost-voters"
+	flagMaxDiscard        = "max-discard-bytes"
 )
 
 const (
@@ -113,8 +113,7 @@ func notMaxLSNFlag() cli.Flag {
 }
 
 func lostVotersFlag() cli.Flag {
-	return &cli.BoolFlag{Name: flagConfirmLost, Usage: "give up the voters that do not answer and may hold the write: " +
-		"the client takes them from the check that asks, and with --yes from the refusal of the server"}
+	return &cli.BoolFlag{Name: flagConfirmLostVoters, Usage: "confirm as lost the voters the check names: the server cannot see whether they hold the write"}
 }
 
 func maxDiscardFlag() cli.Flag {
@@ -183,7 +182,7 @@ func requestIDOf(c *cli.Context) (string, error) {
 }
 
 func offerOf(c *cli.Context) (offer, error) {
-	o := offer{isolation: c.Bool(flagConfirmIsolation), notMaxLSN: c.Bool(flagConfirmNotMaxLSN), lostVoters: c.Bool(flagConfirmLost)}
+	o := offer{isolation: c.Bool(flagConfirmIsolation), notMaxLSN: c.Bool(flagConfirmNotMaxLSN), lostVoters: c.Bool(flagConfirmLostVoters)}
 
 	if c.IsSet(flagMaxDiscard) {
 		n := c.Int64(flagMaxDiscard)
@@ -205,7 +204,10 @@ func offerOf(c *cli.Context) (offer, error) {
 //
 // With --yes there is no dry-run and no question: the action starts with the
 // confirmations of the flags, and a refusal that asks for more fails with
-// the facts. With --dry-run nothing starts.
+// the facts. The exception is --confirm-lost-voters: only the server knows
+// the voters, so a refusal that asks for them is answered once with the
+// voters it names, when the flags cover everything else it asks for. With
+// --dry-run nothing starts.
 func (s *session) runAction(ctx context.Context, c *cli.Context, p plan) error {
 	err := s.act(ctx, c, p)
 	if err != nil && ctx.Err() != nil && ExitCode(err) == ExitFailed {
@@ -277,7 +279,7 @@ func (s *session) act(ctx context.Context, c *cli.Context, p plan) error {
 // startYes starts the action with the confirmations of the flags only. The
 // lost voters are the exception: only the server knows them, so with
 // --confirm-lost-voters a refusal that asks for them is answered once with the
-// voters it names.
+// voters it names, if the flags cover everything else the refusal asks for.
 func (s *session) startYes(ctx context.Context, p plan, off offer, reqID string) (*dcctlv1.Operation, error) {
 	conf := off.confirmation()
 
@@ -286,46 +288,54 @@ func (s *session) startYes(ctx context.Context, p plan, off offer, reqID string)
 		return op, err
 	}
 
-	voters := lostVotersOfRefusal(err)
-	if len(voters) == 0 {
+	needs, nerr := needsOfRefusal(err, p.resuming)
+	if nerr != nil {
+		return nil, nerr
+	}
+
+	i := slices.IndexFunc(needs, func(n need) bool { return n.kind == confLostVoters })
+	if i < 0 {
 		return nil, err
 	}
 
-	if !off.lostVoters {
-		return nil, withHint(err, "pass --%s to give up the voters the check names", flagConfirmLost)
+	var missing []string
+
+	for _, n := range needs {
+		_, ok, aerr := off.answer(n)
+		if aerr != nil {
+			return nil, aerr
+		}
+
+		if !ok {
+			missing = append(missing, confirmationFlag(n.kind))
+		}
+	}
+
+	if len(missing) > 0 {
+		return nil, withHint(err, "pass %s", strings.Join(missing, ", "))
 	}
 
 	if conf == nil {
 		conf = &dcctlv1.Confirmation{}
 	}
 
-	conf.LostVoters = voters
+	conf.LostVoters = needs[i].voters
+
+	_, _ = fmt.Fprintf(s.errOut, "Confirming as lost: %s.\n%s\n", voterLabels(conf.GetLostVoters()), lostVotersWarning)
 
 	return s.start(ctx, p, conf, reqID)
 }
 
-// lostVotersOfRefusal returns the voters a refusal asks to confirm as lost,
-// none when it does not ask or its checks do not agree.
-func lostVotersOfRefusal(err error) []*dcctlv1.VoterRef {
+// needsOfRefusal returns the confirmations the checks of a refusal ask for.
+func needsOfRefusal(err error, resuming bool) ([]need, error) {
 	st, ok := statusOf(err)
 	if !ok {
-		return nil
+		return nil, nil
 	}
 
 	pf, _ := detailsOf(st)
 
-	needs, nerr := needsOf(pf.GetChecks(), false)
-	if nerr != nil {
-		return nil
-	}
-
-	for _, n := range needs {
-		if n.kind == confLostVoters {
-			return n.voters
-		}
-	}
-
-	return nil
+	return needsOf(pf.GetChecks(), resuming)
 }
 
 // settle makes dry-runs until the confirmations in dec cover what the checks
@@ -462,7 +472,7 @@ func (s *session) ask(ctx context.Context, n need) (decision, error) {
 			_, _ = fmt.Fprintf(w, "  %s\n", voterLabel(v))
 		}
 
-		_, _ = fmt.Fprintln(w, "A lost voter that comes back with its copy may bring the abandoned write back over the record.")
+		_, _ = fmt.Fprintln(w, lostVotersWarning)
 
 		question = "Confirm these voters as lost"
 	case confDiscardedRecords, confReseedRecord:
@@ -589,12 +599,7 @@ func confirmedText(c *dcctlv1.Confirmation) string {
 	}
 
 	if vs := c.GetLostVoters(); len(vs) > 0 {
-		labels := make([]string, len(vs))
-		for i, v := range vs {
-			labels[i] = voterLabel(v)
-		}
-
-		parts = append(parts, "lost voters: "+strings.Join(labels, ", "))
+		parts = append(parts, "lost voters: "+voterLabels(vs))
 	}
 
 	if n := len(c.GetDiscardedRecords()); n > 0 {
