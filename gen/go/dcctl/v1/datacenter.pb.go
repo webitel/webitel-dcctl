@@ -683,7 +683,8 @@ func (Source_Error) EnumDescriptor() ([]byte, []int) {
 type Datacenter struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Resource name: `datacenters/{datacenter}`, where `{datacenter}` is the
-	// Consul datacenter name.
+	// Consul datacenter name. The serve config rejects the names `arbiter`
+	// and `consul`, in any letter case, which check facts give to voters.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Role in coordination.
 	State Datacenter_State `protobuf:"varint,2,opt,name=state,proto3,enum=webitel.dcctl.v1.Datacenter_State" json:"state,omitempty"`

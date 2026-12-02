@@ -79,7 +79,8 @@ message Check {
   //
   // Facts name datacenters without `datacenters/` (`dc_a`), and a voter by
   // the datacenter of its Consul KV in warm_standby, `consul` for the Consul
-  // of stretch, or `arbiter`.
+  // of stretch, or `arbiter`. The serve config rejects these two as
+  // datacenter names, in any letter case, so a name in facts is unambiguous.
   google.protobuf.Struct facts = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // WAL in bytes a failed `max_discard_bytes` check discards: the least
