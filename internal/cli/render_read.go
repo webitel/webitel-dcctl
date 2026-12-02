@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
@@ -91,6 +92,69 @@ func printStatus(w io.Writer, st *dcctlv1.Status) {
 		_, _ = fmt.Fprintln(w)
 		printDatacenters(w, st.GetDatacenters())
 	}
+
+	printStateRecords(w, st)
+}
+
+// printStateRecords writes the state records of the status as a table: the
+// uncommitted ones, the sides of a conflict and the payloads of a split, with
+// the effective record for comparison. A status without them writes nothing.
+func printStateRecords(w io.Writer, st *dcctlv1.Status) {
+	type kindRecord struct {
+		kind   string
+		record *dcctlv1.StateRecord
+	}
+
+	var rows []kindRecord
+
+	for _, r := range st.GetUncommittedRecords() {
+		rows = append(rows, kindRecord{"uncommitted", r})
+	}
+
+	for _, r := range st.GetConflictRecords() {
+		kind := "conflict"
+		if slices.ContainsFunc(st.GetPayloadSplitRecords(), func(p *dcctlv1.StateRecord) bool { return recordKey(p) == recordKey(r) }) {
+			kind = "conflict (split)"
+		}
+
+		rows = append(rows, kindRecord{kind, r})
+	}
+
+	for _, g := range payloadGroups(st) {
+		for _, r := range g.entries {
+			rows = append(rows, kindRecord{"split, " + g.kind, r})
+		}
+	}
+
+	if len(rows) == 0 {
+		return
+	}
+
+	if r := st.GetEffectiveRecord(); r != nil {
+		rows = append([]kindRecord{{"effective", r}}, rows...)
+	}
+
+	_, _ = fmt.Fprintln(w)
+
+	tw := newTable(w)
+
+	row(tw, "KIND", "GENERATION/REVISION", "ACTIVE", "FORCED", "OPERATION", "TIMELINE", "NEEDS RECOVERY", "VOTERS", "UPDATED")
+
+	for _, kr := range rows {
+		r := kr.record
+		row(tw, kr.kind, fmt.Sprintf("%d/%d", r.GetGeneration(), r.GetRevision()), dash(shortName(r.GetActiveDatacenter())),
+			yesNo(r.GetForced()), dash(shortName(r.GetOperation())), timelineText(r), dash(needsRecoveryText(r)), holdersText(r), timeOf(r.GetUpdateTime()))
+	}
+
+	_ = tw.Flush()
+}
+
+func timelineText(r *dcctlv1.StateRecord) string {
+	if r.GetPatroniTimeline() == 0 {
+		return "-"
+	}
+
+	return fmt.Sprint(r.GetPatroniTimeline())
 }
 
 func lagText(v *int64) string {
