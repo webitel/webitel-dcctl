@@ -151,8 +151,8 @@ type Check struct {
 	// Effect of a failure.
 	Effect Check_Effect `protobuf:"varint,3,opt,name=effect,proto3,enum=webitel.dcctl.v1.Check_Effect" json:"effect,omitempty"`
 	// Confirmation field that accepts the failure, set when effect is CONFIRM:
-	// `isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records` or
-	// `reseed_record`.
+	// `isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,
+	// `reseed_record` or `lost_voters`.
 	Confirmation string `protobuf:"bytes,4,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// Datacenter the check is about, when it is about one.
 	Datacenter string `protobuf:"bytes,5,opt,name=datacenter,proto3" json:"datacenter,omitempty"`
@@ -182,7 +182,11 @@ type Check struct {
 	// WAL in bytes a failed `max_discard_bytes` check discards: the least
 	// `max_discard_bytes` that accepts it. Not set when the check does not
 	// discard, and when the amount is not known, which no bound accepts.
-	DiscardBytes  *int64 `protobuf:"varint,8,opt,name=discard_bytes,json=discardBytes,proto3,oneof" json:"discard_bytes,omitempty"`
+	DiscardBytes *int64 `protobuf:"varint,8,opt,name=discard_bytes,json=discardBytes,proto3,oneof" json:"discard_bytes,omitempty"`
+	// Voters to send in Confirmation.lost_voters, set when `confirmation` is
+	// `lost_voters`: exactly the voters that may hold the write where the
+	// server cannot see whether they do.
+	LostVoters    []*VoterRef `protobuf:"bytes,9,rep,name=lost_voters,json=lostVoters,proto3" json:"lost_voters,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -273,11 +277,18 @@ func (x *Check) GetDiscardBytes() int64 {
 	return 0
 }
 
+func (x *Check) GetLostVoters() []*VoterRef {
+	if x != nil {
+		return x.LostVoters
+	}
+	return nil
+}
+
 var File_webitel_dcctl_v1_check_proto protoreflect.FileDescriptor
 
 const file_webitel_dcctl_v1_check_proto_rawDesc = "" +
 	"\n" +
-	"\x1cwebitel/dcctl/v1/check.proto\x12\x10webitel.dcctl.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xb2\x04\n" +
+	"\x1cwebitel/dcctl/v1/check.proto\x12\x10webitel.dcctl.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1dwebitel/dcctl/v1/common.proto\"\xf5\x04\n" +
 	"\x05Check\x12\x14\n" +
 	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x02id\x12<\n" +
 	"\x06result\x18\x02 \x01(\x0e2\x1e.webitel.dcctl.v1.Check.ResultB\x04\xe2A\x01\x03R\x06result\x12<\n" +
@@ -289,7 +300,9 @@ const file_webitel_dcctl_v1_check_proto_rawDesc = "" +
 	"datacenter\x12\x1c\n" +
 	"\x06detail\x18\x06 \x01(\tB\x04\xe2A\x01\x03R\x06detail\x123\n" +
 	"\x05facts\x18\a \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x03R\x05facts\x12.\n" +
-	"\rdiscard_bytes\x18\b \x01(\x03B\x04\xe2A\x01\x03H\x00R\fdiscardBytes\x88\x01\x01\"H\n" +
+	"\rdiscard_bytes\x18\b \x01(\x03B\x04\xe2A\x01\x03H\x00R\fdiscardBytes\x88\x01\x01\x12A\n" +
+	"\vlost_voters\x18\t \x03(\v2\x1a.webitel.dcctl.v1.VoterRefB\x04\xe2A\x01\x03R\n" +
+	"lostVoters\"H\n" +
 	"\x06Result\x12\x16\n" +
 	"\x12RESULT_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04PASS\x10\x01\x12\b\n" +
@@ -322,16 +335,18 @@ var file_webitel_dcctl_v1_check_proto_goTypes = []any{
 	(Check_Effect)(0),       // 1: webitel.dcctl.v1.Check.Effect
 	(*Check)(nil),           // 2: webitel.dcctl.v1.Check
 	(*structpb.Struct)(nil), // 3: google.protobuf.Struct
+	(*VoterRef)(nil),        // 4: webitel.dcctl.v1.VoterRef
 }
 var file_webitel_dcctl_v1_check_proto_depIdxs = []int32{
 	0, // 0: webitel.dcctl.v1.Check.result:type_name -> webitel.dcctl.v1.Check.Result
 	1, // 1: webitel.dcctl.v1.Check.effect:type_name -> webitel.dcctl.v1.Check.Effect
 	3, // 2: webitel.dcctl.v1.Check.facts:type_name -> google.protobuf.Struct
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	4, // 3: webitel.dcctl.v1.Check.lost_voters:type_name -> webitel.dcctl.v1.VoterRef
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_webitel_dcctl_v1_check_proto_init() }
@@ -339,6 +354,7 @@ func file_webitel_dcctl_v1_check_proto_init() {
 	if File_webitel_dcctl_v1_check_proto != nil {
 		return
 	}
+	file_webitel_dcctl_v1_common_proto_init()
 	file_webitel_dcctl_v1_check_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

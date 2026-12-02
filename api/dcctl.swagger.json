@@ -3259,7 +3259,7 @@
         },
         "confirmation": {
           "type": "string",
-          "description": "Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records` or\n`reseed_record`.",
+          "description": "Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.",
           "readOnly": true
         },
         "datacenter": {
@@ -3282,6 +3282,15 @@
           "type": "string",
           "format": "int64",
           "description": "WAL in bytes a failed `max_discard_bytes` check discards: the least\n`max_discard_bytes` that accepts it. Not set when the check does not\ndiscard, and when the amount is not known, which no bound accepts.",
+          "readOnly": true
+        },
+        "lost_voters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/webitel.dcctl.v1.VoterRef"
+          },
+          "description": "Voters to send in Confirmation.lost_voters, set when `confirmation` is\n`lost_voters`: exactly the voters that may hold the write where the\nserver cannot see whether they do.",
           "readOnly": true
         }
       },
@@ -3341,7 +3350,7 @@
       "properties": {
         "isolation": {
           "type": "boolean",
-          "description": "The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold)."
+          "description": "The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold)."
         },
         "not_max_lsn": {
           "type": "boolean",
@@ -3363,6 +3372,14 @@
         "reseed_record": {
           "$ref": "#/definitions/webitel.dcctl.v1.StateRecord",
           "description": "ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`."
+        },
+        "lost_voters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/webitel.dcctl.v1.VoterRef"
+          },
+          "description": "AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts."
         }
       },
       "description": "Operator confirmations of risky effects. A confirmation that does not apply\nto the current situation is ignored and not stored in the operation."
@@ -4827,7 +4844,7 @@
       "properties": {
         "confirmation": {
           "$ref": "#/definitions/webitel.dcctl.v1.Confirmation",
-          "description": "Confirmations: `isolation` to revert the new generation of the\noperation while voters that do not answer, or a Consul KV that lost the\nkey, may hold it and make it committed (`op.generation_determined`). A\ncommitted generation stays. The record of a RESOLVE_CONFLICT or\nINITIALIZE is never reverted, so the isolation does not apply there\nand the operation is resumed instead. A RESOLVE_CONFLICT is not\nabandoned while any voter holds its record, or a voter that does not\nanswer, cannot be read or is a Consul KV without the key may hold it.\nAn INITIALIZE is not abandoned while voters hold its record that is\nnot committed, or, with no voter holding it, a voter that does not\nanswer or cannot be read may hold it."
+          "description": "Confirmations (`op.generation_determined`):\n- `isolation` to revert the new generation of a SWITCH or FAILOVER\n  while voters that do not answer, or a Consul KV that lost the key,\n  may hold it and make it committed. A committed generation stays.\n- `lost_voters` to abandon an operation whose write is never reverted:\n  RESOLVE_CONFLICT, INITIALIZE, CHOOSE_STATE_RECORD, RESEED_VOTER,\n  DEMOTE and MARK_RECOVERED. The isolation does not apply to them.\n\nThe abandon of such an operation passes without a confirmation when\nits write can no longer come back: an INITIALIZE that is committed; a\nDEMOTE or MARK_RECOVERED whose change a majority holds, or whose\ngeneration the voters moved on from, or, once every voter answers,\nwhose revision the voters hold in different payloads, which a\nCHOOSE_STATE_RECORD decides; a CHOOSE_STATE_RECORD the resume can no\nlonger write as the record moved on, once every voter answers.\nOtherwise it is refused, and the operation is resumed instead, while:\n\n- RESOLVE_CONFLICT: a voter that answers holds its record;\n- INITIALIZE: a voter that answers holds its record;\n- CHOOSE_STATE_RECORD: a voter that answers holds the payload the\n  resume can still write, and the voters that answer are a quorum;\n- DEMOTE, MARK_RECOVERED: a voter that answers holds the write, the\n  voters that answer are a quorum, and its revision is not held in\n  different payloads, as the resume refuses to write over that split;\n- RESEED_VOTER: the Consul KV of the target holds the copy; no other\n  voter counts.\n\nShort of that, while voters may hold the write and the server cannot\nsee whether they do, as they do not answer, their record cannot be read\nor, for a RESOLVE_CONFLICT, their Consul KV lost the key, the abandon\nneeds exactly them in `lost_voters`, copied from Check.lost_voters of\nthe failing check; for a RESEED_VOTER, that is the Consul KV of the\ntarget when it does not answer. Holders that answer keep the write.\nOtherwise, while a voter that answers holds the write, the abandon is\nrefused; it passes when no voter holds the write or may hold it."
         },
         "validate_only": {
           "type": "boolean",
@@ -5082,7 +5099,7 @@
             "type": "object",
             "$ref": "#/definitions/webitel.dcctl.v1.VoterRef"
           },
-          "description": "Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.",
+          "description": "Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.",
           "readOnly": true
         }
       },
@@ -5555,16 +5572,17 @@
       "properties": {
         "type": {
           "$ref": "#/definitions/webitel.dcctl.v1.VoterRef.Type",
-          "description": "Voter kind.",
-          "readOnly": true
+          "description": "Voter kind."
         },
         "datacenter": {
           "type": "string",
-          "description": "Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.",
-          "readOnly": true
+          "description": "Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul."
         }
       },
-      "description": "A voter: the Consul KV of a datacenter or the arbiter."
+      "description": "A voter: the Consul KV of a datacenter or the arbiter.",
+      "required": [
+        "type"
+      ]
     },
     "webitel.dcctl.v1.VoterRef.Type": {
       "type": "string",

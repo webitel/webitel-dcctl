@@ -31,6 +31,7 @@ export const ListJournalEntriesQueryParams = zod.object({
 
 export const listJournalEntriesResponseJournalEntriesItemAlarmTypeDefault = `TYPE_UNSPECIFIED`;
 export const listJournalEntriesResponseJournalEntriesItemConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listJournalEntriesResponseJournalEntriesItemConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listJournalEntriesResponseJournalEntriesItemConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listJournalEntriesResponseJournalEntriesItemOperationTypeDefault = `TYPE_UNSPECIFIED`;
 export const listJournalEntriesResponseJournalEntriesItemResultDefault = `RESULT_UNSPECIFIED`;
@@ -138,7 +139,7 @@ export const ListJournalEntriesResponse = zod
 													)
 													.optional()
 													.describe(
-														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 													),
 											})
 											.describe(
@@ -153,7 +154,32 @@ export const ListJournalEntriesResponse = zod
 									.boolean()
 									.optional()
 									.describe(
-										'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+										'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
+									),
+								lost_voters: zod
+									.array(
+										zod
+											.object({
+												datacenter: zod
+													.string()
+													.optional()
+													.describe(
+														'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+													),
+												type: zod
+													.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+													.default(
+														listJournalEntriesResponseJournalEntriesItemConfirmationLostVotersItemTypeDefault,
+													)
+													.describe('Voter kind.'),
+											})
+											.describe(
+												'A voter: the Consul KV of a datacenter or the arbiter.',
+											),
+									)
+									.optional()
+									.describe(
+										'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. Copy them from Check.lost_voters of the failing\ncheck. Its facts name the same voters in `unknown` (`arbiter`, `consul`\nfor the Consul of stretch, `dc_b`) for display, which does not tell a\ndatacenter named `arbiter` or `consul` from those voters. A lost voter\nthat comes back with its copy may bring the abandoned write back over\nthe record; that is what the operator accepts.',
 									),
 								max_discard_bytes: zod
 									.string()
@@ -230,7 +256,7 @@ export const ListJournalEntriesResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.optional()

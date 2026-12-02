@@ -5,6 +5,7 @@ package webitel.dcctl.v1;
 import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
 import "google/protobuf/struct.proto";
+import "webitel/dcctl/v1/common.proto";
 
 option go_package = "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1";
 
@@ -46,8 +47,8 @@ message Check {
   Effect effect = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Confirmation field that accepts the failure, set when effect is CONFIRM:
-  // `isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records` or
-  // `reseed_record`.
+  // `isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,
+  // `reseed_record` or `lost_voters`.
   string confirmation = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Datacenter the check is about, when it is about one.
@@ -85,4 +86,9 @@ message Check {
   // `max_discard_bytes` that accepts it. Not set when the check does not
   // discard, and when the amount is not known, which no bound accepts.
   optional int64 discard_bytes = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Voters to send in Confirmation.lost_voters, set when `confirmation` is
+  // `lost_voters`: exactly the voters that may hold the write where the
+  // server cannot see whether they do.
+  repeated VoterRef lost_voters = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
 }

@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"fmt"
 	"testing"
 
 	"buf.build/go/protovalidate"
@@ -40,6 +41,79 @@ func TestUpdateRecordRequestValidation(t *testing.T) {
 			} else {
 				assert.NoError(t, err)
 			}
+		})
+	}
+}
+
+func TestConfirmationLostVotersValidation(t *testing.T) {
+	t.Parallel()
+
+	dc := func(name string) *dcctlv1.VoterRef {
+		return &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_DATACENTER, Datacenter: name}
+	}
+	arbiter := &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_ARBITER}
+
+	many := make([]*dcctlv1.VoterRef, 65)
+	for i := range many {
+		many[i] = dc(fmt.Sprintf("datacenters/dc_%d", i))
+	}
+
+	tests := []struct {
+		name    string
+		voters  []*dcctlv1.VoterRef
+		wantErr bool
+	}{
+		{"datacenter and arbiter", []*dcctlv1.VoterRef{dc("datacenters/dc_b"), arbiter}, false},
+		{"stretch consul", []*dcctlv1.VoterRef{dc("")}, false},
+		{"repeated voter", []*dcctlv1.VoterRef{dc("datacenters/dc_b"), dc("datacenters/dc_b")}, true},
+		{"repeated arbiter", []*dcctlv1.VoterRef{arbiter, arbiter}, true},
+		{"no type", []*dcctlv1.VoterRef{{Datacenter: "datacenters/dc_b"}}, true},
+		{"datacenter without prefix", []*dcctlv1.VoterRef{dc("dc_b")}, true},
+		{"undefined type", []*dcctlv1.VoterRef{{Type: 99, Datacenter: "datacenters/dc_b"}}, true},
+		{"arbiter with datacenter", []*dcctlv1.VoterRef{{Type: dcctlv1.VoterRef_ARBITER, Datacenter: "datacenters/dc_b"}}, true},
+		{"64 voters", many[:64], false},
+		{"65 voters", many, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := &dcctlv1.AbandonOperationRequest{
+				Name:         "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10",
+				Confirmation: &dcctlv1.Confirmation{LostVoters: tt.voters},
+			}
+
+			err := protovalidate.Validate(req)
+			if tt.wantErr {
+				assert.Error(t, err)
+			} else {
+				assert.NoError(t, err)
+			}
+		})
+	}
+}
+
+func TestChooseStateRecordRequestIgnoresRecordVoters(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		voters []*dcctlv1.VoterRef
+	}{
+		{"as Status returns them", []*dcctlv1.VoterRef{{Type: dcctlv1.VoterRef_DATACENTER}, {Type: dcctlv1.VoterRef_ARBITER}}},
+		{"partial", []*dcctlv1.VoterRef{{}, {Type: dcctlv1.VoterRef_ARBITER, Datacenter: "dc_a"}}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := &dcctlv1.ChooseStateRecordRequest{Record: &dcctlv1.StateRecord{
+				Generation: 3, Revision: 1, ActiveDatacenter: "datacenters/dc_a", Voters: tt.voters,
+			}}
+
+			assert.NoError(t, protovalidate.Validate(req))
 		})
 	}
 }
