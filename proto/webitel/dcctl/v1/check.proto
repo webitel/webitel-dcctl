@@ -46,8 +46,8 @@ message Check {
   Effect effect = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Confirmation field that accepts the failure, set when effect is CONFIRM:
-  // `isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records` or
-  // `reseed_record`.
+  // `isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,
+  // `reseed_record` or `lost_voters`.
   string confirmation = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Datacenter the check is about, when it is about one.

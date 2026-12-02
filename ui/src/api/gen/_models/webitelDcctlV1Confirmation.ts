@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { WebitelDcctlV1StateRecord } from './webitelDcctlV1StateRecord';
+import type { WebitelDcctlV1VoterRef } from './webitelDcctlV1VoterRef';
 
 /**
  * Operator confirmations of risky effects. A confirmation that does not apply
@@ -26,6 +27,17 @@ export interface WebitelDcctlV1Confirmation {
 	 * abandon of a generation that voters which do not answer may hold).
 	 */
 	isolation?: boolean;
+	/**
+	 * AbandonOperation: the voters the operator confirms as lost, of an
+	 * operation whose write is never reverted. The abandon is rejected with
+	 * CONFIRMATION_REQUIRED unless they are exactly the voters that may hold
+	 * the write and do not answer or whose record cannot be read: each of
+	 * them once, in any order, and no other, compared by `type` and
+	 * `datacenter`. A lost voter that comes back with its copy may bring the
+	 * abandoned write back over the record; that is what the operator
+	 * accepts.
+	 */
+	lost_voters?: WebitelDcctlV1VoterRef[];
 	/**
 	 * Upper bound of diverged or lagging WAL the operator agrees to discard.
 	 * The action is rejected with CONFIRMATION_REQUIRED when the actual amount

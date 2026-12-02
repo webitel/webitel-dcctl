@@ -31,6 +31,7 @@ export const ListJournalEntriesQueryParams = zod.object({
 
 export const listJournalEntriesResponseJournalEntriesItemAlarmTypeDefault = `TYPE_UNSPECIFIED`;
 export const listJournalEntriesResponseJournalEntriesItemConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listJournalEntriesResponseJournalEntriesItemConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listJournalEntriesResponseJournalEntriesItemConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listJournalEntriesResponseJournalEntriesItemOperationTypeDefault = `TYPE_UNSPECIFIED`;
 export const listJournalEntriesResponseJournalEntriesItemResultDefault = `RESULT_UNSPECIFIED`;
@@ -154,6 +155,31 @@ export const ListJournalEntriesResponse = zod
 									.optional()
 									.describe(
 										'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+									),
+								lost_voters: zod
+									.array(
+										zod
+											.object({
+												datacenter: zod
+													.string()
+													.optional()
+													.describe(
+														'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+													),
+												type: zod
+													.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+													.default(
+														listJournalEntriesResponseJournalEntriesItemConfirmationLostVotersItemTypeDefault,
+													)
+													.describe('Voter kind.'),
+											})
+											.describe(
+												'A voter: the Consul KV of a datacenter or the arbiter.',
+											),
+									)
+									.optional()
+									.describe(
+										'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 									),
 								max_discard_bytes: zod
 									.string()

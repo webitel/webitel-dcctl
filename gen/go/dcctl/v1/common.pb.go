@@ -241,7 +241,16 @@ type Confirmation struct {
 	// CONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds
 	// exactly this payload. Compared by every field but `update_time` and
 	// `voters`.
-	ReseedRecord  *StateRecord `protobuf:"bytes,5,opt,name=reseed_record,json=reseedRecord,proto3" json:"reseed_record,omitempty"`
+	ReseedRecord *StateRecord `protobuf:"bytes,5,opt,name=reseed_record,json=reseedRecord,proto3" json:"reseed_record,omitempty"`
+	// AbandonOperation: the voters the operator confirms as lost, of an
+	// operation whose write is never reverted. The abandon is rejected with
+	// CONFIRMATION_REQUIRED unless they are exactly the voters that may hold
+	// the write and do not answer or whose record cannot be read: each of
+	// them once, in any order, and no other, compared by `type` and
+	// `datacenter`. A lost voter that comes back with its copy may bring the
+	// abandoned write back over the record; that is what the operator
+	// accepts.
+	LostVoters    []*VoterRef `protobuf:"bytes,6,rep,name=lost_voters,json=lostVoters,proto3" json:"lost_voters,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -307,6 +316,13 @@ func (x *Confirmation) GetDiscardedRecords() []*StateRecord {
 func (x *Confirmation) GetReseedRecord() *StateRecord {
 	if x != nil {
 		return x.ReseedRecord
+	}
+	return nil
+}
+
+func (x *Confirmation) GetLostVoters() []*VoterRef {
+	if x != nil {
+		return x.LostVoters
 	}
 	return nil
 }
@@ -580,13 +596,16 @@ const file_webitel_dcctl_v1_common_proto_rawDesc = "" +
 	"\x04user\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x04user\x12\x1e\n" +
 	"\aaddress\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\aaddress\x12<\n" +
 	"\binstance\x18\x03 \x01(\v2\x1a.webitel.dcctl.v1.InstanceB\x04\xe2A\x01\x03R\binstance\x12\x1c\n" +
-	"\x06system\x18\x04 \x01(\bB\x04\xe2A\x01\x03R\x06system\"\xb5\x02\n" +
+	"\x06system\x18\x04 \x01(\bB\x04\xe2A\x01\x03R\x06system\"\x88\x04\n" +
 	"\fConfirmation\x12\"\n" +
 	"\tisolation\x18\x01 \x01(\bB\x04\xe2A\x01\x01R\tisolation\x12$\n" +
 	"\vnot_max_lsn\x18\x02 \x01(\bB\x04\xe2A\x01\x01R\tnotMaxLsn\x127\n" +
 	"\x11max_discard_bytes\x18\x03 \x01(\x03B\v\xe2A\x01\x01\xbaH\x04\"\x02(\x00R\x0fmaxDiscardBytes\x12X\n" +
 	"\x11discarded_records\x18\x04 \x03(\v2\x1d.webitel.dcctl.v1.StateRecordB\f\xe2A\x01\x01\xbaH\x05\x92\x01\x02\x10@R\x10discardedRecords\x12H\n" +
-	"\rreseed_record\x18\x05 \x01(\v2\x1d.webitel.dcctl.v1.StateRecordB\x04\xe2A\x01\x01R\freseedRecord\"\xb7\x05\n" +
+	"\rreseed_record\x18\x05 \x01(\v2\x1d.webitel.dcctl.v1.StateRecordB\x04\xe2A\x01\x01R\freseedRecord\x12\xd0\x01\n" +
+	"\vlost_voters\x18\x06 \x03(\v2\x1a.webitel.dcctl.v1.VoterRefB\x92\x01\xe2A\x01\x01\xbaH\x8a\x01\xba\x01\x81\x01\n" +
+	"\x1fconfirmation.lost_voters_unique\x12#lost_voters must not repeat a voter\x1a9this.map(v, string(v.type) + '/' + v.datacenter).unique()\x92\x01\x02\x10@R\n" +
+	"lostVoters\"\xb7\x05\n" +
 	"\vStateRecord\x12+\n" +
 	"\n" +
 	"generation\x18\x01 \x01(\x03B\v\xe2A\x01\x02\xbaH\x04\"\x02 \x00R\n" +
@@ -602,12 +621,12 @@ const file_webitel_dcctl_v1_common_proto_rawDesc = "" +
 	"\x1cdcctl.webitel.com/Datacenter\xbaH,\x92\x01)\x10@\"%r#2!^datacenters/[A-Za-z0-9_-]{1,63}$R\x18needsRecoveryDatacenters\x12A\n" +
 	"\vupdate_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"updateTime\x128\n" +
-	"\x06voters\x18\t \x03(\v2\x1a.webitel.dcctl.v1.VoterRefB\x04\xe2A\x01\x03R\x06voters\"\xc7\x01\n" +
-	"\bVoterRef\x129\n" +
-	"\x04type\x18\x01 \x01(\x0e2\x1f.webitel.dcctl.v1.VoterRef.TypeB\x04\xe2A\x01\x03R\x04type\x12E\n" +
+	"\x06voters\x18\t \x03(\v2\x1a.webitel.dcctl.v1.VoterRefB\x04\xe2A\x01\x03R\x06voters\"\xfd\x01\n" +
+	"\bVoterRef\x12D\n" +
+	"\x04type\x18\x01 \x01(\x0e2\x1f.webitel.dcctl.v1.VoterRef.TypeB\x0f\xe2A\x01\x02\xbaH\b\xc8\x01\x01\x82\x01\x02\x10\x01R\x04type\x12p\n" +
 	"\n" +
-	"datacenter\x18\x02 \x01(\tB%\xe2A\x01\x03\xfaA\x1e\n" +
-	"\x1cdcctl.webitel.com/DatacenterR\n" +
+	"datacenter\x18\x02 \x01(\tBP\xe2A\x01\x01\xfaA\x1e\n" +
+	"\x1cdcctl.webitel.com/Datacenter\xbaH(\xd8\x01\x01r#2!^datacenters/[A-Za-z0-9_-]{1,63}$R\n" +
 	"datacenter\"9\n" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\x0e\n" +
@@ -652,15 +671,16 @@ var file_webitel_dcctl_v1_common_proto_depIdxs = []int32{
 	1, // 0: webitel.dcctl.v1.Initiator.instance:type_name -> webitel.dcctl.v1.Instance
 	4, // 1: webitel.dcctl.v1.Confirmation.discarded_records:type_name -> webitel.dcctl.v1.StateRecord
 	4, // 2: webitel.dcctl.v1.Confirmation.reseed_record:type_name -> webitel.dcctl.v1.StateRecord
-	8, // 3: webitel.dcctl.v1.StateRecord.update_time:type_name -> google.protobuf.Timestamp
-	5, // 4: webitel.dcctl.v1.StateRecord.voters:type_name -> webitel.dcctl.v1.VoterRef
-	0, // 5: webitel.dcctl.v1.VoterRef.type:type_name -> webitel.dcctl.v1.VoterRef.Type
-	7, // 6: webitel.dcctl.v1.OperationError.metadata:type_name -> webitel.dcctl.v1.OperationError.MetadataEntry
-	7, // [7:7] is the sub-list for method output_type
-	7, // [7:7] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	5, // 3: webitel.dcctl.v1.Confirmation.lost_voters:type_name -> webitel.dcctl.v1.VoterRef
+	8, // 4: webitel.dcctl.v1.StateRecord.update_time:type_name -> google.protobuf.Timestamp
+	5, // 5: webitel.dcctl.v1.StateRecord.voters:type_name -> webitel.dcctl.v1.VoterRef
+	0, // 6: webitel.dcctl.v1.VoterRef.type:type_name -> webitel.dcctl.v1.VoterRef.Type
+	7, // 7: webitel.dcctl.v1.OperationError.metadata:type_name -> webitel.dcctl.v1.OperationError.MetadataEntry
+	8, // [8:8] is the sub-list for method output_type
+	8, // [8:8] is the sub-list for method input_type
+	8, // [8:8] is the sub-list for extension type_name
+	8, // [8:8] is the sub-list for extension extendee
+	0, // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_webitel_dcctl_v1_common_proto_init() }

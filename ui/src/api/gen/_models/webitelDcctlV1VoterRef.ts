@@ -15,7 +15,7 @@ export interface WebitelDcctlV1VoterRef {
 	 * Datacenter of a DATACENTER voter. Empty in stretch, where the only
 	 * DATACENTER voter is the cluster-wide Consul.
 	 */
-	readonly datacenter?: string;
+	datacenter?: string;
 	/** Voter kind. */
-	readonly type?: WebitelDcctlV1VoterRefType;
+	type: WebitelDcctlV1VoterRefType;
 }

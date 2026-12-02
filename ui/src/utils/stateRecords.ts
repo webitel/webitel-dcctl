@@ -14,7 +14,7 @@ export const recordKey = (record: StateRecord): string =>
 
 /** A voter as a short text: `dc_a`, `arbiter`, or the cluster-wide Consul of stretch. */
 export const voterText = (
-	voter: VoterRef,
+	voter: Partial<VoterRef>,
 	words: { arbiter: string; consul: string },
 ): string => {
 	if (voter.type === 'ARBITER') return words.arbiter;

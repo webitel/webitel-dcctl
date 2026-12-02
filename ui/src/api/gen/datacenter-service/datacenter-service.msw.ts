@@ -141,12 +141,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -155,6 +152,21 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -209,12 +221,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -263,12 +272,9 @@ export const getInitializeArbiterResponseMock = (
 							faker.string.alpha({ length: { min: 10, max: 20 } }),
 							undefined,
 						]),
-						type: faker.helpers.arrayElement([
-							faker.helpers.arrayElement(
-								Object.values(WebitelDcctlV1VoterRefType),
-							),
-							undefined,
-						]),
+						type: faker.helpers.arrayElement(
+							Object.values(WebitelDcctlV1VoterRefType),
+						),
 					})),
 					undefined,
 				]),
@@ -328,12 +334,9 @@ export const getInitializeArbiterResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -342,6 +345,21 @@ export const getInitializeArbiterResponseMock = (
 			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			lost_voters: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					datacenter: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					type: faker.helpers.arrayElement(
+						Object.values(WebitelDcctlV1VoterRefType),
+					),
+				})),
 				undefined,
 			]),
 			max_discard_bytes: faker.helpers.arrayElement([
@@ -394,12 +412,9 @@ export const getInitializeArbiterResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -464,12 +479,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -478,6 +490,21 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -532,12 +559,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -636,12 +660,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -650,6 +671,21 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -704,12 +740,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -779,12 +812,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -793,6 +823,21 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -847,12 +892,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -922,12 +964,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -936,6 +975,21 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -990,12 +1044,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -1112,12 +1163,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -1126,6 +1174,21 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -1180,12 +1243,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -1271,12 +1331,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -1285,6 +1342,21 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -1339,12 +1411,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -1418,12 +1487,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -1432,6 +1498,21 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -1486,12 +1567,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -1561,12 +1639,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -1575,6 +1650,21 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -1629,12 +1719,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -1767,12 +1854,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -1781,6 +1865,21 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -1835,12 +1934,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -1910,12 +2006,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -1924,6 +2017,21 @@ export const getInitializeArbiterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -1978,12 +2086,9 @@ export const getInitializeArbiterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -3024,12 +3129,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -3038,6 +3140,21 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -3092,12 +3209,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -3146,12 +3260,9 @@ export const getDemoteDatacenterResponseMock = (
 							faker.string.alpha({ length: { min: 10, max: 20 } }),
 							undefined,
 						]),
-						type: faker.helpers.arrayElement([
-							faker.helpers.arrayElement(
-								Object.values(WebitelDcctlV1VoterRefType),
-							),
-							undefined,
-						]),
+						type: faker.helpers.arrayElement(
+							Object.values(WebitelDcctlV1VoterRefType),
+						),
 					})),
 					undefined,
 				]),
@@ -3211,12 +3322,9 @@ export const getDemoteDatacenterResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -3225,6 +3333,21 @@ export const getDemoteDatacenterResponseMock = (
 			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			lost_voters: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					datacenter: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					type: faker.helpers.arrayElement(
+						Object.values(WebitelDcctlV1VoterRefType),
+					),
+				})),
 				undefined,
 			]),
 			max_discard_bytes: faker.helpers.arrayElement([
@@ -3277,12 +3400,9 @@ export const getDemoteDatacenterResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -3347,12 +3467,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -3361,6 +3478,21 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -3415,12 +3547,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -3519,12 +3648,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -3533,6 +3659,21 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -3587,12 +3728,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -3662,12 +3800,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -3676,6 +3811,21 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -3730,12 +3880,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -3805,12 +3952,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -3819,6 +3963,21 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -3873,12 +4032,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -3995,12 +4151,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -4009,6 +4162,21 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -4063,12 +4231,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -4154,12 +4319,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -4168,6 +4330,21 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -4222,12 +4399,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -4301,12 +4475,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -4315,6 +4486,21 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -4369,12 +4555,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -4444,12 +4627,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -4458,6 +4638,21 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -4512,12 +4707,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -4650,12 +4842,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -4664,6 +4853,21 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -4718,12 +4922,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -4793,12 +4994,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -4807,6 +5005,21 @@ export const getDemoteDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -4861,12 +5074,9 @@ export const getDemoteDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -4997,12 +5207,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -5011,6 +5218,21 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -5065,12 +5287,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -5119,12 +5338,9 @@ export const getFailoverDatacenterResponseMock = (
 							faker.string.alpha({ length: { min: 10, max: 20 } }),
 							undefined,
 						]),
-						type: faker.helpers.arrayElement([
-							faker.helpers.arrayElement(
-								Object.values(WebitelDcctlV1VoterRefType),
-							),
-							undefined,
-						]),
+						type: faker.helpers.arrayElement(
+							Object.values(WebitelDcctlV1VoterRefType),
+						),
 					})),
 					undefined,
 				]),
@@ -5184,12 +5400,9 @@ export const getFailoverDatacenterResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -5198,6 +5411,21 @@ export const getFailoverDatacenterResponseMock = (
 			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			lost_voters: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					datacenter: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					type: faker.helpers.arrayElement(
+						Object.values(WebitelDcctlV1VoterRefType),
+					),
+				})),
 				undefined,
 			]),
 			max_discard_bytes: faker.helpers.arrayElement([
@@ -5250,12 +5478,9 @@ export const getFailoverDatacenterResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -5320,12 +5545,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -5334,6 +5556,21 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -5388,12 +5625,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -5492,12 +5726,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -5506,6 +5737,21 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -5560,12 +5806,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -5635,12 +5878,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -5649,6 +5889,21 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -5703,12 +5958,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -5778,12 +6030,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -5792,6 +6041,21 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -5846,12 +6110,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -5968,12 +6229,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -5982,6 +6240,21 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -6036,12 +6309,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -6127,12 +6397,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -6141,6 +6408,21 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -6195,12 +6477,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -6274,12 +6553,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -6288,6 +6564,21 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -6342,12 +6633,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -6417,12 +6705,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -6431,6 +6716,21 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -6485,12 +6785,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -6623,12 +6920,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -6637,6 +6931,21 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -6691,12 +7000,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -6766,12 +7072,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -6780,6 +7083,21 @@ export const getFailoverDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -6834,12 +7152,9 @@ export const getFailoverDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -6970,12 +7285,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -6984,6 +7296,21 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -7038,12 +7365,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -7092,12 +7416,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 							faker.string.alpha({ length: { min: 10, max: 20 } }),
 							undefined,
 						]),
-						type: faker.helpers.arrayElement([
-							faker.helpers.arrayElement(
-								Object.values(WebitelDcctlV1VoterRefType),
-							),
-							undefined,
-						]),
+						type: faker.helpers.arrayElement(
+							Object.values(WebitelDcctlV1VoterRefType),
+						),
 					})),
 					undefined,
 				]),
@@ -7157,12 +7478,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -7171,6 +7489,21 @@ export const getMarkDatacenterRecoveredResponseMock = (
 			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			lost_voters: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					datacenter: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					type: faker.helpers.arrayElement(
+						Object.values(WebitelDcctlV1VoterRefType),
+					),
+				})),
 				undefined,
 			]),
 			max_discard_bytes: faker.helpers.arrayElement([
@@ -7223,12 +7556,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -7293,12 +7623,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -7307,6 +7634,21 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -7361,12 +7703,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -7465,12 +7804,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -7479,6 +7815,21 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -7533,12 +7884,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -7608,12 +7956,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -7622,6 +7967,21 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -7676,12 +8036,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -7751,12 +8108,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -7765,6 +8119,21 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -7819,12 +8188,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -7941,12 +8307,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -7955,6 +8318,21 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -8009,12 +8387,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -8100,12 +8475,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -8114,6 +8486,21 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -8168,12 +8555,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -8247,12 +8631,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -8261,6 +8642,21 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -8315,12 +8711,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -8390,12 +8783,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -8404,6 +8794,21 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -8458,12 +8863,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -8596,12 +8998,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -8610,6 +9009,21 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -8664,12 +9078,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -8739,12 +9150,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -8753,6 +9161,21 @@ export const getMarkDatacenterRecoveredResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -8807,12 +9230,9 @@ export const getMarkDatacenterRecoveredResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -8943,12 +9363,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -8957,6 +9374,21 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -9011,12 +9443,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -9065,12 +9494,9 @@ export const getRepointDatacenterResponseMock = (
 							faker.string.alpha({ length: { min: 10, max: 20 } }),
 							undefined,
 						]),
-						type: faker.helpers.arrayElement([
-							faker.helpers.arrayElement(
-								Object.values(WebitelDcctlV1VoterRefType),
-							),
-							undefined,
-						]),
+						type: faker.helpers.arrayElement(
+							Object.values(WebitelDcctlV1VoterRefType),
+						),
 					})),
 					undefined,
 				]),
@@ -9130,12 +9556,9 @@ export const getRepointDatacenterResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -9144,6 +9567,21 @@ export const getRepointDatacenterResponseMock = (
 			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			lost_voters: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					datacenter: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					type: faker.helpers.arrayElement(
+						Object.values(WebitelDcctlV1VoterRefType),
+					),
+				})),
 				undefined,
 			]),
 			max_discard_bytes: faker.helpers.arrayElement([
@@ -9196,12 +9634,9 @@ export const getRepointDatacenterResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -9266,12 +9701,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -9280,6 +9712,21 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -9334,12 +9781,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -9438,12 +9882,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -9452,6 +9893,21 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -9506,12 +9962,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -9581,12 +10034,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -9595,6 +10045,21 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -9649,12 +10114,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -9724,12 +10186,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -9738,6 +10197,21 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -9792,12 +10266,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -9914,12 +10385,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -9928,6 +10396,21 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -9982,12 +10465,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -10073,12 +10553,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -10087,6 +10564,21 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -10141,12 +10633,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -10220,12 +10709,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -10234,6 +10720,21 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -10288,12 +10789,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -10363,12 +10861,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -10377,6 +10872,21 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -10431,12 +10941,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -10569,12 +11076,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -10583,6 +11087,21 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -10637,12 +11156,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -10712,12 +11228,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -10726,6 +11239,21 @@ export const getRepointDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -10780,12 +11308,9 @@ export const getRepointDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -10916,12 +11441,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -10930,6 +11452,21 @@ export const getReseedVoterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -10984,12 +11521,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -11038,12 +11572,9 @@ export const getReseedVoterResponseMock = (
 							faker.string.alpha({ length: { min: 10, max: 20 } }),
 							undefined,
 						]),
-						type: faker.helpers.arrayElement([
-							faker.helpers.arrayElement(
-								Object.values(WebitelDcctlV1VoterRefType),
-							),
-							undefined,
-						]),
+						type: faker.helpers.arrayElement(
+							Object.values(WebitelDcctlV1VoterRefType),
+						),
 					})),
 					undefined,
 				]),
@@ -11103,12 +11634,9 @@ export const getReseedVoterResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -11117,6 +11645,21 @@ export const getReseedVoterResponseMock = (
 			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			lost_voters: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					datacenter: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					type: faker.helpers.arrayElement(
+						Object.values(WebitelDcctlV1VoterRefType),
+					),
+				})),
 				undefined,
 			]),
 			max_discard_bytes: faker.helpers.arrayElement([
@@ -11169,12 +11712,9 @@ export const getReseedVoterResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -11239,12 +11779,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -11253,6 +11790,21 @@ export const getReseedVoterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -11307,12 +11859,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -11411,12 +11960,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -11425,6 +11971,21 @@ export const getReseedVoterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -11479,12 +12040,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -11554,12 +12112,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -11568,6 +12123,21 @@ export const getReseedVoterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -11622,12 +12192,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -11697,12 +12264,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -11711,6 +12275,21 @@ export const getReseedVoterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -11765,12 +12344,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -11887,12 +12463,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -11901,6 +12474,21 @@ export const getReseedVoterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -11955,12 +12543,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -12046,12 +12631,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -12060,6 +12642,21 @@ export const getReseedVoterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -12114,12 +12711,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -12193,12 +12787,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -12207,6 +12798,21 @@ export const getReseedVoterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -12261,12 +12867,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -12336,12 +12939,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -12350,6 +12950,21 @@ export const getReseedVoterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -12404,12 +13019,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -12542,12 +13154,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -12556,6 +13165,21 @@ export const getReseedVoterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -12610,12 +13234,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -12685,12 +13306,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -12699,6 +13317,21 @@ export const getReseedVoterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -12753,12 +13386,9 @@ export const getReseedVoterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -12889,12 +13519,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -12903,6 +13530,21 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -12957,12 +13599,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -13011,12 +13650,9 @@ export const getSwitchDatacenterResponseMock = (
 							faker.string.alpha({ length: { min: 10, max: 20 } }),
 							undefined,
 						]),
-						type: faker.helpers.arrayElement([
-							faker.helpers.arrayElement(
-								Object.values(WebitelDcctlV1VoterRefType),
-							),
-							undefined,
-						]),
+						type: faker.helpers.arrayElement(
+							Object.values(WebitelDcctlV1VoterRefType),
+						),
 					})),
 					undefined,
 				]),
@@ -13076,12 +13712,9 @@ export const getSwitchDatacenterResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -13090,6 +13723,21 @@ export const getSwitchDatacenterResponseMock = (
 			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			lost_voters: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					datacenter: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					type: faker.helpers.arrayElement(
+						Object.values(WebitelDcctlV1VoterRefType),
+					),
+				})),
 				undefined,
 			]),
 			max_discard_bytes: faker.helpers.arrayElement([
@@ -13142,12 +13790,9 @@ export const getSwitchDatacenterResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -13212,12 +13857,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -13226,6 +13868,21 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -13280,12 +13937,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -13384,12 +14038,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -13398,6 +14049,21 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -13452,12 +14118,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -13527,12 +14190,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -13541,6 +14201,21 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -13595,12 +14270,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -13670,12 +14342,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -13684,6 +14353,21 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -13738,12 +14422,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -13860,12 +14541,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -13874,6 +14552,21 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -13928,12 +14621,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -14019,12 +14709,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -14033,6 +14720,21 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -14087,12 +14789,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -14166,12 +14865,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -14180,6 +14876,21 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -14234,12 +14945,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -14309,12 +15017,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -14323,6 +15028,21 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -14377,12 +15097,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -14515,12 +15232,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -14529,6 +15243,21 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -14583,12 +15312,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -14658,12 +15384,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -14672,6 +15395,21 @@ export const getSwitchDatacenterResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -14726,12 +15464,9 @@ export const getSwitchDatacenterResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -14862,12 +15597,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -14876,6 +15608,21 @@ export const getChooseStateRecordResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -14930,12 +15677,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -14984,12 +15728,9 @@ export const getChooseStateRecordResponseMock = (
 							faker.string.alpha({ length: { min: 10, max: 20 } }),
 							undefined,
 						]),
-						type: faker.helpers.arrayElement([
-							faker.helpers.arrayElement(
-								Object.values(WebitelDcctlV1VoterRefType),
-							),
-							undefined,
-						]),
+						type: faker.helpers.arrayElement(
+							Object.values(WebitelDcctlV1VoterRefType),
+						),
 					})),
 					undefined,
 				]),
@@ -15049,12 +15790,9 @@ export const getChooseStateRecordResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -15063,6 +15801,21 @@ export const getChooseStateRecordResponseMock = (
 			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			lost_voters: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					datacenter: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					type: faker.helpers.arrayElement(
+						Object.values(WebitelDcctlV1VoterRefType),
+					),
+				})),
 				undefined,
 			]),
 			max_discard_bytes: faker.helpers.arrayElement([
@@ -15115,12 +15868,9 @@ export const getChooseStateRecordResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -15185,12 +15935,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -15199,6 +15946,21 @@ export const getChooseStateRecordResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -15253,12 +16015,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -15357,12 +16116,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -15371,6 +16127,21 @@ export const getChooseStateRecordResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -15425,12 +16196,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -15500,12 +16268,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -15514,6 +16279,21 @@ export const getChooseStateRecordResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -15568,12 +16348,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -15643,12 +16420,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -15657,6 +16431,21 @@ export const getChooseStateRecordResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -15711,12 +16500,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -15833,12 +16619,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -15847,6 +16630,21 @@ export const getChooseStateRecordResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -15901,12 +16699,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -15992,12 +16787,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -16006,6 +16798,21 @@ export const getChooseStateRecordResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -16060,12 +16867,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -16139,12 +16943,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -16153,6 +16954,21 @@ export const getChooseStateRecordResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -16207,12 +17023,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -16282,12 +17095,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -16296,6 +17106,21 @@ export const getChooseStateRecordResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -16350,12 +17175,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -16488,12 +17310,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -16502,6 +17321,21 @@ export const getChooseStateRecordResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -16556,12 +17390,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -16631,12 +17462,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -16645,6 +17473,21 @@ export const getChooseStateRecordResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -16699,12 +17542,9 @@ export const getChooseStateRecordResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -16835,12 +17675,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -16849,6 +17686,21 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -16903,12 +17755,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -16957,12 +17806,9 @@ export const getInitializeDatacentersResponseMock = (
 							faker.string.alpha({ length: { min: 10, max: 20 } }),
 							undefined,
 						]),
-						type: faker.helpers.arrayElement([
-							faker.helpers.arrayElement(
-								Object.values(WebitelDcctlV1VoterRefType),
-							),
-							undefined,
-						]),
+						type: faker.helpers.arrayElement(
+							Object.values(WebitelDcctlV1VoterRefType),
+						),
 					})),
 					undefined,
 				]),
@@ -17022,12 +17868,9 @@ export const getInitializeDatacentersResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -17036,6 +17879,21 @@ export const getInitializeDatacentersResponseMock = (
 			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			lost_voters: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					datacenter: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					type: faker.helpers.arrayElement(
+						Object.values(WebitelDcctlV1VoterRefType),
+					),
+				})),
 				undefined,
 			]),
 			max_discard_bytes: faker.helpers.arrayElement([
@@ -17088,12 +17946,9 @@ export const getInitializeDatacentersResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -17158,12 +18013,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -17172,6 +18024,21 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -17226,12 +18093,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -17330,12 +18194,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -17344,6 +18205,21 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -17398,12 +18274,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -17473,12 +18346,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -17487,6 +18357,21 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -17541,12 +18426,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -17616,12 +18498,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -17630,6 +18509,21 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -17684,12 +18578,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -17806,12 +18697,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -17820,6 +18708,21 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -17874,12 +18777,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -17965,12 +18865,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -17979,6 +18876,21 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -18033,12 +18945,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -18112,12 +19021,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -18126,6 +19032,21 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -18180,12 +19101,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -18255,12 +19173,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -18269,6 +19184,21 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -18323,12 +19253,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -18461,12 +19388,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -18475,6 +19399,21 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -18529,12 +19468,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -18604,12 +19540,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -18618,6 +19551,21 @@ export const getInitializeDatacentersResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -18672,12 +19620,9 @@ export const getInitializeDatacentersResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -18808,12 +19753,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -18822,6 +19764,21 @@ export const getResolveConflictResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -18876,12 +19833,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -18930,12 +19884,9 @@ export const getResolveConflictResponseMock = (
 							faker.string.alpha({ length: { min: 10, max: 20 } }),
 							undefined,
 						]),
-						type: faker.helpers.arrayElement([
-							faker.helpers.arrayElement(
-								Object.values(WebitelDcctlV1VoterRefType),
-							),
-							undefined,
-						]),
+						type: faker.helpers.arrayElement(
+							Object.values(WebitelDcctlV1VoterRefType),
+						),
 					})),
 					undefined,
 				]),
@@ -18995,12 +19946,9 @@ export const getResolveConflictResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -19009,6 +19957,21 @@ export const getResolveConflictResponseMock = (
 			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			lost_voters: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					datacenter: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					type: faker.helpers.arrayElement(
+						Object.values(WebitelDcctlV1VoterRefType),
+					),
+				})),
 				undefined,
 			]),
 			max_discard_bytes: faker.helpers.arrayElement([
@@ -19061,12 +20024,9 @@ export const getResolveConflictResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -19131,12 +20091,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -19145,6 +20102,21 @@ export const getResolveConflictResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -19199,12 +20171,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -19303,12 +20272,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -19317,6 +20283,21 @@ export const getResolveConflictResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -19371,12 +20352,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -19446,12 +20424,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -19460,6 +20435,21 @@ export const getResolveConflictResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -19514,12 +20504,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -19589,12 +20576,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -19603,6 +20587,21 @@ export const getResolveConflictResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -19657,12 +20656,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -19779,12 +20775,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -19793,6 +20786,21 @@ export const getResolveConflictResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -19847,12 +20855,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -19938,12 +20943,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -19952,6 +20954,21 @@ export const getResolveConflictResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -20006,12 +21023,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -20085,12 +21099,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -20099,6 +21110,21 @@ export const getResolveConflictResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -20153,12 +21179,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -20228,12 +21251,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -20242,6 +21262,21 @@ export const getResolveConflictResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -20296,12 +21331,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -20434,12 +21466,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -20448,6 +21477,21 @@ export const getResolveConflictResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -20502,12 +21546,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -20577,12 +21618,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -20591,6 +21629,21 @@ export const getResolveConflictResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -20645,12 +21698,9 @@ export const getResolveConflictResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -20781,12 +21831,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -20795,6 +21842,21 @@ export const getSyncAppsResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -20849,12 +21911,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -20903,12 +21962,9 @@ export const getSyncAppsResponseMock = (
 							faker.string.alpha({ length: { min: 10, max: 20 } }),
 							undefined,
 						]),
-						type: faker.helpers.arrayElement([
-							faker.helpers.arrayElement(
-								Object.values(WebitelDcctlV1VoterRefType),
-							),
-							undefined,
-						]),
+						type: faker.helpers.arrayElement(
+							Object.values(WebitelDcctlV1VoterRefType),
+						),
 					})),
 					undefined,
 				]),
@@ -20968,12 +22024,9 @@ export const getSyncAppsResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -20982,6 +22035,21 @@ export const getSyncAppsResponseMock = (
 			]),
 			isolation: faker.helpers.arrayElement([
 				faker.datatype.boolean(),
+				undefined,
+			]),
+			lost_voters: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => ({
+					datacenter: faker.helpers.arrayElement([
+						faker.string.alpha({ length: { min: 10, max: 20 } }),
+						undefined,
+					]),
+					type: faker.helpers.arrayElement(
+						Object.values(WebitelDcctlV1VoterRefType),
+					),
+				})),
 				undefined,
 			]),
 			max_discard_bytes: faker.helpers.arrayElement([
@@ -21034,12 +22102,9 @@ export const getSyncAppsResponseMock = (
 								faker.string.alpha({ length: { min: 10, max: 20 } }),
 								undefined,
 							]),
-							type: faker.helpers.arrayElement([
-								faker.helpers.arrayElement(
-									Object.values(WebitelDcctlV1VoterRefType),
-								),
-								undefined,
-							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
 						})),
 						undefined,
 					]),
@@ -21104,12 +22169,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -21118,6 +22180,21 @@ export const getSyncAppsResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -21172,12 +22249,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -21276,12 +22350,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -21290,6 +22361,21 @@ export const getSyncAppsResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -21344,12 +22430,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -21419,12 +22502,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -21433,6 +22513,21 @@ export const getSyncAppsResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -21487,12 +22582,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -21562,12 +22654,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -21576,6 +22665,21 @@ export const getSyncAppsResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -21630,12 +22734,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -21752,12 +22853,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -21766,6 +22864,21 @@ export const getSyncAppsResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -21820,12 +22933,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -21911,12 +23021,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -21925,6 +23032,21 @@ export const getSyncAppsResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -21979,12 +23101,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -22058,12 +23177,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -22072,6 +23188,21 @@ export const getSyncAppsResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -22126,12 +23257,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -22201,12 +23329,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -22215,6 +23340,21 @@ export const getSyncAppsResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -22269,12 +23409,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -22407,12 +23544,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -22421,6 +23555,21 @@ export const getSyncAppsResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -22475,12 +23624,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -22550,12 +23696,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),
@@ -22564,6 +23707,21 @@ export const getSyncAppsResponseMock = (
 					]),
 					isolation: faker.helpers.arrayElement([
 						faker.datatype.boolean(),
+						undefined,
+					]),
+					lost_voters: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => ({
+							datacenter: faker.helpers.arrayElement([
+								faker.string.alpha({ length: { min: 10, max: 20 } }),
+								undefined,
+							]),
+							type: faker.helpers.arrayElement(
+								Object.values(WebitelDcctlV1VoterRefType),
+							),
+						})),
 						undefined,
 					]),
 					max_discard_bytes: faker.helpers.arrayElement([
@@ -22618,12 +23776,9 @@ export const getSyncAppsResponseMock = (
 										faker.string.alpha({ length: { min: 10, max: 20 } }),
 										undefined,
 									]),
-									type: faker.helpers.arrayElement([
-										faker.helpers.arrayElement(
-											Object.values(WebitelDcctlV1VoterRefType),
-										),
-										undefined,
-									]),
+									type: faker.helpers.arrayElement(
+										Object.values(WebitelDcctlV1VoterRefType),
+									),
 								})),
 								undefined,
 							]),

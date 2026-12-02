@@ -15,8 +15,8 @@ import type { WebitelDcctlV1CheckResult } from './webitelDcctlV1CheckResult';
 export interface WebitelDcctlV1Check {
 	/**
 	 * Confirmation field that accepts the failure, set when effect is CONFIRM:
-	 * `isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records` or
-	 * `reseed_record`.
+	 * `isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,
+	 * `reseed_record` or `lost_voters`.
 	 */
 	readonly confirmation?: string;
 	/** Datacenter the check is about, when it is about one. */

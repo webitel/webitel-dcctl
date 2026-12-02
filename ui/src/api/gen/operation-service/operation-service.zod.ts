@@ -29,34 +29,46 @@ export const ListOperationsQueryParams = zod.object({
 export const listOperationsResponseOperationsItemChecksItemEffectDefault = `EFFECT_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemChecksItemResultDefault = `RESULT_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemChooseStateRecordConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listOperationsResponseOperationsItemChooseStateRecordConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemChooseStateRecordConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemChooseStateRecordRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listOperationsResponseOperationsItemConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemDemoteDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listOperationsResponseOperationsItemDemoteDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemDemoteDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemFailoverDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listOperationsResponseOperationsItemFailoverDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemFailoverDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemInitializeArbiterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listOperationsResponseOperationsItemInitializeArbiterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemInitializeArbiterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemInitializeDatacentersConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listOperationsResponseOperationsItemInitializeDatacentersConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemInitializeDatacentersConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemMarkDatacenterRecoveredConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listOperationsResponseOperationsItemMarkDatacenterRecoveredConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemMarkDatacenterRecoveredConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemModeDefault = `MODE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemRepointDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listOperationsResponseOperationsItemRepointDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemRepointDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemReseedVoterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listOperationsResponseOperationsItemReseedVoterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemReseedVoterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemResolveConflictConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listOperationsResponseOperationsItemResolveConflictConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemResolveConflictConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemStateDefault = `STATE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemStepsItemRollbackDefault = `ROLLBACK_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemStepsItemStateDefault = `STATE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemStepsItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemSwitchDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listOperationsResponseOperationsItemSwitchDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemSwitchDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemSyncAppsConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const listOperationsResponseOperationsItemSyncAppsConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemSyncAppsConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const listOperationsResponseOperationsItemTypeDefault = `TYPE_UNSPECIFIED`;
 
@@ -78,7 +90,7 @@ export const ListOperationsResponse = zod
 											.string()
 											.optional()
 											.describe(
-												'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records` or\n`reseed_record`.',
+												'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
 											),
 										datacenter: zod
 											.string()
@@ -227,6 +239,35 @@ export const ListOperationsResponse = zod
 											.optional()
 											.describe(
 												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+											),
+										lost_voters: zod
+											.array(
+												zod
+													.object({
+														datacenter: zod
+															.string()
+															.optional()
+															.describe(
+																'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+															),
+														type: zod
+															.enum([
+																'TYPE_UNSPECIFIED',
+																'DATACENTER',
+																'ARBITER',
+															])
+															.default(
+																listOperationsResponseOperationsItemChooseStateRecordConfirmationLostVotersItemTypeDefault,
+															)
+															.describe('Voter kind.'),
+													})
+													.describe(
+														'A voter: the Consul KV of a datacenter or the arbiter.',
+													),
+											)
+											.optional()
+											.describe(
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -483,6 +524,31 @@ export const ListOperationsResponse = zod
 									.describe(
 										'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 									),
+								lost_voters: zod
+									.array(
+										zod
+											.object({
+												datacenter: zod
+													.string()
+													.optional()
+													.describe(
+														'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+													),
+												type: zod
+													.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+													.default(
+														listOperationsResponseOperationsItemConfirmationLostVotersItemTypeDefault,
+													)
+													.describe('Voter kind.'),
+											})
+											.describe(
+												'A voter: the Consul KV of a datacenter or the arbiter.',
+											),
+									)
+									.optional()
+									.describe(
+										'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+									),
 								max_discard_bytes: zod
 									.string()
 									.optional()
@@ -661,6 +727,35 @@ export const ListOperationsResponse = zod
 											.optional()
 											.describe(
 												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+											),
+										lost_voters: zod
+											.array(
+												zod
+													.object({
+														datacenter: zod
+															.string()
+															.optional()
+															.describe(
+																'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+															),
+														type: zod
+															.enum([
+																'TYPE_UNSPECIFIED',
+																'DATACENTER',
+																'ARBITER',
+															])
+															.default(
+																listOperationsResponseOperationsItemDemoteDatacenterConfirmationLostVotersItemTypeDefault,
+															)
+															.describe('Voter kind.'),
+													})
+													.describe(
+														'A voter: the Consul KV of a datacenter or the arbiter.',
+													),
+											)
+											.optional()
+											.describe(
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -888,6 +983,35 @@ export const ListOperationsResponse = zod
 											.describe(
 												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 											),
+										lost_voters: zod
+											.array(
+												zod
+													.object({
+														datacenter: zod
+															.string()
+															.optional()
+															.describe(
+																'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+															),
+														type: zod
+															.enum([
+																'TYPE_UNSPECIFIED',
+																'DATACENTER',
+																'ARBITER',
+															])
+															.default(
+																listOperationsResponseOperationsItemFailoverDatacenterConfirmationLostVotersItemTypeDefault,
+															)
+															.describe('Voter kind.'),
+													})
+													.describe(
+														'A voter: the Consul KV of a datacenter or the arbiter.',
+													),
+											)
+											.optional()
+											.describe(
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+											),
 										max_discard_bytes: zod
 											.string()
 											.optional()
@@ -1083,6 +1207,35 @@ export const ListOperationsResponse = zod
 											.describe(
 												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 											),
+										lost_voters: zod
+											.array(
+												zod
+													.object({
+														datacenter: zod
+															.string()
+															.optional()
+															.describe(
+																'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+															),
+														type: zod
+															.enum([
+																'TYPE_UNSPECIFIED',
+																'DATACENTER',
+																'ARBITER',
+															])
+															.default(
+																listOperationsResponseOperationsItemInitializeArbiterConfirmationLostVotersItemTypeDefault,
+															)
+															.describe('Voter kind.'),
+													})
+													.describe(
+														'A voter: the Consul KV of a datacenter or the arbiter.',
+													),
+											)
+											.optional()
+											.describe(
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+											),
 										max_discard_bytes: zod
 											.string()
 											.optional()
@@ -1277,6 +1430,35 @@ export const ListOperationsResponse = zod
 											.optional()
 											.describe(
 												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+											),
+										lost_voters: zod
+											.array(
+												zod
+													.object({
+														datacenter: zod
+															.string()
+															.optional()
+															.describe(
+																'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+															),
+														type: zod
+															.enum([
+																'TYPE_UNSPECIFIED',
+																'DATACENTER',
+																'ARBITER',
+															])
+															.default(
+																listOperationsResponseOperationsItemInitializeDatacentersConfirmationLostVotersItemTypeDefault,
+															)
+															.describe('Voter kind.'),
+													})
+													.describe(
+														'A voter: the Consul KV of a datacenter or the arbiter.',
+													),
+											)
+											.optional()
+											.describe(
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1525,6 +1707,35 @@ export const ListOperationsResponse = zod
 											.describe(
 												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 											),
+										lost_voters: zod
+											.array(
+												zod
+													.object({
+														datacenter: zod
+															.string()
+															.optional()
+															.describe(
+																'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+															),
+														type: zod
+															.enum([
+																'TYPE_UNSPECIFIED',
+																'DATACENTER',
+																'ARBITER',
+															])
+															.default(
+																listOperationsResponseOperationsItemMarkDatacenterRecoveredConfirmationLostVotersItemTypeDefault,
+															)
+															.describe('Voter kind.'),
+													})
+													.describe(
+														'A voter: the Consul KV of a datacenter or the arbiter.',
+													),
+											)
+											.optional()
+											.describe(
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+											),
 										max_discard_bytes: zod
 											.string()
 											.optional()
@@ -1736,6 +1947,35 @@ export const ListOperationsResponse = zod
 											.describe(
 												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 											),
+										lost_voters: zod
+											.array(
+												zod
+													.object({
+														datacenter: zod
+															.string()
+															.optional()
+															.describe(
+																'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+															),
+														type: zod
+															.enum([
+																'TYPE_UNSPECIFIED',
+																'DATACENTER',
+																'ARBITER',
+															])
+															.default(
+																listOperationsResponseOperationsItemRepointDatacenterConfirmationLostVotersItemTypeDefault,
+															)
+															.describe('Voter kind.'),
+													})
+													.describe(
+														'A voter: the Consul KV of a datacenter or the arbiter.',
+													),
+											)
+											.optional()
+											.describe(
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+											),
 										max_discard_bytes: zod
 											.string()
 											.optional()
@@ -1937,6 +2177,35 @@ export const ListOperationsResponse = zod
 											.describe(
 												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 											),
+										lost_voters: zod
+											.array(
+												zod
+													.object({
+														datacenter: zod
+															.string()
+															.optional()
+															.describe(
+																'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+															),
+														type: zod
+															.enum([
+																'TYPE_UNSPECIFIED',
+																'DATACENTER',
+																'ARBITER',
+															])
+															.default(
+																listOperationsResponseOperationsItemReseedVoterConfirmationLostVotersItemTypeDefault,
+															)
+															.describe('Voter kind.'),
+													})
+													.describe(
+														'A voter: the Consul KV of a datacenter or the arbiter.',
+													),
+											)
+											.optional()
+											.describe(
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+											),
 										max_discard_bytes: zod
 											.string()
 											.optional()
@@ -2129,6 +2398,35 @@ export const ListOperationsResponse = zod
 											.optional()
 											.describe(
 												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+											),
+										lost_voters: zod
+											.array(
+												zod
+													.object({
+														datacenter: zod
+															.string()
+															.optional()
+															.describe(
+																'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+															),
+														type: zod
+															.enum([
+																'TYPE_UNSPECIFIED',
+																'DATACENTER',
+																'ARBITER',
+															])
+															.default(
+																listOperationsResponseOperationsItemResolveConflictConfirmationLostVotersItemTypeDefault,
+															)
+															.describe('Voter kind.'),
+													})
+													.describe(
+														'A voter: the Consul KV of a datacenter or the arbiter.',
+													),
+											)
+											.optional()
+											.describe(
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -2431,6 +2729,35 @@ export const ListOperationsResponse = zod
 											.describe(
 												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 											),
+										lost_voters: zod
+											.array(
+												zod
+													.object({
+														datacenter: zod
+															.string()
+															.optional()
+															.describe(
+																'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+															),
+														type: zod
+															.enum([
+																'TYPE_UNSPECIFIED',
+																'DATACENTER',
+																'ARBITER',
+															])
+															.default(
+																listOperationsResponseOperationsItemSwitchDatacenterConfirmationLostVotersItemTypeDefault,
+															)
+															.describe('Voter kind.'),
+													})
+													.describe(
+														'A voter: the Consul KV of a datacenter or the arbiter.',
+													),
+											)
+											.optional()
+											.describe(
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+											),
 										max_discard_bytes: zod
 											.string()
 											.optional()
@@ -2624,6 +2951,35 @@ export const ListOperationsResponse = zod
 											.describe(
 												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 											),
+										lost_voters: zod
+											.array(
+												zod
+													.object({
+														datacenter: zod
+															.string()
+															.optional()
+															.describe(
+																'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+															),
+														type: zod
+															.enum([
+																'TYPE_UNSPECIFIED',
+																'DATACENTER',
+																'ARBITER',
+															])
+															.default(
+																listOperationsResponseOperationsItemSyncAppsConfirmationLostVotersItemTypeDefault,
+															)
+															.describe('Voter kind.'),
+													})
+													.describe(
+														'A voter: the Consul KV of a datacenter or the arbiter.',
+													),
+											)
+											.optional()
+											.describe(
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+											),
 										max_discard_bytes: zod
 											.string()
 											.optional()
@@ -2777,34 +3133,46 @@ export const GetOperationParams = zod.object({
 export const getOperationResponseChecksItemEffectDefault = `EFFECT_UNSPECIFIED`;
 export const getOperationResponseChecksItemResultDefault = `RESULT_UNSPECIFIED`;
 export const getOperationResponseChooseStateRecordConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const getOperationResponseChooseStateRecordConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseChooseStateRecordConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseChooseStateRecordRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const getOperationResponseConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseDemoteDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const getOperationResponseDemoteDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseDemoteDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseFailoverDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const getOperationResponseFailoverDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseFailoverDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseInitializeArbiterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const getOperationResponseInitializeArbiterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseInitializeArbiterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseInitializeDatacentersConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const getOperationResponseInitializeDatacentersConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseInitializeDatacentersConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseMarkDatacenterRecoveredConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const getOperationResponseMarkDatacenterRecoveredConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseMarkDatacenterRecoveredConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseModeDefault = `MODE_UNSPECIFIED`;
 export const getOperationResponseRepointDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const getOperationResponseRepointDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseRepointDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseReseedVoterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const getOperationResponseReseedVoterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseReseedVoterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseResolveConflictConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const getOperationResponseResolveConflictConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseResolveConflictConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseStateDefault = `STATE_UNSPECIFIED`;
 export const getOperationResponseStepsItemRollbackDefault = `ROLLBACK_UNSPECIFIED`;
 export const getOperationResponseStepsItemStateDefault = `STATE_UNSPECIFIED`;
 export const getOperationResponseStepsItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseSwitchDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const getOperationResponseSwitchDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseSwitchDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseSyncAppsConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const getOperationResponseSyncAppsConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseSyncAppsConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const getOperationResponseTypeDefault = `TYPE_UNSPECIFIED`;
 
@@ -2818,7 +3186,7 @@ export const GetOperationResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records` or\n`reseed_record`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
 							),
 						datacenter: zod
 							.string()
@@ -2946,6 +3314,31 @@ export const GetOperationResponse = zod
 							.optional()
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												getOperationResponseChooseStateRecordConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -3174,6 +3567,31 @@ export const GetOperationResponse = zod
 					.describe(
 						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 					),
+				lost_voters: zod
+					.array(
+						zod
+							.object({
+								datacenter: zod
+									.string()
+									.optional()
+									.describe(
+										'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+									),
+								type: zod
+									.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+									.default(
+										getOperationResponseConfirmationLostVotersItemTypeDefault,
+									)
+									.describe('Voter kind.'),
+							})
+							.describe(
+								'A voter: the Consul KV of a datacenter or the arbiter.',
+							),
+					)
+					.optional()
+					.describe(
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+					),
 				max_discard_bytes: zod
 					.string()
 					.optional()
@@ -3342,6 +3760,31 @@ export const GetOperationResponse = zod
 							.optional()
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												getOperationResponseDemoteDatacenterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -3548,6 +3991,31 @@ export const GetOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												getOperationResponseFailoverDatacenterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -3729,6 +4197,31 @@ export const GetOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												getOperationResponseInitializeArbiterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -3909,6 +4402,31 @@ export const GetOperationResponse = zod
 							.optional()
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												getOperationResponseInitializeDatacentersConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4143,6 +4661,31 @@ export const GetOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												getOperationResponseMarkDatacenterRecoveredConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -4340,6 +4883,31 @@ export const GetOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												getOperationResponseRepointDatacenterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -4527,6 +5095,31 @@ export const GetOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												getOperationResponseReseedVoterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -4707,6 +5300,31 @@ export const GetOperationResponse = zod
 							.optional()
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												getOperationResponseResolveConflictConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4989,6 +5607,31 @@ export const GetOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												getOperationResponseSwitchDatacenterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -5168,6 +5811,31 @@ export const GetOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												getOperationResponseSyncAppsConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -5304,6 +5972,7 @@ export const AbandonOperationParams = zod.object({
 });
 
 export const abandonOperationBodyConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const abandonOperationBodyConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationBodyConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 
 export const AbandonOperationBody = zod
@@ -5384,6 +6053,31 @@ export const AbandonOperationBody = zod
 					.describe(
 						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 					),
+				lost_voters: zod
+					.array(
+						zod
+							.object({
+								datacenter: zod
+									.string()
+									.optional()
+									.describe(
+										'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+									),
+								type: zod
+									.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+									.default(
+										abandonOperationBodyConfirmationLostVotersItemTypeDefault,
+									)
+									.describe('Voter kind.'),
+							})
+							.describe(
+								'A voter: the Consul KV of a datacenter or the arbiter.',
+							),
+					)
+					.optional()
+					.describe(
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+					),
 				max_discard_bytes: zod
 					.string()
 					.optional()
@@ -5461,7 +6155,7 @@ export const AbandonOperationBody = zod
 			})
 			.optional()
 			.describe(
-				'Confirmations: `isolation` to revert the new generation of the\noperation while voters that do not answer, or a Consul KV that lost the\nkey, may hold it and make it committed (`op.generation_determined`). A\ncommitted generation stays. The record of a RESOLVE_CONFLICT or\nINITIALIZE is never reverted, so the isolation does not apply there\nand the operation is resumed instead. A RESOLVE_CONFLICT is not\nabandoned while any voter holds its record, or a voter that does not\nanswer, cannot be read or is a Consul KV without the key may hold it.\nAn INITIALIZE is not abandoned while voters hold its record that is\nnot committed, or, with no voter holding it, a voter that does not\nanswer or cannot be read may hold it.',
+				'Confirmations (`op.generation_determined`):\n- `isolation` to revert the new generation of a SWITCH or FAILOVER\n  while voters that do not answer, or a Consul KV that lost the key,\n  may hold it and make it committed. A committed generation stays.\n- `lost_voters` to abandon an operation whose write is never reverted:\n  RESOLVE_CONFLICT, INITIALIZE, CHOOSE_STATE_RECORD, RESEED_VOTER,\n  DEMOTE and MARK_RECOVERED. The isolation does not apply to them.\n\nThe abandon of such an operation is refused while a voter that answers\nholds its write and the voters that answer are a quorum: the operation\nis resumed instead. While voters that do not answer, or whose record\ncannot be read, may hold the write, the abandon needs them in\n`lost_voters`. It passes without a confirmation when no voter holds the\nwrite or may hold it, or when the write can no longer come back: an\nINITIALIZE that is committed, a CHOOSE_STATE_RECORD the resume can no\nlonger write as the record moved on, a DEMOTE or MARK_RECOVERED whose\nchange a majority holds or whose generation the voters moved on from.',
 			),
 		request_id: zod
 			.uuid()
@@ -5476,34 +6170,46 @@ export const AbandonOperationBody = zod
 export const abandonOperationResponseChecksItemEffectDefault = `EFFECT_UNSPECIFIED`;
 export const abandonOperationResponseChecksItemResultDefault = `RESULT_UNSPECIFIED`;
 export const abandonOperationResponseChooseStateRecordConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const abandonOperationResponseChooseStateRecordConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseChooseStateRecordConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseChooseStateRecordRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const abandonOperationResponseConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseDemoteDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const abandonOperationResponseDemoteDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseDemoteDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseFailoverDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const abandonOperationResponseFailoverDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseFailoverDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseInitializeArbiterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const abandonOperationResponseInitializeArbiterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseInitializeArbiterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseInitializeDatacentersConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const abandonOperationResponseInitializeDatacentersConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseInitializeDatacentersConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseMarkDatacenterRecoveredConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const abandonOperationResponseMarkDatacenterRecoveredConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseMarkDatacenterRecoveredConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseModeDefault = `MODE_UNSPECIFIED`;
 export const abandonOperationResponseRepointDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const abandonOperationResponseRepointDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseRepointDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseReseedVoterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const abandonOperationResponseReseedVoterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseReseedVoterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseResolveConflictConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const abandonOperationResponseResolveConflictConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseResolveConflictConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseStateDefault = `STATE_UNSPECIFIED`;
 export const abandonOperationResponseStepsItemRollbackDefault = `ROLLBACK_UNSPECIFIED`;
 export const abandonOperationResponseStepsItemStateDefault = `STATE_UNSPECIFIED`;
 export const abandonOperationResponseStepsItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseSwitchDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const abandonOperationResponseSwitchDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseSwitchDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseSyncAppsConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const abandonOperationResponseSyncAppsConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseSyncAppsConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const abandonOperationResponseTypeDefault = `TYPE_UNSPECIFIED`;
 
@@ -5517,7 +6223,7 @@ export const AbandonOperationResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records` or\n`reseed_record`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
 							),
 						datacenter: zod
 							.string()
@@ -5645,6 +6351,31 @@ export const AbandonOperationResponse = zod
 							.optional()
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												abandonOperationResponseChooseStateRecordConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -5873,6 +6604,31 @@ export const AbandonOperationResponse = zod
 					.describe(
 						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 					),
+				lost_voters: zod
+					.array(
+						zod
+							.object({
+								datacenter: zod
+									.string()
+									.optional()
+									.describe(
+										'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+									),
+								type: zod
+									.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+									.default(
+										abandonOperationResponseConfirmationLostVotersItemTypeDefault,
+									)
+									.describe('Voter kind.'),
+							})
+							.describe(
+								'A voter: the Consul KV of a datacenter or the arbiter.',
+							),
+					)
+					.optional()
+					.describe(
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+					),
 				max_discard_bytes: zod
 					.string()
 					.optional()
@@ -6041,6 +6797,31 @@ export const AbandonOperationResponse = zod
 							.optional()
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												abandonOperationResponseDemoteDatacenterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -6247,6 +7028,31 @@ export const AbandonOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												abandonOperationResponseFailoverDatacenterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -6428,6 +7234,31 @@ export const AbandonOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												abandonOperationResponseInitializeArbiterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -6608,6 +7439,31 @@ export const AbandonOperationResponse = zod
 							.optional()
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												abandonOperationResponseInitializeDatacentersConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -6842,6 +7698,31 @@ export const AbandonOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												abandonOperationResponseMarkDatacenterRecoveredConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -7039,6 +7920,31 @@ export const AbandonOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												abandonOperationResponseRepointDatacenterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -7226,6 +8132,31 @@ export const AbandonOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												abandonOperationResponseReseedVoterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -7406,6 +8337,31 @@ export const AbandonOperationResponse = zod
 							.optional()
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												abandonOperationResponseResolveConflictConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7688,6 +8644,31 @@ export const AbandonOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												abandonOperationResponseSwitchDatacenterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -7867,6 +8848,31 @@ export const AbandonOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												abandonOperationResponseSyncAppsConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -8003,6 +9009,7 @@ export const ResumeOperationParams = zod.object({
 });
 
 export const resumeOperationBodyConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const resumeOperationBodyConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationBodyConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 
 export const ResumeOperationBody = zod
@@ -8082,6 +9089,31 @@ export const ResumeOperationBody = zod
 					.optional()
 					.describe(
 						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+					),
+				lost_voters: zod
+					.array(
+						zod
+							.object({
+								datacenter: zod
+									.string()
+									.optional()
+									.describe(
+										'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+									),
+								type: zod
+									.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+									.default(
+										resumeOperationBodyConfirmationLostVotersItemTypeDefault,
+									)
+									.describe('Voter kind.'),
+							})
+							.describe(
+								'A voter: the Consul KV of a datacenter or the arbiter.',
+							),
+					)
+					.optional()
+					.describe(
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -8173,34 +9205,46 @@ export const ResumeOperationBody = zod
 export const resumeOperationResponseChecksItemEffectDefault = `EFFECT_UNSPECIFIED`;
 export const resumeOperationResponseChecksItemResultDefault = `RESULT_UNSPECIFIED`;
 export const resumeOperationResponseChooseStateRecordConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const resumeOperationResponseChooseStateRecordConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseChooseStateRecordConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseChooseStateRecordRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const resumeOperationResponseConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseDemoteDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const resumeOperationResponseDemoteDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseDemoteDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseFailoverDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const resumeOperationResponseFailoverDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseFailoverDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseInitializeArbiterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const resumeOperationResponseInitializeArbiterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseInitializeArbiterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseInitializeDatacentersConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const resumeOperationResponseInitializeDatacentersConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseInitializeDatacentersConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseMarkDatacenterRecoveredConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const resumeOperationResponseMarkDatacenterRecoveredConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseMarkDatacenterRecoveredConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseModeDefault = `MODE_UNSPECIFIED`;
 export const resumeOperationResponseRepointDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const resumeOperationResponseRepointDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseRepointDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseReseedVoterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const resumeOperationResponseReseedVoterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseReseedVoterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseResolveConflictConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const resumeOperationResponseResolveConflictConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseResolveConflictConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseStateDefault = `STATE_UNSPECIFIED`;
 export const resumeOperationResponseStepsItemRollbackDefault = `ROLLBACK_UNSPECIFIED`;
 export const resumeOperationResponseStepsItemStateDefault = `STATE_UNSPECIFIED`;
 export const resumeOperationResponseStepsItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseSwitchDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const resumeOperationResponseSwitchDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseSwitchDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseSyncAppsConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const resumeOperationResponseSyncAppsConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseSyncAppsConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const resumeOperationResponseTypeDefault = `TYPE_UNSPECIFIED`;
 
@@ -8214,7 +9258,7 @@ export const ResumeOperationResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records` or\n`reseed_record`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
 							),
 						datacenter: zod
 							.string()
@@ -8342,6 +9386,31 @@ export const ResumeOperationResponse = zod
 							.optional()
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												resumeOperationResponseChooseStateRecordConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8570,6 +9639,31 @@ export const ResumeOperationResponse = zod
 					.describe(
 						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 					),
+				lost_voters: zod
+					.array(
+						zod
+							.object({
+								datacenter: zod
+									.string()
+									.optional()
+									.describe(
+										'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+									),
+								type: zod
+									.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+									.default(
+										resumeOperationResponseConfirmationLostVotersItemTypeDefault,
+									)
+									.describe('Voter kind.'),
+							})
+							.describe(
+								'A voter: the Consul KV of a datacenter or the arbiter.',
+							),
+					)
+					.optional()
+					.describe(
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+					),
 				max_discard_bytes: zod
 					.string()
 					.optional()
@@ -8738,6 +9832,31 @@ export const ResumeOperationResponse = zod
 							.optional()
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												resumeOperationResponseDemoteDatacenterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8944,6 +10063,31 @@ export const ResumeOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												resumeOperationResponseFailoverDatacenterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -9125,6 +10269,31 @@ export const ResumeOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												resumeOperationResponseInitializeArbiterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -9305,6 +10474,31 @@ export const ResumeOperationResponse = zod
 							.optional()
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												resumeOperationResponseInitializeDatacentersConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -9539,6 +10733,31 @@ export const ResumeOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												resumeOperationResponseMarkDatacenterRecoveredConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -9736,6 +10955,31 @@ export const ResumeOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												resumeOperationResponseRepointDatacenterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -9923,6 +11167,31 @@ export const ResumeOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												resumeOperationResponseReseedVoterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -10103,6 +11372,31 @@ export const ResumeOperationResponse = zod
 							.optional()
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												resumeOperationResponseResolveConflictConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10385,6 +11679,31 @@ export const ResumeOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												resumeOperationResponseSwitchDatacenterConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -10564,6 +11883,31 @@ export const ResumeOperationResponse = zod
 							.describe(
 								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 							),
+						lost_voters: zod
+							.array(
+								zod
+									.object({
+										datacenter: zod
+											.string()
+											.optional()
+											.describe(
+												'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+											),
+										type: zod
+											.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+											.default(
+												resumeOperationResponseSyncAppsConfirmationLostVotersItemTypeDefault,
+											)
+											.describe('Voter kind.'),
+									})
+									.describe(
+										'A voter: the Consul KV of a datacenter or the arbiter.',
+									),
+							)
+							.optional()
+							.describe(
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							),
 						max_discard_bytes: zod
 							.string()
 							.optional()
@@ -10707,34 +12051,46 @@ export const WatchOperationParams = zod.object({
 export const watchOperationResponseResultChecksItemEffectDefault = `EFFECT_UNSPECIFIED`;
 export const watchOperationResponseResultChecksItemResultDefault = `RESULT_UNSPECIFIED`;
 export const watchOperationResponseResultChooseStateRecordConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const watchOperationResponseResultChooseStateRecordConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultChooseStateRecordConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultChooseStateRecordRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const watchOperationResponseResultConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultDemoteDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const watchOperationResponseResultDemoteDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultDemoteDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultFailoverDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const watchOperationResponseResultFailoverDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultFailoverDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultInitializeArbiterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const watchOperationResponseResultInitializeArbiterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultInitializeArbiterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultInitializeDatacentersConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const watchOperationResponseResultInitializeDatacentersConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultInitializeDatacentersConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultMarkDatacenterRecoveredConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const watchOperationResponseResultMarkDatacenterRecoveredConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultMarkDatacenterRecoveredConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultModeDefault = `MODE_UNSPECIFIED`;
 export const watchOperationResponseResultRepointDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const watchOperationResponseResultRepointDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultRepointDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultReseedVoterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const watchOperationResponseResultReseedVoterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultReseedVoterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultResolveConflictConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const watchOperationResponseResultResolveConflictConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultResolveConflictConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultStateDefault = `STATE_UNSPECIFIED`;
 export const watchOperationResponseResultStepsItemRollbackDefault = `ROLLBACK_UNSPECIFIED`;
 export const watchOperationResponseResultStepsItemStateDefault = `STATE_UNSPECIFIED`;
 export const watchOperationResponseResultStepsItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultSwitchDatacenterConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const watchOperationResponseResultSwitchDatacenterConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultSwitchDatacenterConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultSyncAppsConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
+export const watchOperationResponseResultSyncAppsConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultSyncAppsConfirmationReseedRecordVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const watchOperationResponseResultTypeDefault = `TYPE_UNSPECIFIED`;
 
@@ -10749,7 +12105,7 @@ export const WatchOperationResponse = zod.object({
 								.string()
 								.optional()
 								.describe(
-									'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records` or\n`reseed_record`.',
+									'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
 								),
 							datacenter: zod
 								.string()
@@ -10881,6 +12237,31 @@ export const WatchOperationResponse = zod.object({
 								.optional()
 								.describe(
 									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								),
+							lost_voters: zod
+								.array(
+									zod
+										.object({
+											datacenter: zod
+												.string()
+												.optional()
+												.describe(
+													'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+												),
+											type: zod
+												.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+												.default(
+													watchOperationResponseResultChooseStateRecordConfirmationLostVotersItemTypeDefault,
+												)
+												.describe('Voter kind.'),
+										})
+										.describe(
+											'A voter: the Consul KV of a datacenter or the arbiter.',
+										),
+								)
+								.optional()
+								.describe(
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -11117,6 +12498,31 @@ export const WatchOperationResponse = zod.object({
 						.describe(
 							'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 						),
+					lost_voters: zod
+						.array(
+							zod
+								.object({
+									datacenter: zod
+										.string()
+										.optional()
+										.describe(
+											'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+										),
+									type: zod
+										.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+										.default(
+											watchOperationResponseResultConfirmationLostVotersItemTypeDefault,
+										)
+										.describe('Voter kind.'),
+								})
+								.describe(
+									'A voter: the Consul KV of a datacenter or the arbiter.',
+								),
+						)
+						.optional()
+						.describe(
+							'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+						),
 					max_discard_bytes: zod
 						.string()
 						.optional()
@@ -11285,6 +12691,31 @@ export const WatchOperationResponse = zod.object({
 								.optional()
 								.describe(
 									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								),
+							lost_voters: zod
+								.array(
+									zod
+										.object({
+											datacenter: zod
+												.string()
+												.optional()
+												.describe(
+													'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+												),
+											type: zod
+												.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+												.default(
+													watchOperationResponseResultDemoteDatacenterConfirmationLostVotersItemTypeDefault,
+												)
+												.describe('Voter kind.'),
+										})
+										.describe(
+											'A voter: the Consul KV of a datacenter or the arbiter.',
+										),
+								)
+								.optional()
+								.describe(
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -11498,6 +12929,31 @@ export const WatchOperationResponse = zod.object({
 								.describe(
 									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 								),
+							lost_voters: zod
+								.array(
+									zod
+										.object({
+											datacenter: zod
+												.string()
+												.optional()
+												.describe(
+													'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+												),
+											type: zod
+												.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+												.default(
+													watchOperationResponseResultFailoverDatacenterConfirmationLostVotersItemTypeDefault,
+												)
+												.describe('Voter kind.'),
+										})
+										.describe(
+											'A voter: the Consul KV of a datacenter or the arbiter.',
+										),
+								)
+								.optional()
+								.describe(
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								),
 							max_discard_bytes: zod
 								.string()
 								.optional()
@@ -11685,6 +13141,31 @@ export const WatchOperationResponse = zod.object({
 								.describe(
 									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 								),
+							lost_voters: zod
+								.array(
+									zod
+										.object({
+											datacenter: zod
+												.string()
+												.optional()
+												.describe(
+													'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+												),
+											type: zod
+												.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+												.default(
+													watchOperationResponseResultInitializeArbiterConfirmationLostVotersItemTypeDefault,
+												)
+												.describe('Voter kind.'),
+										})
+										.describe(
+											'A voter: the Consul KV of a datacenter or the arbiter.',
+										),
+								)
+								.optional()
+								.describe(
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								),
 							max_discard_bytes: zod
 								.string()
 								.optional()
@@ -11869,6 +13350,31 @@ export const WatchOperationResponse = zod.object({
 								.optional()
 								.describe(
 									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								),
+							lost_voters: zod
+								.array(
+									zod
+										.object({
+											datacenter: zod
+												.string()
+												.optional()
+												.describe(
+													'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+												),
+											type: zod
+												.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+												.default(
+													watchOperationResponseResultInitializeDatacentersConfirmationLostVotersItemTypeDefault,
+												)
+												.describe('Voter kind.'),
+										})
+										.describe(
+											'A voter: the Consul KV of a datacenter or the arbiter.',
+										),
+								)
+								.optional()
+								.describe(
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -12107,6 +13613,31 @@ export const WatchOperationResponse = zod.object({
 								.describe(
 									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 								),
+							lost_voters: zod
+								.array(
+									zod
+										.object({
+											datacenter: zod
+												.string()
+												.optional()
+												.describe(
+													'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+												),
+											type: zod
+												.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+												.default(
+													watchOperationResponseResultMarkDatacenterRecoveredConfirmationLostVotersItemTypeDefault,
+												)
+												.describe('Voter kind.'),
+										})
+										.describe(
+											'A voter: the Consul KV of a datacenter or the arbiter.',
+										),
+								)
+								.optional()
+								.describe(
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								),
 							max_discard_bytes: zod
 								.string()
 								.optional()
@@ -12308,6 +13839,31 @@ export const WatchOperationResponse = zod.object({
 								.describe(
 									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 								),
+							lost_voters: zod
+								.array(
+									zod
+										.object({
+											datacenter: zod
+												.string()
+												.optional()
+												.describe(
+													'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+												),
+											type: zod
+												.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+												.default(
+													watchOperationResponseResultRepointDatacenterConfirmationLostVotersItemTypeDefault,
+												)
+												.describe('Voter kind.'),
+										})
+										.describe(
+											'A voter: the Consul KV of a datacenter or the arbiter.',
+										),
+								)
+								.optional()
+								.describe(
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								),
 							max_discard_bytes: zod
 								.string()
 								.optional()
@@ -12499,6 +14055,31 @@ export const WatchOperationResponse = zod.object({
 								.describe(
 									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 								),
+							lost_voters: zod
+								.array(
+									zod
+										.object({
+											datacenter: zod
+												.string()
+												.optional()
+												.describe(
+													'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+												),
+											type: zod
+												.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+												.default(
+													watchOperationResponseResultReseedVoterConfirmationLostVotersItemTypeDefault,
+												)
+												.describe('Voter kind.'),
+										})
+										.describe(
+											'A voter: the Consul KV of a datacenter or the arbiter.',
+										),
+								)
+								.optional()
+								.describe(
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								),
 							max_discard_bytes: zod
 								.string()
 								.optional()
@@ -12683,6 +14264,31 @@ export const WatchOperationResponse = zod.object({
 								.optional()
 								.describe(
 									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								),
+							lost_voters: zod
+								.array(
+									zod
+										.object({
+											datacenter: zod
+												.string()
+												.optional()
+												.describe(
+													'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+												),
+											type: zod
+												.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+												.default(
+													watchOperationResponseResultResolveConflictConfirmationLostVotersItemTypeDefault,
+												)
+												.describe('Voter kind.'),
+										})
+										.describe(
+											'A voter: the Consul KV of a datacenter or the arbiter.',
+										),
+								)
+								.optional()
+								.describe(
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -12971,6 +14577,31 @@ export const WatchOperationResponse = zod.object({
 								.describe(
 									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
 								),
+							lost_voters: zod
+								.array(
+									zod
+										.object({
+											datacenter: zod
+												.string()
+												.optional()
+												.describe(
+													'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+												),
+											type: zod
+												.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+												.default(
+													watchOperationResponseResultSwitchDatacenterConfirmationLostVotersItemTypeDefault,
+												)
+												.describe('Voter kind.'),
+										})
+										.describe(
+											'A voter: the Consul KV of a datacenter or the arbiter.',
+										),
+								)
+								.optional()
+								.describe(
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								),
 							max_discard_bytes: zod
 								.string()
 								.optional()
@@ -13153,6 +14784,31 @@ export const WatchOperationResponse = zod.object({
 								.optional()
 								.describe(
 									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								),
+							lost_voters: zod
+								.array(
+									zod
+										.object({
+											datacenter: zod
+												.string()
+												.optional()
+												.describe(
+													'Datacenter of a DATACENTER voter. Empty in stretch, where the only\nDATACENTER voter is the cluster-wide Consul.',
+												),
+											type: zod
+												.enum(['TYPE_UNSPECIFIED', 'DATACENTER', 'ARBITER'])
+												.default(
+													watchOperationResponseResultSyncAppsConfirmationLostVotersItemTypeDefault,
+												)
+												.describe('Voter kind.'),
+										})
+										.describe(
+											'A voter: the Consul KV of a datacenter or the arbiter.',
+										),
+								)
+								.optional()
+								.describe(
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
 								),
 							max_discard_bytes: zod
 								.string()

@@ -12,17 +12,23 @@ import type { WebitelDcctlV1Confirmation } from './webitelDcctlV1Confirmation';
  */
 export interface WebitelDcctlV1OperationServiceAbandonOperationBody {
 	/**
-	 * Confirmations: `isolation` to revert the new generation of the
-	 * operation while voters that do not answer, or a Consul KV that lost the
-	 * key, may hold it and make it committed (`op.generation_determined`). A
-	 * committed generation stays. The record of a RESOLVE_CONFLICT or
-	 * INITIALIZE is never reverted, so the isolation does not apply there
-	 * and the operation is resumed instead. A RESOLVE_CONFLICT is not
-	 * abandoned while any voter holds its record, or a voter that does not
-	 * answer, cannot be read or is a Consul KV without the key may hold it.
-	 * An INITIALIZE is not abandoned while voters hold its record that is
-	 * not committed, or, with no voter holding it, a voter that does not
-	 * answer or cannot be read may hold it.
+	 * Confirmations (`op.generation_determined`):
+	 * - `isolation` to revert the new generation of a SWITCH or FAILOVER
+	 *   while voters that do not answer, or a Consul KV that lost the key,
+	 *   may hold it and make it committed. A committed generation stays.
+	 * - `lost_voters` to abandon an operation whose write is never reverted:
+	 *   RESOLVE_CONFLICT, INITIALIZE, CHOOSE_STATE_RECORD, RESEED_VOTER,
+	 *   DEMOTE and MARK_RECOVERED. The isolation does not apply to them.
+	 *
+	 * The abandon of such an operation is refused while a voter that answers
+	 * holds its write and the voters that answer are a quorum: the operation
+	 * is resumed instead. While voters that do not answer, or whose record
+	 * cannot be read, may hold the write, the abandon needs them in
+	 * `lost_voters`. It passes without a confirmation when no voter holds the
+	 * write or may hold it, or when the write can no longer come back: an
+	 * INITIALIZE that is committed, a CHOOSE_STATE_RECORD the resume can no
+	 * longer write as the record moved on, a DEMOTE or MARK_RECOVERED whose
+	 * change a majority holds or whose generation the voters moved on from.
 	 */
 	confirmation?: WebitelDcctlV1Confirmation;
 	/**
