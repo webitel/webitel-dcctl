@@ -391,6 +391,202 @@ func TestMarkRecovered_resumeReadsAgainBeforeTheWrite(t *testing.T) {
 	})
 }
 
+// interruptWrite starts p on e with the writes of dcctl/state lost on every voter but
+// landed, and returns its ID once it is interrupted. The lost writes keep failing, those
+// of an alignment too, until letWritesThrough.
+func (w *world) interruptWrite(e *operation.Engine, p operation.Plan, landed ...int) string {
+	w.t.Helper()
+
+	for i, v := range w.voters {
+		if !slices.Contains(landed, i) {
+			v.set(func(v *fakeVoter) { v.casErr = coord.ErrOutcomeUnknown })
+		}
+	}
+
+	first, err := e.Start(w.t.Context(), p)
+	require.NoError(w.t, err)
+
+	synctest.Wait()
+	require.Equal(w.t, dcctlv1.Operation_INTERRUPTED, w.op().GetState(), w.op().GetError().GetDetail())
+
+	return operationID(first)
+}
+
+func (w *world) letWritesThrough() {
+	for _, v := range w.voters {
+		v.set(func(v *fakeVoter) { v.casErr = nil })
+	}
+}
+
+// abandonRefused checks that the abandon of id is refused for reason, telling want, and
+// that it leaves the operation interrupted and the voters as they are.
+func (w *world) abandonRefused(e *operation.Engine, id string, reason errinfo.Reason, want string) {
+	w.t.Helper()
+
+	held := w.voterStates()
+
+	_, err := e.Abandon(w.t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+	require.Equal(w.t, reason, errinfo.ReasonOf(err), "%v", err)
+
+	view, err := w.coord.Read(w.t.Context())
+	require.NoError(w.t, err)
+	assert.Contains(w.t, preflight.GenerationDetermined(w.op(), view).Detail, want)
+	assert.Equal(w.t, dcctlv1.Operation_INTERRUPTED, w.op().GetState())
+	assert.Equal(w.t, held, w.voterStates(), "nothing is reverted")
+}
+
+// abandonRefusedWith checks that the abandon of id with given is refused as it needs
+// other confirmations, and leaves the operation interrupted.
+func (w *world) abandonRefusedWith(e *operation.Engine, id string, given check.Confirmations) {
+	w.t.Helper()
+
+	_, err := e.Abandon(w.t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator, Confirmations: given})
+	require.Equal(w.t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err), "%v", err)
+	assert.Equal(w.t, dcctlv1.Operation_INTERRUPTED, w.op().GetState())
+}
+
+// A write that reached only the KV of dc_a keeps the abandon refused while dc_a does not
+// answer: it would bring dc_c out of needs_recovery back over the record. Once dc_a
+// answers with it, the abandon tells to resume, and the resume finishes the write.
+func TestMarkRecovered_abandonWaitsForHolder(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newRecoveringWorld(t)
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		id := w.interruptWrite(e, w.markPlan(), 0)
+		require.Equal(t, []kv.State{recoveredState(1), needingRecovery, needingRecovery}, withoutTimes(w.voterStates()))
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = unreachable() })
+		w.letWritesThrough()
+
+		w.abandonRefused(e, id, errinfo.ReasonConfirmationRequired, "abandon once every voter answers")
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = nil })
+
+		w.abandonRefused(e, id, errinfo.ReasonPreflightFailed, "resume the operation")
+
+		op := w.resume(e, id, operation.ResumeRequest{})
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
+
+		for _, s := range w.voterStates() {
+			assert.Empty(t, s.NeedsRecovery)
+			assert.Equal(t, int64(5), s.Generation)
+		}
+	})
+}
+
+// A write whose outcome is not known on any voter keeps the abandon refused while dc_a,
+// which may hold it, does not answer. Once dc_a answers without it, the abandon passes
+// and leaves dc_c in needs_recovery.
+func TestMarkRecovered_abandonOnceEveryVoterAnswers(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newRecoveringWorld(t)
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		id := w.interruptWrite(e, w.markPlan())
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = unreachable() })
+		w.letWritesThrough()
+
+		w.abandonRefused(e, id, errinfo.ReasonConfirmationRequired, "abandon once every voter answers")
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = nil })
+
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+		require.NoError(t, err)
+		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+		assert.Equal(t, []kv.State{needingRecovery, needingRecovery, needingRecovery}, withoutTimes(w.voterStates()))
+		assert.Equal(t, []any{}, w.journal.abandoned(op.GetName())["lost_voters"])
+	})
+}
+
+// A voter that may hold the write and never answers again is no dead end: the abandon
+// passes with exactly that voter confirmed lost, not with the isolation, and leaves what
+// each voter holds.
+func TestMarkRecovered_abandonWithLostVoters(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newRecoveringWorld(t)
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		id := w.interruptWrite(e, w.markPlan(), 0)
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = unreachable() })
+		w.letWritesThrough()
+
+		w.abandonRefused(e, id, errinfo.ReasonConfirmationRequired, "with exactly them in lost_voters")
+		w.abandonRefusedWith(e, id, check.Confirmations{Isolation: true})
+		w.abandonRefusedWith(e, id, check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}, {Arbiter: true}}})
+
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{
+			Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}}},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+		assert.Equal(t, []kv.State{recoveredState(1), needingRecovery, needingRecovery}, withoutTimes(w.voterStates()))
+
+		params := w.journal.abandoned(op.GetName())
+		assert.Equal(t, []any{dcA}, params["lost_voters"])
+		assert.Equal(t, []any{dcA}, params["unknown"])
+		assert.Empty(t, params["held_by"])
+	})
+}
+
+// A voter confirmed lost that answers again before the abandon takes the lock no longer
+// is one: the abandon decides again under the lock and asks for the voters still lost.
+func TestMarkRecovered_abandonAfterLostVoterCameBack(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newRecoveringWorld(t)
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		id := w.interruptWrite(e, w.markPlan())
+
+		for _, v := range w.voters[:2] {
+			v.set(func(v *fakeVoter) { v.getErr = unreachable() })
+		}
+
+		w.letWritesThrough()
+
+		w.infra.hook(abandonChecked, func(context.Context) error {
+			w.voters[1].set(func(v *fakeVoter) { v.getErr = nil })
+
+			return nil
+		})
+
+		both := check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}, {Datacenter: dcB}}}
+		w.abandonRefusedWith(e, id, both)
+
+		view, err := w.coord.Read(t.Context())
+		require.NoError(t, err)
+		assert.Equal(t, []any{dcA}, preflight.GenerationDetermined(w.op(), view).Facts["unknown"])
+
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{
+			Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}}},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+	})
+}
+
 func TestMarkRecoveredPlan_cannotPlan(t *testing.T) {
 	w := newRecoveringWorld(t)
 

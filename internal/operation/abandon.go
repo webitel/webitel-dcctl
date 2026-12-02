@@ -25,8 +25,10 @@ type AbandonRequest struct {
 	// Operation is the ID of the operation, without operations/.
 	Operation string
 	// Confirmations are those of the request. Isolation allows reverting the
-	// new generation of the operation when voters that do not answer may hold
-	// it, which would make it committed.
+	// new generation of a switch or a failover when voters that do not answer
+	// may hold it, which would make it committed. LostVoters allows abandoning
+	// an operation whose write is never reverted while exactly those voters
+	// may hold it unseen, see [preflight.Abandonable].
 	Confirmations check.Confirmations
 	Initiator     *dcctlv1.Initiator
 }
@@ -43,9 +45,10 @@ type AbandonRequest struct {
 // confirmed, otherwise the refusal of op.generation_determined, as the
 // preflight gives it. A committed generation stays. A revert that does not
 // finish fails Abandon and leaves the operation INTERRUPTED. Every revert is
-// journaled as it ends. What a resolve, an initialization, a choice of a payload or
-// a reseed wrote is never reverted: one that voters hold refuses the abandon
-// instead, see [preflight.Abandonable].
+// journaled as it ends. What a resolve, an initialization, a choice of a payload, a
+// reseed, a demotion or a mark-recovered wrote is never reverted: one that voters
+// hold refuses the abandon instead, and one they may hold unseen needs them
+// confirmed lost, see [preflight.Abandonable].
 func (e *Engine) Abandon(ctx context.Context, req AbandonRequest) (*dcctlv1.Operation, error) {
 	if _, err := e.enter(); err != nil {
 		return nil, err
@@ -117,7 +120,10 @@ func (e *Engine) Abandon(ctx context.Context, req AbandonRequest) (*dcctlv1.Oper
 }
 
 // keep decides again under the lock that op, whose record is never reverted, may be
-// abandoned, see [preflight.Abandonable], and returns what it found.
+// abandoned, see [preflight.Abandonable], and returns what it found: the voters that
+// hold the write or may hold it, and those confirmed lost to let it pass. The voters
+// are read anew, so a confirmation that no longer names exactly the voters that may
+// hold the write is refused again.
 func (e *Engine) keep(ctx context.Context, op *dcctlv1.Operation, req AbandonRequest) (map[string]any, error) {
 	view, err := e.cfg.Coordinator.Read(ctx)
 	if err != nil {
@@ -129,10 +135,24 @@ func (e *Engine) keep(ctx context.Context, op *dcctlv1.Operation, req AbandonReq
 		return nil, fmt.Errorf("abandon %s: %w", op.GetName(), refused)
 	}
 
-	// A choice and a reseed keep the generation they start from.
+	// A choice, a reseed, a demotion and a mark-recovered keep the generation they
+	// start from.
 	generation := cmp.Or(op.GetNewGeneration(), op.GetPreviousGeneration())
 
-	return map[string]any{"generation": generation, "reverted": false, "detail": c.Detail}, nil
+	out := map[string]any{"generation": generation, "reverted": false, "detail": c.Detail, "lost_voters": make([]any, 0)}
+
+	for _, k := range []string{"held_by", "unknown"} {
+		if v, ok := c.Facts[k]; ok {
+			out[k] = v
+		}
+	}
+
+	// A failed check that the refusal let through is one the lost voters covered.
+	if c.Result == check.Fail {
+		out["lost_voters"] = c.Facts["unknown"]
+	}
+
+	return out, nil
 }
 
 // revert reverts the new generation of op to the one before, when voters hold

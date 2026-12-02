@@ -372,7 +372,14 @@ func (f fakePreflight) stretchChecks(ctx context.Context, req preflight.Request)
 		}
 
 		cs = append(cs, more...)
-	case preflight.Demote, preflight.Repoint, preflight.MarkRecovered, preflight.Abandon, preflight.Resolve,
+	case preflight.Abandon:
+		c, err := f.abandonCheck(ctx)
+		if err != nil {
+			return check.Verdict{}, err
+		}
+
+		cs = append(cs, c)
+	case preflight.Demote, preflight.Repoint, preflight.MarkRecovered, preflight.Resolve,
 		preflight.ArbiterInit, preflight.Choose, preflight.Reseed, preflight.Verify:
 		return check.Verdict{}, fmt.Errorf("unexpected action %s", req.Action)
 	}

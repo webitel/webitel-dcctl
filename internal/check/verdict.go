@@ -1,6 +1,10 @@
 package check
 
-import "github.com/webitel/webitel-dcctl/internal/kv"
+import (
+	"maps"
+
+	"github.com/webitel/webitel-dcctl/internal/kv"
+)
 
 // Confirmations are the confirmations a request gives.
 type Confirmations struct {
@@ -14,11 +18,14 @@ type Confirmations struct {
 	// ReseedRecord is the record the operator agrees that a reseed copies; nil when
 	// not given.
 	ReseedRecord *kv.State
+	// LostVoters are the voters the operator confirms as lost, each once.
+	LostVoters []Voter
 }
 
 // IsZero reports whether c confirms nothing.
 func (c Confirmations) IsZero() bool {
-	return !c.Isolation && !c.NotMaxLSN && c.MaxDiscardBytes == 0 && len(c.DiscardedRecords) == 0 && c.ReseedRecord == nil
+	return !c.Isolation && !c.NotMaxLSN && c.MaxDiscardBytes == 0 && len(c.DiscardedRecords) == 0 &&
+		c.ReseedRecord == nil && len(c.LostVoters) == 0
 }
 
 // Outcome is what the checks allow.
@@ -55,9 +62,10 @@ type Verdict struct {
 // check with a result it does not know blocks, and so does a failed check unless its
 // effect is [Confirm] with a known confirmation. A [ConfirmMaxDiscardBytes] check that
 // does not know the amount blocks as well, since no bound can cover it, and so does a
-// record check without its records; otherwise a confirm check is covered by its
-// confirmation, a discard one when the bound is not smaller than the amount, a record
-// one when the confirmation lists exactly its records.
+// record check without its records and a lost voters check without its voters;
+// otherwise a confirm check is covered by its confirmation, a discard one when the
+// bound is not smaller than the amount, a record one when the confirmation lists
+// exactly its records, and a lost voters one when it lists exactly its voters.
 func Decide(checks []Check, given Confirmations) Verdict {
 	v := Verdict{Checks: checks}
 
@@ -105,6 +113,8 @@ func confirmable(c Check) bool {
 		return len(c.Records) > 0
 	case ConfirmReseedRecord:
 		return len(c.Records) == 1
+	case ConfirmLostVoters:
+		return len(c.LostVoters) > 0
 	}
 
 	return false
@@ -145,7 +155,42 @@ func covered(c Check, given Confirmations, used *Confirmations) bool {
 		used.ReseedRecord = given.ReseedRecord
 
 		return true
+	case ConfirmLostVoters:
+		if !sameVoters(given.LostVoters, c.LostVoters) {
+			return false
+		}
+
+		used.LostVoters = given.LostVoters
+
+		return true
 	}
 
 	return false
+}
+
+// sameVoters reports whether a and b name the same voters, each once, in any order.
+func sameVoters(a, b []Voter) bool {
+	set, ok := voterSet(a)
+	if !ok || len(a) != len(b) {
+		return false
+	}
+
+	other, ok := voterSet(b)
+
+	return ok && maps.Equal(set, other)
+}
+
+// voterSet returns vs as a set, and false when vs names a voter twice.
+func voterSet(vs []Voter) (map[Voter]bool, bool) {
+	out := make(map[Voter]bool, len(vs))
+
+	for _, v := range vs {
+		if out[v] {
+			return nil, false
+		}
+
+		out[v] = true
+	}
+
+	return out, true
 }

@@ -217,9 +217,76 @@ func TestDecide_records(t *testing.T) {
 	}
 }
 
+// A lost voters confirmation covers its check only when it names exactly the voters of
+// the check, each once, in any order; isolation does not cover it.
+func TestDecide_lostVoters(t *testing.T) {
+	arbiter, dcB, dcC, consul := check.Voter{Arbiter: true}, check.Voter{Datacenter: "dc_b"}, check.Voter{Datacenter: "dc_c"}, check.Voter{}
+
+	lost := confirm(check.OpGenerationDetermined, check.ConfirmLostVoters)
+	lost.LostVoters = []check.Voter{dcB, arbiter}
+	stretch := confirm(check.OpGenerationDetermined, check.ConfirmLostVoters)
+	stretch.LostVoters = []check.Voter{consul}
+	none := confirm(check.OpGenerationDetermined, check.ConfirmLostVoters)
+
+	needs := func(c check.Check) check.Verdict {
+		return check.Verdict{Outcome: check.NeedsConfirmation, Unconfirmed: []check.Check{c}}
+	}
+
+	tests := []struct {
+		name   string
+		checks []check.Check
+		given  check.Confirmations
+		want   check.Verdict
+	}{
+		{
+			name: "exact_any_order", checks: []check.Check{lost},
+			given: check.Confirmations{LostVoters: []check.Voter{arbiter, dcB}},
+			want:  check.Verdict{Outcome: check.Allowed, Confirmed: check.Confirmations{LostVoters: []check.Voter{arbiter, dcB}}},
+		},
+		{name: "missing_voter", checks: []check.Check{lost}, given: check.Confirmations{LostVoters: []check.Voter{dcB}}, want: needs(lost)},
+		{
+			name: "extra_voter", checks: []check.Check{lost},
+			given: check.Confirmations{LostVoters: []check.Voter{dcB, arbiter, dcC}}, want: needs(lost),
+		},
+		{
+			name: "other_voter", checks: []check.Check{lost},
+			given: check.Confirmations{LostVoters: []check.Voter{dcB, dcC}}, want: needs(lost),
+		},
+		{
+			name: "repeated_voter", checks: []check.Check{lost},
+			given: check.Confirmations{LostVoters: []check.Voter{dcB, dcB}}, want: needs(lost),
+		},
+		{
+			name: "datacenter_is_not_the_arbiter", checks: []check.Check{lost},
+			given: check.Confirmations{LostVoters: []check.Voter{dcB, {Datacenter: "arbiter"}}}, want: needs(lost),
+		},
+		{
+			name: "stretch_consul", checks: []check.Check{stretch},
+			given: check.Confirmations{LostVoters: []check.Voter{consul}},
+			want:  check.Verdict{Outcome: check.Allowed, Confirmed: check.Confirmations{LostVoters: []check.Voter{consul}}},
+		},
+		{name: "isolation_does_not_cover", checks: []check.Check{lost}, given: check.Confirmations{Isolation: true}, want: needs(lost)},
+		{
+			name: "without_voters_blocks", checks: []check.Check{none},
+			given: check.Confirmations{LostVoters: []check.Voter{dcB}},
+			want:  check.Verdict{Outcome: check.Blocked, Failed: []check.Check{none}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := check.Decide(tt.checks, tt.given)
+
+			tt.want.Checks = tt.checks
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
 func TestConfirmationsIsZero(t *testing.T) {
 	assert.True(t, check.Confirmations{}.IsZero())
 	assert.False(t, check.Confirmations{DiscardedRecords: []kv.State{{Generation: 1}}}.IsZero())
 	assert.False(t, check.Confirmations{ReseedRecord: &kv.State{}}.IsZero())
 	assert.False(t, check.Confirmations{MaxDiscardBytes: 1}.IsZero())
+	assert.False(t, check.Confirmations{LostVoters: []check.Voter{{Arbiter: true}}}.IsZero())
 }

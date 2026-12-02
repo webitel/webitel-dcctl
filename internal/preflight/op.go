@@ -427,14 +427,14 @@ func NotRolledBack(op *dcctlv1.Operation) check.Check {
 }
 
 // NeverReverted reports whether an abandon of an operation of type t leaves what it
-// wrote, see [Abandonable]: a resolve, an initialization, a choice of a payload and a
-// reseed.
+// wrote, see [Abandonable]: a resolve, an initialization, a choice of a payload, a
+// reseed, and the needs_recovery a demotion or a mark-recovered writes.
 func NeverReverted(t dcctlv1.Operation_Type) bool {
-	// the other operations revert their new generation
+	// the other operations revert their new generation, or write no record
 	//exhaustive:ignore
 	switch t {
 	case dcctlv1.Operation_RESOLVE_CONFLICT, dcctlv1.Operation_INITIALIZE, dcctlv1.Operation_CHOOSE_STATE_RECORD,
-		dcctlv1.Operation_RESEED_VOTER:
+		dcctlv1.Operation_RESEED_VOTER, dcctlv1.Operation_DEMOTE, dcctlv1.Operation_MARK_RECOVERED:
 		return true
 	}
 
@@ -478,20 +478,20 @@ func writtenBy(op *dcctlv1.Operation) kv.State {
 }
 
 // Abandonable is op.generation_determined of op on view, an operation of
-// [NeverReverted] whose record an abandon never reverts. A choice of a payload and a
-// reseed have rules of their own, see choiceAbandonable and reseedAbandonable; the rules
-// of a resolve and an initialization follow.
+// [NeverReverted] whose write an abandon never reverts. The abandon passes while the
+// write can no longer come back, and is refused, the operation resumed instead, while
+// a voter that answers holds it. Short of that, the voters that may hold it where it
+// cannot be seen whether they do must be confirmed lost, see lostVoters; with none, the
+// abandon passes. A choice of a payload, a reseed, a demotion and a mark-recovered
+// have rules of their own, see choiceAbandonable, reseedAbandonable and
+// recoveryAbandonable; those of a resolve and an initialization follow.
 //
 // A resolve reverted on some voters would give the conflict back with the record of
-// the other side on them, which may then be the only valid one: it is abandoned only
-// while no voter holds its record, and resumed otherwise, as a resume always writes
-// forward. An initialization has no record to go back to: one committed stays; one
-// held without a majority is resumed or deleted by hand.
-//
-// A voter that does not answer, or whose record cannot be read, may hold the record
-// and bring it back later; for a resolve, so may a KV without the key, which may have
-// taken it and lost it since. While there is one, the operation is resumed, or
-// abandoned once every voter answers.
+// the other side on them, which may then be the only valid one: it is refused while a
+// voter that answers holds its record, as a resume always writes forward. Besides the
+// voters that do not answer or cannot be read, a KV without the key may hold it unseen,
+// as it may have taken it and lost it since. An initialization has no record to go
+// back to: one committed stays; one held otherwise is resumed or deleted by hand.
 func Abandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 	// a resolve and an initialization are decided below
 	//exhaustive:ignore
@@ -500,16 +500,20 @@ func Abandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 		return choiceAbandonable(op, view)
 	case dcctlv1.Operation_RESEED_VOTER:
 		return reseedAbandonable(op, view)
+	case dcctlv1.Operation_DEMOTE, dcctlv1.Operation_MARK_RECOVERED:
+		return recoveryAbandonable(op, view)
 	}
 
 	c := block(check.OpGenerationDetermined, "")
 	to := writtenBy(op)
+	what := fmt.Sprintf("generation %d of %s", to.Generation, to.ActiveDatacenter)
 	facts := map[string]any{"generation": to.Generation, "active_datacenter": to.ActiveDatacenter}
 	resolve := op.GetType() == dcctlv1.Operation_RESOLVE_CONFLICT
 
 	var (
-		holders, unknown []string
-		indexes          = make(map[string]any)
+		holders []string
+		unknown []coord.VoterState
+		indexes = make(map[string]any)
 	)
 
 	for _, vs := range view.Voters {
@@ -518,55 +522,94 @@ func Abandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 			holders = append(holders, vs.Name)
 			indexes[vs.Name] = uint64(vs.Version)
 		case vs.Status.Unknown(), resolve && vs.Status == coord.StatusAbsent && vs.Kind == coord.KindKV:
-			unknown = append(unknown, vs.Name)
+			unknown = append(unknown, vs)
 		}
 	}
 
-	facts["held_by"], facts["unknown"] = strs(holders), strs(unknown)
+	facts["held_by"], facts["unknown"] = strs(holders), voterNames(unknown)
 
 	switch {
-	case len(holders) == 0 && len(unknown) > 0:
-		return c.fail(fmt.Sprintf("no voter that answers holds generation %d of %s, but %s may hold it and bring it back: "+
-			"resume, or abandon once every voter answers", to.Generation, to.ActiveDatacenter, strings.Join(unknown, ", ")), facts)
-	case len(holders) == 0:
-		return c.pass(fmt.Sprintf("no voter holds generation %d of %s; nothing is reverted", to.Generation,
-			to.ActiveDatacenter), facts)
-	case resolve:
-		return c.fail(fmt.Sprintf("generation %d of %s is held by %s; a resolve is never reverted, as that may leave the side "+
-			"the operator rejected the only valid record: resume the operation", to.Generation, to.ActiveDatacenter,
-			strings.Join(holders, ", ")), facts)
-	case view.Effective != nil && coord.KeyOf(view.Effective.State) == coord.KeyOf(to):
-		return c.pass(fmt.Sprintf("generation %d of %s is committed and stays", to.Generation, to.ActiveDatacenter), facts)
+	case !resolve && view.Effective != nil && coord.KeyOf(view.Effective.State) == coord.KeyOf(to):
+		return c.pass(what+" is committed and stays", facts)
+	case resolve && len(holders) > 0:
+		return c.fail(fmt.Sprintf("%s is held by %s; a resolve is never reverted, as that may leave the side the operator "+
+			"rejected the only valid record: resume the operation", what, strings.Join(holders, ", ")), facts)
+	case len(holders) > 0:
+		facts["modify_index"] = indexes
+
+		return c.fail(fmt.Sprintf("%s is held by %s and is not committed, and there is no record to revert to: resume the "+
+			"operation, or delete the key by hand on each of them with consul kv delete -cas -modify-index=<index> "+
+			"dcctl/state, the index as facts show it", what, strings.Join(holders, ", ")), facts)
+	case len(unknown) > 0:
+		return lostVoters("", unknown, what, facts)
 	}
 
-	facts["modify_index"] = indexes
+	return c.pass(fmt.Sprintf("no voter holds %s; nothing is reverted", what), facts)
+}
 
-	return c.fail(fmt.Sprintf("generation %d of %s is held by %s without a majority and there is no record to revert to: "+
-		"resume the operation, or delete the key by hand on each of them with consul kv delete -cas -modify-index=<index> "+
-		"dcctl/state, the index as facts show it", to.Generation, to.ActiveDatacenter, strings.Join(holders, ", ")), facts)
+// lostVoters fails op.generation_determined of a write that is never reverted, what, on
+// dc, asking to confirm unknown as lost: the voters that may hold the write where it
+// cannot be seen whether they do. The confirmation names exactly them; one that comes
+// back with the write may bring it back over the record.
+func lostVoters(dc string, unknown []coord.VoterState, what string, facts map[string]any) check.Check {
+	names := make([]string, 0, len(unknown))
+	voters := make([]check.Voter, 0, len(unknown))
+
+	for _, vs := range unknown {
+		names = append(names, vs.Name)
+		voters = append(voters, voterOf(vs))
+	}
+
+	c := confirm(check.OpGenerationDetermined, check.ConfirmLostVoters, dc).fail(fmt.Sprintf("%s may hold %s and bring "+
+		"it back over the record: resume, or abandon once every voter answers or with exactly them in lost_voters",
+		strings.Join(names, ", "), what), facts)
+	c.LostVoters = voters
+
+	return c
+}
+
+// voterOf returns vs as a confirmation names it.
+func voterOf(vs coord.VoterState) check.Voter {
+	switch {
+	case vs.Kind == coord.KindArbiter:
+		return check.Voter{Arbiter: true}
+	case vs.Name == coord.StretchName:
+		return check.Voter{}
+	}
+
+	return check.Voter{Datacenter: vs.Name}
+}
+
+// voterNames returns the names of vs, as facts name voters.
+func voterNames(vs []coord.VoterState) []any {
+	return list(vs, func(v coord.VoterState) any { return v.Name })
 }
 
 // choiceAbandonable is op.generation_determined of a choice op on view. The payload it
 // keeps, written one revision above the split, ends the split on every voter that holds
-// it and is never reverted. A voter that does not answer, or whose record cannot be
-// read, may hold it and bring it back over whatever the record holds then: while there
-// is one, the choice is resumed, or abandoned once every voter answers. Otherwise a
-// choice the resume can no longer write, as the record moved on, is abandoned, and one
-// it can write is resumed while a voter holds that payload.
+// it and is never reverted. A choice the resume can no longer write, as the record moved
+// on, is abandoned once every voter answers. One it can still write is resumed while a
+// voter that answers holds that payload and the voters that answer are a quorum.
+// Otherwise a voter that does not answer, or whose record cannot be read, may hold the
+// payload and bring it back over whatever the record holds then: it is confirmed lost,
+// see lostVoters.
 func choiceAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 	c := block(check.OpGenerationDetermined, "")
 	chosen := answer.StateOf(op.GetChooseStateRecord().GetRecord())
 	discarded := answer.ConfirmationsOf(op.GetConfirmation()).DiscardedRecords
 	next := coord.ChosenPayload(chosen, discarded)
 
-	var holders, unknown []string
+	var (
+		holders []string
+		unknown []coord.VoterState
+	)
 
 	for _, vs := range view.Voters {
 		switch {
 		case vs.Status == coord.StatusPresent && kv.SamePayload(vs.State, next):
 			holders = append(holders, vs.Name)
 		case vs.Status.Unknown():
-			unknown = append(unknown, vs.Name)
+			unknown = append(unknown, vs)
 		}
 	}
 
@@ -574,33 +617,38 @@ func choiceAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 		next.ActiveDatacenter)
 	facts := map[string]any{
 		"generation": next.Generation, "revision": next.Revision, "active_datacenter": next.ActiveDatacenter,
-		"held_by": strs(holders), "unknown": strs(unknown),
+		"held_by": strs(holders), "unknown": voterNames(unknown),
 	}
+	held := fmt.Sprintf("%s, is held by %s; a choice is never reverted: resume the operation", what, strings.Join(holders, ", "))
 	resumable := coord.ChoiceWritable(view, chosen, discarded)
 
 	switch {
-	case len(unknown) > 0:
-		return c.fail(fmt.Sprintf("%s may hold %s and bring it back over the record: resume, or abandon once every voter "+
-			"answers", strings.Join(unknown, ", "), what), facts)
-	case !resumable:
+	case !resumable && len(unknown) == 0:
 		return c.pass(fmt.Sprintf("the resume can no longer write %s; nothing is reverted", what), facts)
+	case resumable && len(holders) > 0 && view.Quorum:
+		return c.fail(held, facts)
+	case len(unknown) > 0:
+		return lostVoters("", unknown, what, facts)
 	case len(holders) > 0:
-		return c.fail(fmt.Sprintf("%s, is held by %s; a choice is never reverted: resume the operation", what,
-			strings.Join(holders, ", ")), facts)
+		return c.fail(held, facts)
 	}
 
 	return c.pass(fmt.Sprintf("no voter holds %s; nothing is reverted", what), facts)
 }
 
 // reseedAbandonable is op.generation_determined of a reseed op on view. The record it
-// copies to the Consul KV of its target is never deleted: the reseed is abandoned only
-// while that KV does not hold the record, and resumed otherwise; while the KV does not
-// answer, it is resumed, or abandoned once the KV answers.
+// copies to the Consul KV of its target is never deleted: the reseed is resumed while
+// that KV holds the record; while the KV does not answer, or its record cannot be read,
+// it is confirmed lost, see lostVoters. No other voter counts.
 func reseedAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 	dc := datacenterID(op.GetTarget())
 	c := block(check.OpGenerationDetermined, dc)
 	copied := answer.StateOf(op.GetConfirmation().GetReseedRecord())
-	facts := map[string]any{"generation": copied.Generation, "active_datacenter": copied.ActiveDatacenter, "voters": voterFacts(view)}
+	what := fmt.Sprintf("generation %d of %s that the reseed copies", copied.Generation, copied.ActiveDatacenter)
+	facts := map[string]any{
+		"generation": copied.Generation, "active_datacenter": copied.ActiveDatacenter, "voters": voterFacts(view),
+		"unknown": make([]any, 0),
+	}
 
 	i := slices.IndexFunc(view.Voters, func(vs coord.VoterState) bool { return vs.Name == dc && vs.Kind == coord.KindKV })
 
@@ -608,14 +656,106 @@ func reseedAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 	case i < 0:
 		return c.pass(fmt.Sprintf("%q has no Consul KV among the voters; nothing is reverted", dc), facts)
 	case view.Voters[i].Status == coord.StatusPresent && kv.SamePayload(view.Voters[i].State, copied):
-		return c.fail(fmt.Sprintf("Consul KV of %s holds generation %d of %s that the reseed copies; a reseed is never "+
-			"reverted: resume the operation", dc, copied.Generation, copied.ActiveDatacenter), facts)
+		return c.fail(fmt.Sprintf("Consul KV of %s holds %s; a reseed is never reverted: resume the operation", dc, what), facts)
 	case view.Voters[i].Status.Unknown():
-		return c.fail(fmt.Sprintf("Consul KV of %s is %s and may hold the record the reseed copies: resume, or abandon "+
-			"once it answers", dc, view.Voters[i].Status), facts)
+		target := view.Voters[i : i+1]
+		facts["unknown"] = voterNames(target)
+
+		return lostVoters(dc, target, what, facts)
 	}
 
 	return c.pass(fmt.Sprintf("Consul KV of %s does not hold the record the reseed copies; nothing is reverted", dc), facts)
+}
+
+// recoveryAbandonable is op.generation_determined of a demotion or a mark-recovered op
+// on view. Its generation step writes the record the operation started from one revision
+// up, with the target in needs_recovery or out of it, and the newest revision of a record
+// wins on however few voters. A step that did not start wrote nothing; one that
+// succeeded or was skipped left the change on a majority, so a copy elsewhere is that
+// change or older.
+//
+// Otherwise the change stays once a majority holds it as the newest payload, and is
+// never brought back once the voters moved on to a later generation; a payload split
+// of the record is left, once every voter answers, to a choice of a payload, which the
+// resume refuses to write over. A change the newest payload carries without a majority,
+// outside a split, is resumed while the voters that answer are a quorum, as it would
+// come back the same way when its voters stop answering, and an alignment or the resume
+// commits it. Short
+// of that, a voter that does not answer, or whose record cannot be read, may hold the
+// change and bring it back over whatever the record holds then: it is confirmed lost,
+// see lostVoters. Once every voter answers, a holder still refuses the abandon.
+func recoveryAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
+	dc := datacenterID(op.GetTarget())
+	c := block(check.OpGenerationDetermined, dc)
+	add := op.GetType() == dcctlv1.Operation_DEMOTE
+	generation := op.GetPreviousGeneration()
+
+	what := fmt.Sprintf("generation %d with %s out of needs_recovery", generation, dc)
+	if add {
+		what = fmt.Sprintf("generation %d with %s in needs_recovery", generation, dc)
+	}
+
+	i := slices.IndexFunc(op.GetSteps(), func(st *dcctlv1.Operation_Step) bool {
+		return st.GetType() == dcctlv1.Operation_Step_GENERATION
+	})
+
+	var step dcctlv1.Operation_Step_State
+	if i >= 0 {
+		step = op.GetSteps()[i].GetState()
+	}
+
+	facts := map[string]any{"generation": generation, "needs_recovery": add, "step": step.String()}
+
+	// the other states may have left the change on any voter
+	//exhaustive:ignore
+	switch step {
+	case dcctlv1.Operation_Step_PENDING:
+		return c.pass("the operation did not write "+what+"; nothing is reverted", facts)
+	case dcctlv1.Operation_Step_SUCCEEDED, dcctlv1.Operation_Step_SKIPPED:
+		return c.pass(what+" is on a majority of voters and stays", facts)
+	}
+
+	var (
+		holders []string
+		unknown []coord.VoterState
+	)
+
+	eff := view.Effective
+	newest := eff != nil && eff.State.Generation == generation && slices.Contains(eff.State.NeedsRecovery, dc) == add
+
+	for _, vs := range view.Voters {
+		switch {
+		case vs.Status.Unknown():
+			unknown = append(unknown, vs)
+		case newest && vs.Status == coord.StatusPresent && kv.SamePayload(vs.State, eff.State):
+			holders = append(holders, vs.Name)
+		}
+	}
+
+	facts["held_by"], facts["unknown"] = strs(holders), voterNames(unknown)
+
+	held := fmt.Sprintf("%s is held by %s without a majority and would come back if they stopped answering: resume "+
+		"the operation", what, strings.Join(holders, ", "))
+	split := eff != nil && eff.State.Generation == generation && !eff.Settled
+
+	switch {
+	case eff != nil && eff.State.Generation > generation:
+		return c.pass(fmt.Sprintf("the voters moved on to generation %d; %s is older and never comes back",
+			eff.State.Generation, what), facts)
+	case newest && len(holders) >= view.Majority:
+		return c.pass(what+" is on a majority of voters and stays", facts)
+	case split && len(unknown) == 0:
+		return c.pass(fmt.Sprintf("the voters hold different payloads of revision %d of generation %d; a choice of a "+
+			"payload decides it", eff.State.Revision, generation), facts)
+	case newest && !split && len(holders) > 0 && view.Quorum:
+		return c.fail(held, facts)
+	case len(unknown) > 0:
+		return lostVoters(dc, unknown, what, facts)
+	case !newest:
+		return c.pass(fmt.Sprintf("the newest payload of the record does not carry %s; nothing comes back", what), facts)
+	}
+
+	return c.fail(held, facts)
 }
 
 func (in *Input) opStepsKnown() check.Check {

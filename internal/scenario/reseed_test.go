@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
+	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
@@ -173,6 +174,36 @@ func TestReseedVoter_abandonAndResume(t *testing.T) {
 			id := interrupt(w, e)
 
 			op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+			require.NoError(t, err)
+			assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+		})
+	})
+
+	// The target took the copy, maybe, and stopped answering: the abandon waits for it,
+	// or passes with it confirmed lost.
+	t.Run("target_lost", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			w := newLostKeyWorld(t)
+			e := w.engine()
+			stop := start(t, e)
+
+			defer stop()
+
+			synctest.Wait()
+
+			id := interrupt(w, e)
+			w.voters[1].set(func(v *fakeVoter) { v.getErr = unreachable() })
+
+			w.abandonRefusedWith(e, id, check.Confirmations{})
+			w.abandonRefusedWith(e, id, check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcB}, {Arbiter: true}}})
+
+			view, err := w.coord.Read(t.Context())
+			require.NoError(t, err)
+			assert.Equal(t, []any{dcB}, preflight.GenerationDetermined(w.op(), view).Facts["unknown"])
+
+			op, err := e.Abandon(t.Context(), operation.AbandonRequest{
+				Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcB}}},
+			})
 			require.NoError(t, err)
 			assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
 		})

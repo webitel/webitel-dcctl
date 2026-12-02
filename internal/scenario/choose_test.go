@@ -287,7 +287,7 @@ func TestChooseStateRecord_abandonWaitsForHolder(t *testing.T) {
 		require.True(t, view.Effective.Settled, "dc_b and the arbiter look settled on payloadY")
 
 		_, err = e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
-		require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
+		require.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err), "%v", err)
 		assert.Contains(t, preflight.GenerationDetermined(w.op(), view).Detail, "abandon once every voter answers")
 		assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op().GetState())
 
@@ -326,6 +326,38 @@ func TestChooseStateRecord_resumeKeepsConfirmedRecords(t *testing.T) {
 		for _, s := range w.voterStates() {
 			assert.Equal(t, recoveredState(2), withoutTime(s))
 		}
+	})
+}
+
+// A voter that may hold the choice and never answers again is no dead end: the abandon
+// passes with exactly that voter confirmed lost, and leaves what each voter holds.
+func TestChooseStateRecord_abandonWithLostVoters(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newSplitWorld(t)
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		id := w.interruptWrite(e, w.choosePlan(payloadX, payloadY), 0)
+		require.Equal(t, recoveredState(2), withoutTime(w.voters[0].state(t)), "dc_a took the choice")
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = unreachable() })
+		w.letWritesThrough()
+
+		w.abandonRefused(e, id, errinfo.ReasonConfirmationRequired, "with exactly them in lost_voters")
+		w.abandonRefusedWith(e, id, check.Confirmations{Isolation: true})
+
+		held := w.voterStates()
+
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{
+			Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}}},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+		assert.Equal(t, held, w.voterStates(), "nothing is reverted")
 	})
 }
 

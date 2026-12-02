@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
+	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/config"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/errinfo"
@@ -298,6 +299,37 @@ func TestInitialize_abandon(t *testing.T) {
 	}
 }
 
+// An initialization whose writes have an unknown outcome on every KV, with the KV of
+// dc_a lost after: the abandon waits for it, or passes with it confirmed lost.
+func TestInitialize_abandonWithLostVoters(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newBlankWorld(t)
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		id := w.interruptWrite(e, w.initPlan(dcA))
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = unreachable() })
+		w.letWritesThrough()
+
+		w.abandonRefusedWith(e, id, check.Confirmations{})
+
+		view, err := w.coord.Read(t.Context())
+		require.NoError(t, err)
+		assert.Equal(t, []any{dcA}, preflight.GenerationDetermined(w.op(), view).Facts["unknown"])
+
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{
+			Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}}},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+	})
+}
+
 // An initialization crashed during its write resumes; one crashed after the record was
 // committed only takes the lease.
 func TestInitialize_crashResumes(t *testing.T) {
@@ -377,6 +409,37 @@ func TestInitialize_stretch(t *testing.T) {
 		_, err := w.startPlan(w.initPlan(dcB))
 		require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "the leader runs in dc_a")
 		assert.Nil(t, w.voters[0].stored(t))
+	})
+}
+
+// In stretch the one Consul is the voter that may hold the record unseen: the abandon
+// passes with it confirmed lost as the Consul without a datacenter.
+func TestInitialize_stretchAbandonWithLostConsul(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newStretchWorld(t)
+		w.clearState()
+
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		id := w.interruptWrite(e, w.initPlan(dcA))
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = unreachable() })
+		w.letWritesThrough()
+
+		w.abandonRefusedWith(e, id, check.Confirmations{})
+		w.abandonRefusedWith(e, id, check.Confirmations{LostVoters: []check.Voter{{Datacenter: coord.StretchName}}})
+
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{
+			Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{}}},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+		assert.Equal(t, []any{coord.StretchName}, w.journal.abandoned(op.GetName())["lost_voters"])
 	})
 }
 

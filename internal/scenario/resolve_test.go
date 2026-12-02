@@ -238,24 +238,50 @@ func TestResolve_abandon(t *testing.T) {
 			w.voters[2].setState(t, s)
 			w.voters[2].set(func(v *fakeVoter) { v.getErr = unreachable() })
 
-			_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
-			require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
-			assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op().GetState())
-
-			view, err := w.coord.Read(t.Context())
-			require.NoError(t, err)
-			assert.Contains(t, preflight.GenerationDetermined(w.op(), view).Detail, "abandon once every voter answers")
+			w.abandonRefused(e, id, errinfo.ReasonConfirmationRequired, "abandon once every voter answers")
+			w.abandonRefusedWith(e, id, check.Confirmations{Isolation: true})
 
 			w.voters[2].set(func(v *fakeVoter) { v.getErr = nil })
 
 			op := w.resume(e, id, operation.ResumeRequest{Confirmations: check.Confirmations{Isolation: true}})
 			require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
 
-			view, err = w.coord.Read(t.Context())
+			view, err := w.coord.Read(t.Context())
 			require.NoError(t, err)
 			require.NotNil(t, view.Effective)
 			assert.Equal(t, coord.RecordKey{Generation: 7, ActiveDatacenter: dcB}, coord.KeyOf(view.Effective.State),
 				"the forced record the arbiter brought back is the resolve's own")
+		})
+	})
+
+	// The arbiter that took the record is lost for good: the abandon passes once the
+	// operator confirms it lost, and leaves the record of the resolve where it is.
+	t.Run("holder lost for good", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			w := newConflictWorld(t)
+			e := w.engine()
+			stop := start(t, e)
+
+			defer stop()
+
+			synctest.Wait()
+
+			id := w.interruptResolve(e, w.resolvePlan(dcB, true), 0, 2)
+
+			s := w.voters[1].state(t)
+			s.Generation, s.OpID, s.NeedsRecovery = 7, id, []string{dcA, dcC}
+			w.voters[2].setState(t, s)
+			w.voters[2].set(func(v *fakeVoter) { v.getErr = unreachable() })
+
+			held := w.voterStates()
+
+			op, err := e.Abandon(t.Context(), operation.AbandonRequest{
+				Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Arbiter: true}}},
+			})
+			require.NoError(t, err)
+			assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+			assert.Equal(t, held, w.voterStates(), "nothing is reverted")
+			assert.Equal(t, []any{coord.ArbiterName}, w.journal.abandoned(op.GetName())["lost_voters"])
 		})
 	})
 

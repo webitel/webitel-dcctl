@@ -1,6 +1,7 @@
 package preflight
 
 import (
+	"cmp"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -241,7 +242,8 @@ func TestReseed_refused(t *testing.T) {
 }
 
 // A choice and a reseed are never reverted by an abandon either: the abandon is refused
-// while a voter holds what they wrote, or may hold it as it does not answer.
+// while a voter holds what they wrote, and needs the voters that may hold it unseen
+// confirmed lost.
 func TestAbandonable_choiceAndReseed(t *testing.T) {
 	present := func(name string, s kv.State) coord.VoterState {
 		return coord.PresentState(name, coord.KindKV, entry(kv.StateKey, s).Value, 42)
@@ -276,13 +278,22 @@ func TestAbandonable_choiceAndReseed(t *testing.T) {
 		op     *dcctlv1.Operation
 		voters []coord.VoterState
 		want   check.Result
+		effect check.Effect
 	}{
 		{name: "choice_not_written", op: choice, voters: []coord.VoterState{present(dcA, x), present(dcC, y)}, want: check.Pass},
 		{name: "choice_written_in_part", op: choice, voters: []coord.VoterState{present(dcA, kept), present(dcC, y)}, want: check.Fail},
-		{name: "choice_may_be_held", op: choice, voters: []coord.VoterState{present(dcA, x), present(dcC, y), down(dcB)}, want: check.Fail},
+		{name: "choice_may_be_held", op: choice, voters: []coord.VoterState{present(dcA, x), present(dcC, y), down(dcB)}, want: check.Fail, effect: check.Confirm},
 		{
 			name: "choice_held_where_not_read", op: choice,
-			voters: []coord.VoterState{down(dcA), present(dcC, y), present(dcB, y)}, want: check.Fail,
+			voters: []coord.VoterState{down(dcA), present(dcC, y), present(dcB, y)}, want: check.Fail, effect: check.Confirm,
+		},
+		{
+			name: "choice_held_with_quorum", op: choice,
+			voters: []coord.VoterState{present(dcA, kept), present(dcC, y), down(dcB)}, want: check.Fail,
+		},
+		{
+			name: "choice_held_without_quorum", op: choice,
+			voters: []coord.VoterState{present(dcA, kept), down(dcC), down(dcB)}, want: check.Fail, effect: check.Confirm,
 		},
 		{
 			name: "choice_record_moved_on", op: choice,
@@ -290,15 +301,36 @@ func TestAbandonable_choiceAndReseed(t *testing.T) {
 		},
 		{name: "reseed_not_written", op: reseed, voters: []coord.VoterState{present(dcA, held), absent(dcB)}, want: check.Pass},
 		{name: "reseed_written", op: reseed, voters: []coord.VoterState{present(dcA, held), present(dcB, held)}, want: check.Fail},
-		{name: "reseed_may_be_held", op: reseed, voters: []coord.VoterState{present(dcA, held), down(dcB)}, want: check.Fail},
+		{name: "reseed_may_be_held", op: reseed, voters: []coord.VoterState{present(dcA, held), down(dcB)}, want: check.Fail, effect: check.Confirm},
+		{
+			name: "reseed_counts_only_its_target", op: reseed,
+			voters: []coord.VoterState{present(dcA, held), absent(dcB), down(dcC)}, want: check.Pass,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := GenerationDetermined(tt.op, coord.Evaluate(tt.voters))
 			assert.Equal(t, tt.want, c.Result, c.Detail)
-			assert.Equal(t, check.Block, c.Effect, "no confirmation reverts it")
+			assert.Equal(t, cmp.Or(tt.effect, check.Block), c.Effect)
 			requireStruct(t, c)
 		})
 	}
+
+	c := GenerationDetermined(choice, coord.Evaluate([]coord.VoterState{present(dcA, x), present(dcC, y), down(dcB)}))
+	assert.Equal(t, check.ConfirmLostVoters, c.Confirmation)
+	assert.Equal(t, []any{dcB}, c.Facts["unknown"])
+	assert.Equal(t, check.NeedsConfirmation, check.Decide([]check.Check{c}, check.Confirmations{Isolation: true}).Outcome)
+	assert.Equal(t, check.Allowed, check.Decide([]check.Check{c}, check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcB}}}).Outcome)
+
+	c = GenerationDetermined(choice, coord.Evaluate([]coord.VoterState{present(dcA, kept), present(dcC, y), down(dcB)}))
+	assert.Equal(t, check.Blocked, check.Decide([]check.Check{c}, check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcB}}}).Outcome,
+		"a holder that answers is resumed, lost voters notwithstanding")
+	assert.Contains(t, c.Detail, "is held by dc_a")
+
+	c = GenerationDetermined(reseed, coord.Evaluate([]coord.VoterState{present(dcA, held), down(dcB)}))
+	assert.Equal(t, []any{dcB}, c.Facts["unknown"])
+	assert.Equal(t, []check.Voter{{Datacenter: dcB}}, c.LostVoters)
+	assert.Equal(t, check.Allowed, check.Decide([]check.Check{c}, check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcB}}}).Outcome)
+	assert.Equal(t, []any{}, GenerationDetermined(reseed, coord.Evaluate([]coord.VoterState{present(dcA, held), absent(dcB)})).Facts["unknown"])
 }
