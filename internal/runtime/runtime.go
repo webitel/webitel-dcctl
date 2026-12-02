@@ -38,6 +38,11 @@ const (
 	// healthStopMargin bounds the health transports past the drain hold.
 	healthStopMargin = 5 * time.Second
 	bufconnSize      = 1 << 20
+	// maxRequestBody is the largest request body, in bytes, the gateway
+	// reads and the largest message the gRPC servers receive.
+	maxRequestBody = 1 << 20
+	// bodyReadTimeout bounds reading the request body of the gateway.
+	bodyReadTimeout = 10 * time.Second
 	// peerPingMinTime is the shortest keepalive interval Peer accepts from
 	// clients; gRPC closes a connection pinged more often with too_many_pings.
 	peerPingMinTime = 5 * time.Second
@@ -91,6 +96,8 @@ type Runtime struct {
 	gwLn     *bufconn.Listener
 	gwConn   *grpc.ClientConn
 	ui       http.Handler
+	// bodyTimeout is bodyReadTimeout; tests shorten it.
+	bodyTimeout time.Duration
 
 	health    *health.Registry
 	healthSrv *healthhttp.Server
@@ -117,19 +124,22 @@ func New(cfg Config, log *logging.Logger) (*Runtime, error) {
 	cfg.PeerCheck = cmp.Or(cfg.PeerCheck, "peer")
 
 	peerOpts := append([]grpc.ServerOption{
+		grpc.MaxRecvMsgSize(maxRequestBody),
 		grpc.Creds(credentials.NewTLS(tlsCfg)),
 		grpc.KeepaliveEnforcementPolicy(keepalive.EnforcementPolicy{MinTime: peerPingMinTime, PermitWithoutStream: true}),
 	}, cfg.PeerOptions...)
 
 	r := &Runtime{
-		cfg:      cfg,
-		log:      log,
-		peerGRPC: grpc.NewServer(peerOpts...),
-		started:  make(chan struct{}),
+		cfg:         cfg,
+		log:         log,
+		peerGRPC:    grpc.NewServer(peerOpts...),
+		bodyTimeout: bodyReadTimeout,
+		started:     make(chan struct{}),
 	}
 
 	if cfg.HTTP != "" {
-		r.httpGRPC = grpc.NewServer(cfg.HTTPOptions...)
+		httpOpts := append([]grpc.ServerOption{grpc.MaxRecvMsgSize(maxRequestBody)}, cfg.HTTPOptions...)
+		r.httpGRPC = grpc.NewServer(httpOpts...)
 		r.gateway = newGatewayMux(r.handleError)
 		r.gwLn = bufconn.Listen(bufconnSize)
 

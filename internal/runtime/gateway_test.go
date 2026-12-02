@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -206,6 +207,30 @@ func TestRefusalBody_reasons(t *testing.T) {
 			for _, key := range []string{"id", "code", "status", "detail", "metadata"} {
 				assert.Equal(t, want[key], got[key], key)
 			}
+		})
+	}
+}
+
+func TestBodyErrorExamples(t *testing.T) {
+	tests := []struct {
+		code string
+		err  error
+	}{
+		{"408", runtime.BodyTimeoutError()},
+		{"413", runtime.TooLargeError()},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.code, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api"+switchPath, nil)
+			runtime.WriteError(w, r, tt.err)
+
+			var got map[string]any
+			require.NoError(t, json.Unmarshal(w.Body.Bytes(), &got))
+
+			assert.Equal(t, tt.code, strconv.Itoa(w.Code))
+			assert.Equal(t, swaggerExample(t, switchPath, tt.code), got)
 		})
 	}
 }

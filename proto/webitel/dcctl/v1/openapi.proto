@@ -45,4 +45,30 @@ option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
       }
     }
   }
+  responses: {
+    key: "408"
+    value: {
+      description: "Request body not received within 10 seconds: `dcctl.request.invalid`."
+      schema: {
+        json_schema: {ref: ".webitel.dcctl.v1.Error"}
+      }
+      examples: {
+        key: "application/json"
+        value: '{"id":"dcctl.request.invalid","code":408,"status":"Request Timeout","detail":"request body was not received in time"}'
+      }
+    }
+  }
+  responses: {
+    key: "413"
+    value: {
+      description: "Request body larger than 1 MiB: `dcctl.request.invalid`."
+      schema: {
+        json_schema: {ref: ".webitel.dcctl.v1.Error"}
+      }
+      examples: {
+        key: "application/json"
+        value: '{"id":"dcctl.request.invalid","code":413,"status":"Request Entity Too Large","detail":"request body is larger than 1048576 bytes"}'
+      }
+    }
+  }
 };

@@ -77,6 +77,20 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
           "409": {
             "description": "Conflict: `dcctl.request_id.mismatch`.",
             "schema": {
@@ -91,6 +105,20 @@
                 "metadata": {
                   "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
                 }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
@@ -255,6 +283,34 @@
                 "code": 401,
                 "status": "Unauthorized",
                 "detail": "authentication required"
+              }
+            }
+          },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
@@ -504,6 +560,34 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
           "503": {
             "description": "No collection cycle has finished yet: `dcctl.status.not_ready`.",
             "schema": {
@@ -591,6 +675,20 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
           "409": {
             "description": "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.",
             "schema": {
@@ -607,6 +705,20 @@
                   "datacenter": "datacenters/dc_b",
                   "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
                 }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
@@ -768,6 +880,20 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
           "409": {
             "description": "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.",
             "schema": {
@@ -782,6 +908,20 @@
                 "metadata": {
                   "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
                 }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
@@ -918,6 +1058,20 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
           "409": {
             "description": "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.",
             "schema": {
@@ -934,6 +1088,20 @@
                   "datacenter": "datacenters/dc_b",
                   "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
                 }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
@@ -1119,6 +1287,20 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
           "409": {
             "description": "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.",
             "schema": {
@@ -1135,6 +1317,20 @@
                   "datacenter": "datacenters/dc_b",
                   "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
                 }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
@@ -1219,6 +1415,20 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
           "409": {
             "description": "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.",
             "schema": {
@@ -1235,6 +1445,20 @@
                   "datacenter": "datacenters/dc_b",
                   "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
                 }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
@@ -1454,6 +1678,20 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
           "409": {
             "description": "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.",
             "schema": {
@@ -1470,6 +1708,20 @@
                   "datacenter": "datacenters/dc_b",
                   "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
                 }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
@@ -1558,6 +1810,20 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
           "409": {
             "description": "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.",
             "schema": {
@@ -1572,6 +1838,20 @@
                 "metadata": {
                   "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
                 }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
@@ -1700,6 +1980,20 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
           "409": {
             "description": "Conflict: `dcctl.request_id.mismatch`.",
             "schema": {
@@ -1714,6 +2008,20 @@
                 "metadata": {
                   "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
                 }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           }
@@ -1856,6 +2164,20 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
           "409": {
             "description": "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.",
             "schema": {
@@ -1872,6 +2194,20 @@
                   "datacenter": "datacenters/dc_b",
                   "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
                 }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
@@ -1951,6 +2287,20 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
           "409": {
             "description": "Conflict: `dcctl.lock.busy`, `dcctl.request_id.mismatch`.",
             "schema": {
@@ -1967,6 +2317,20 @@
                   "datacenter": "datacenters/dc_b",
                   "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
                 }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
@@ -2118,6 +2482,34 @@
                 "code": 401,
                 "status": "Unauthorized",
                 "detail": "authentication required"
+              }
+            }
+          },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
@@ -2339,6 +2731,34 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
           "503": {
             "description": "No copy of `dcctl/op` is readable: `dcctl.kv.unavailable`.",
             "schema": {
@@ -2525,6 +2945,34 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
           "503": {
             "description": "The operation is not found, but a copy of `dcctl/op` that may hold it is not readable: `dcctl.kv.unavailable`.",
             "schema": {
@@ -2615,6 +3063,34 @@
                 }
               }
             }
+          },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
+              }
+            }
           }
         },
         "parameters": [
@@ -2698,6 +3174,20 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
           "409": {
             "description": "Conflict: `dcctl.lock.busy`.",
             "schema": {
@@ -2714,6 +3204,20 @@
                   "datacenter": "datacenters/dc_b",
                   "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
                 }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
@@ -2907,6 +3411,34 @@
                 "metadata": {
                   "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
                 }
+              }
+            }
+          },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
@@ -3137,6 +3669,34 @@
               }
             }
           },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
+              }
+            }
+          },
           "503": {
             "description": "No collection cycle has finished yet: `dcctl.status.not_ready`.",
             "schema": {
@@ -3206,6 +3766,34 @@
                 "code": 401,
                 "status": "Unauthorized",
                 "detail": "authentication required"
+              }
+            }
+          },
+          "408": {
+            "description": "Request body not received within 10 seconds: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 408,
+                "status": "Request Timeout",
+                "detail": "request body was not received in time"
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.request.invalid",
+                "code": 413,
+                "status": "Request Entity Too Large",
+                "detail": "request body is larger than 1048576 bytes"
               }
             }
           },
