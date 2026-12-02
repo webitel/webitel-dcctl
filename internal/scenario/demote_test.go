@@ -442,6 +442,79 @@ func TestDemote_resumeDoesNotWriteTwice(t *testing.T) {
 	})
 }
 
+// A write that reached only the KV of dc_a keeps the abandon refused while dc_a does not
+// answer: it would bring dc_c in needs_recovery back over the record. Once dc_a answers
+// with it, the abandon tells to resume, and the resume finishes the demotion.
+func TestDemote_abandonWaitsForHolder(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		w.oldPrimary(0)
+
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		before := w.voterStates()[1]
+		marked := withoutTime(before)
+		marked.Revision, marked.NeedsRecovery = 1, []string{dcC}
+
+		id := w.interruptWrite(e, w.standbyPlan(preflight.Demote, 0), 0)
+		require.Equal(t, marked, withoutTime(w.voters[0].state(t)), "dc_a took the write")
+		require.Equal(t, before, w.voters[1].state(t))
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = unreachable() })
+		w.letWritesThrough()
+
+		w.abandonRefused(e, id, errinfo.ReasonConfirmationRequired, "abandon once every voter answers")
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = nil })
+
+		w.abandonRefused(e, id, errinfo.ReasonPreflightFailed, "resume the operation")
+
+		op := w.resume(e, id, operation.ResumeRequest{})
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
+
+		for _, s := range w.voterStates() {
+			assert.Equal(t, []string{dcC}, s.NeedsRecovery)
+			assert.Equal(t, int64(5), s.Generation)
+		}
+	})
+}
+
+// A write whose outcome is not known on any voter keeps the abandon refused while dc_a,
+// which may hold it, does not answer. Once dc_a answers without it, the abandon passes
+// and leaves the record untouched.
+func TestDemote_abandonOnceEveryVoterAnswers(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		w.oldPrimary(0)
+
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		id := w.interruptWrite(e, w.standbyPlan(preflight.Demote, 0))
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = unreachable() })
+		w.letWritesThrough()
+
+		w.abandonRefused(e, id, errinfo.ReasonConfirmationRequired, "abandon once every voter answers")
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = nil })
+
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+		require.NoError(t, err)
+		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+		w.assertUntouched()
+	})
+}
+
 // A divergence within max_discard_bytes demotes, and the loss is a warning.
 func TestDemote_divergenceConfirmed(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {

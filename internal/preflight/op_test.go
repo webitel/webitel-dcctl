@@ -1,6 +1,7 @@
 package preflight
 
 import (
+	"cmp"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -312,7 +313,8 @@ func TestVerifyState(t *testing.T) {
 }
 
 // The record of a resolve or an initialization is never reverted by an abandon: the
-// abandon is refused while voters hold it, unless an initialization committed it.
+// abandon is refused while voters hold it, unless an initialization committed it, and
+// needs the voters that may hold it unseen confirmed lost.
 func TestAbandonable(t *testing.T) {
 	present := func(name string, s kv.State) coord.VoterState {
 		return coord.PresentState(name, coord.KindKV, entry(kv.StateKey, s).Value, 42)
@@ -343,22 +345,45 @@ func TestAbandonable(t *testing.T) {
 		op     *dcctlv1.Operation
 		voters []coord.VoterState
 		want   check.Result
+		effect check.Effect
 	}{
 		{name: "resolve not written", op: resolve, voters: []coord.VoterState{present(dcA, a), present(dcB, b)}, want: check.Pass},
 		{name: "resolve written in part", op: resolve, voters: []coord.VoterState{present(dcA, a), present(dcB, resolved)}, want: check.Fail},
 		{name: "init not written", op: initialize, voters: []coord.VoterState{absent(dcA), absent(dcB)}, want: check.Pass},
 		{name: "init written in part", op: initialize, voters: []coord.VoterState{present(dcA, first), absent(dcB)}, want: check.Fail},
 		{name: "init committed", op: initialize, voters: []coord.VoterState{present(dcA, first), present(dcB, first)}, want: check.Pass},
-		{name: "resolve may be held where not read", op: resolve, voters: []coord.VoterState{present(dcA, a), present(dcB, b), down(dcC)}, want: check.Fail},
-		{name: "resolve may be held where the key is lost", op: resolve, voters: []coord.VoterState{present(dcA, a), present(dcB, b), absent(dcC)}, want: check.Fail},
-		{name: "init may be held where not read", op: initialize, voters: []coord.VoterState{absent(dcA), down(dcB)}, want: check.Fail},
+		{
+			name: "resolve may be held where not read", op: resolve,
+			voters: []coord.VoterState{present(dcA, a), present(dcB, b), down(dcC)}, want: check.Fail, effect: check.Confirm,
+		},
+		{
+			name: "resolve may be held where the key is lost", op: resolve,
+			voters: []coord.VoterState{present(dcA, a), present(dcB, b), absent(dcC)}, want: check.Fail, effect: check.Confirm,
+		},
+		{
+			name: "resolve held while another does not answer", op: resolve,
+			voters: []coord.VoterState{present(dcA, a), present(dcB, resolved), down(dcC)}, want: check.Fail,
+		},
+		{
+			name: "init may be held where not read", op: initialize,
+			voters: []coord.VoterState{absent(dcA), down(dcB)}, want: check.Fail, effect: check.Confirm,
+		},
+		{
+			name: "init held while another does not answer", op: initialize,
+			voters: []coord.VoterState{present(dcA, first), absent(dcB), down(dcC)}, want: check.Fail,
+		},
+		{
+			name: "init committed while another does not answer", op: initialize,
+			voters: []coord.VoterState{present(dcA, first), present(dcB, first), down(dcC)}, want: check.Pass,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := GenerationDetermined(tt.op, coord.Evaluate(tt.voters))
 			assert.Equal(t, tt.want, c.Result, c.Detail)
-			assert.Equal(t, check.Block, c.Effect, "no confirmation reverts it")
+			assert.Equal(t, cmp.Or(tt.effect, check.Block), c.Effect)
+			requireStruct(t, c)
 		})
 	}
 
@@ -366,8 +391,171 @@ func TestAbandonable(t *testing.T) {
 	assert.Contains(t, c.Detail, "consul kv delete -cas")
 	assert.Equal(t, map[string]any{dcA: uint64(42)}, c.Facts["modify_index"])
 
-	c = GenerationDetermined(resolve, coord.Evaluate([]coord.VoterState{present(dcA, a), present(dcB, b), down(dcC)}))
+	const dcD = "dc_d"
+
+	c = GenerationDetermined(resolve, coord.Evaluate([]coord.VoterState{present(dcA, a), present(dcB, b), down(dcC), absent(dcD)}))
 	assert.Contains(t, c.Detail, "abandon once every voter answers")
+	assert.Equal(t, check.ConfirmLostVoters, c.Confirmation)
+	assert.Equal(t, []any{dcC, dcD}, c.Facts["unknown"])
+	assert.Equal(t, check.Allowed, check.Decide([]check.Check{c}, check.Confirmations{
+		LostVoters: []check.Voter{{Datacenter: dcD}, {Datacenter: dcC}},
+	}).Outcome)
+	assert.Equal(t, check.NeedsConfirmation, check.Decide([]check.Check{c}, check.Confirmations{Isolation: true}).Outcome)
+
+	c = GenerationDetermined(initialize, coord.Evaluate([]coord.VoterState{absent(dcA), down(dcB)}))
+	assert.Equal(t, []check.Voter{{Datacenter: dcB}}, c.LostVoters, "a KV without the key holds nothing of an initialization")
+}
+
+// The needs_recovery a demotion or a mark-recovered writes is never reverted by an
+// abandon: the abandon is refused while a voter holds it as the newest payload without a
+// majority and the voters that answer are a quorum, and needs the voters that may hold
+// it unseen confirmed lost.
+func TestAbandonable_recovery(t *testing.T) {
+	present := func(name string, s kv.State) coord.VoterState {
+		return coord.PresentState(name, coord.KindKV, entry(kv.StateKey, s).Value, 42)
+	}
+	down := func(name string) coord.VoterState {
+		return coord.VoterState{Name: name, Kind: coord.KindKV, Status: coord.StatusUnreachable, Err: errDown}
+	}
+	opOf := func(typ dcctlv1.Operation_Type, write dcctlv1.Operation_Step_State) *dcctlv1.Operation {
+		return &dcctlv1.Operation{
+			Name: "operations/op-n", Type: typ, Target: "datacenters/" + dcC, PreviousGeneration: 5,
+			Steps: []*dcctlv1.Operation_Step{
+				{Type: dcctlv1.Operation_Step_PATRONI_FOLLOW, State: dcctlv1.Operation_Step_SUCCEEDED},
+				{Type: dcctlv1.Operation_Step_GENERATION, State: write},
+			},
+		}
+	}
+
+	needing, clean := state(5, dcA, dcC), state(5, dcA)
+	recovered, marked := clean, needing
+	recovered.Revision, marked.Revision = 1, 1
+	raced := needing
+	raced.Revision, raced.PatroniTimeline = 1, 4
+	later := state(6, dcB)
+
+	const failed = dcctlv1.Operation_Step_FAILED
+
+	const mark, demote = dcctlv1.Operation_MARK_RECOVERED, dcctlv1.Operation_DEMOTE
+
+	tests := []struct {
+		name   string
+		op     *dcctlv1.Operation
+		voters []coord.VoterState
+		want   check.Result
+		effect check.Effect
+		detail string
+	}{
+		{
+			name: "mark_not_written", op: opOf(mark, dcctlv1.Operation_Step_PENDING),
+			voters: []coord.VoterState{present(dcA, needing), present(dcB, needing), down(dcC)}, want: check.Pass,
+		},
+		{
+			name: "mark_written", op: opOf(mark, dcctlv1.Operation_Step_SUCCEEDED),
+			voters: []coord.VoterState{present(dcA, recovered), present(dcB, recovered), down(dcC)}, want: check.Pass,
+		},
+		{
+			name: "mark_may_be_held", op: opOf(mark, failed),
+			voters: []coord.VoterState{present(dcA, needing), present(dcB, needing), down(dcC)}, want: check.Fail,
+			effect: check.Confirm, detail: "abandon once every voter answers",
+		},
+		{
+			name: "mark_held_where_not_read", op: opOf(mark, failed),
+			voters: []coord.VoterState{down(dcA), present(dcB, needing), present(dcC, needing)}, want: check.Fail,
+			effect: check.Confirm, detail: "abandon once every voter answers",
+		},
+		{
+			name: "mark_held_without_majority", op: opOf(mark, failed),
+			voters: []coord.VoterState{present(dcA, recovered), present(dcB, needing), present(dcC, needing)}, want: check.Fail,
+			detail: "resume the operation",
+		},
+		{
+			name: "mark_held_with_quorum", op: opOf(mark, failed),
+			voters: []coord.VoterState{present(dcA, recovered), present(dcB, needing), down(dcC)}, want: check.Fail,
+			detail: "held by dc_a without a majority",
+		},
+		{
+			name: "mark_held_without_quorum", op: opOf(mark, failed),
+			voters: []coord.VoterState{present(dcA, recovered), down(dcB), down(dcC)}, want: check.Fail,
+			effect: check.Confirm, detail: "with exactly them in lost_voters",
+		},
+		{
+			name: "mark_written_majority_lost", op: opOf(mark, dcctlv1.Operation_Step_SUCCEEDED),
+			voters: []coord.VoterState{present(dcA, recovered), down(dcB), down(dcC)}, want: check.Pass,
+			detail: "on a majority of voters and stays",
+		},
+		{
+			name: "mark_held_by_majority", op: opOf(mark, failed),
+			voters: []coord.VoterState{present(dcA, recovered), present(dcB, recovered), down(dcC)}, want: check.Pass,
+			detail: "on a majority of voters and stays",
+		},
+		{
+			name: "mark_held_by_none", op: opOf(mark, failed),
+			voters: []coord.VoterState{present(dcA, needing), present(dcB, needing), present(dcC, needing)}, want: check.Pass,
+			detail: "nothing comes back",
+		},
+		{
+			name: "mark_split", op: opOf(mark, failed),
+			voters: []coord.VoterState{present(dcA, recovered), present(dcB, needing), present(dcC, raced)}, want: check.Pass,
+			detail: "a choice of a payload decides it",
+		},
+		{
+			name: "mark_record_moved_on", op: opOf(mark, failed),
+			voters: []coord.VoterState{down(dcA), present(dcB, later), present(dcC, later)}, want: check.Pass,
+			detail: "moved on to generation 6",
+		},
+		{
+			name: "demote_not_written", op: opOf(demote, dcctlv1.Operation_Step_PENDING),
+			voters: []coord.VoterState{present(dcA, clean), present(dcB, clean), down(dcC)}, want: check.Pass,
+		},
+		{
+			name: "demote_skipped", op: opOf(demote, dcctlv1.Operation_Step_SKIPPED),
+			voters: []coord.VoterState{present(dcA, needing), present(dcB, needing), down(dcC)}, want: check.Pass,
+		},
+		{
+			name: "demote_may_be_held", op: opOf(demote, failed),
+			voters: []coord.VoterState{present(dcA, clean), present(dcB, clean), down(dcC)}, want: check.Fail,
+			effect: check.Confirm, detail: "abandon once every voter answers",
+		},
+		{
+			name: "demote_held_without_majority", op: opOf(demote, failed),
+			voters: []coord.VoterState{present(dcA, marked), present(dcB, clean), present(dcC, clean)}, want: check.Fail,
+			detail: "resume the operation",
+		},
+		{
+			name: "demote_held_by_none", op: opOf(demote, failed),
+			voters: []coord.VoterState{present(dcA, clean), present(dcB, clean), present(dcC, clean)}, want: check.Pass,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := GenerationDetermined(tt.op, coord.Evaluate(tt.voters))
+			assert.Equal(t, tt.want, c.Result, c.Detail)
+			assert.Equal(t, cmp.Or(tt.effect, check.Block), c.Effect)
+			assert.Contains(t, c.Detail, tt.detail)
+			requireStruct(t, c)
+		})
+	}
+
+	arbiter := coord.VoterState{Name: coord.ArbiterName, Kind: coord.KindArbiter, Status: coord.StatusUnreachable, Err: errDown}
+	c := GenerationDetermined(opOf(mark, failed), coord.Evaluate([]coord.VoterState{present(dcA, needing), down(dcB), arbiter}))
+	assert.Equal(t, check.ConfirmLostVoters, c.Confirmation)
+	assert.Equal(t, []any{dcB, coord.ArbiterName}, c.Facts["unknown"])
+	assert.Equal(t, []check.Voter{{Datacenter: dcB}, {Arbiter: true}}, c.LostVoters)
+
+	decide := func(given check.Confirmations) check.Outcome { return check.Decide([]check.Check{c}, given).Outcome }
+	assert.Equal(t, check.NeedsConfirmation, decide(check.Confirmations{}))
+	assert.Equal(t, check.NeedsConfirmation, decide(check.Confirmations{Isolation: true}), "isolation is not lost_voters")
+	assert.Equal(t, check.NeedsConfirmation, decide(check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcB}}}), "a voter missing")
+	assert.Equal(t, check.NeedsConfirmation, decide(check.Confirmations{
+		LostVoters: []check.Voter{{Datacenter: dcB}, {Arbiter: true}, {Datacenter: dcC}},
+	}), "an extra voter")
+	assert.Equal(t, check.Allowed, decide(check.Confirmations{LostVoters: []check.Voter{{Arbiter: true}, {Datacenter: dcB}}}))
+
+	c = GenerationDetermined(opOf(mark, failed), coord.Evaluate([]coord.VoterState{present(dcA, recovered), present(dcB, needing), down(dcC)}))
+	assert.Equal(t, check.Blocked, check.Decide([]check.Check{c}, check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcC}}}).Outcome,
+		"a holder that answers is resumed, lost voters notwithstanding")
 }
 
 func TestOpStepsKnown(t *testing.T) {

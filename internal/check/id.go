@@ -85,9 +85,12 @@ const (
 	// OpNotRolledBack fails on an operation some of whose steps were rolled back, or
 	// whose rollback failed: running it forward would skip the undone steps.
 	OpNotRolledBack ID = "op.not_rolled_back"
-	// OpGenerationDetermined needs [ConfirmIsolation] to abandon an operation whose
-	// new generation voters that do not answer may hold, which would make it
-	// committed.
+	// OpGenerationDetermined needs [ConfirmIsolation] to abandon a switch or a
+	// failover whose new generation voters that do not answer may hold, which
+	// would make it committed, and [ConfirmLostVoters] to abandon an operation
+	// whose write is never reverted while voters may hold it unseen, as they
+	// could bring it back. It blocks the abandon of such a write that voters
+	// that answer hold, which is resumed instead.
 	OpGenerationDetermined ID = "op.generation_determined"
 	OpPointOfNoReturn      ID = "op.point_of_no_return"
 	ResolveConflict        ID = "resolve.conflict"
