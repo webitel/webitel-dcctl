@@ -358,11 +358,11 @@ func readStatus(conn net.Conn) (int, error) {
 	return resp.StatusCode, resp.Body.Close()
 }
 
-func TestHTTPMaxConns(t *testing.T) {
-	rt := newTestRuntime(t, testConfig(newTestPKI(t)), &fakeStatus{})
-	start(t, rt)
-
-	addr := rt.httpLn.Addr().String()
+// saturateHTTP fills the connections of listen.http at addr: maxHTTPConns
+// answered ones, held by keep-alive, and one past the limit with a request
+// sent.
+func saturateHTTP(t *testing.T, addr string) (conns []net.Conn, extra net.Conn) {
+	t.Helper()
 
 	dial := func() net.Conn {
 		var d net.Dialer
@@ -376,9 +376,8 @@ func TestHTTPMaxConns(t *testing.T) {
 		return conn
 	}
 
-	// A response proves the server accepted the connection; keep-alive holds
-	// it open.
-	conns := make([]net.Conn, maxHTTPConns)
+	// A response proves the server accepted the connection.
+	conns = make([]net.Conn, maxHTTPConns)
 	for i := range conns {
 		conns[i] = dial()
 		rawGet(t, conns[i])
@@ -388,8 +387,17 @@ func TestHTTPMaxConns(t *testing.T) {
 		require.Equal(t, http.StatusNotFound, code)
 	}
 
-	extra := dial()
+	extra = dial()
 	rawGet(t, extra)
+
+	return conns, extra
+}
+
+func TestHTTPMaxConns(t *testing.T) {
+	rt := newTestRuntime(t, testConfig(newTestPKI(t)), &fakeStatus{})
+	start(t, rt)
+
+	conns, extra := saturateHTTP(t, rt.httpLn.Addr().String())
 
 	// The server never reads a connection past the limit, so the wait ends
 	// only by the deadline.
@@ -404,6 +412,24 @@ func TestHTTPMaxConns(t *testing.T) {
 	code, err := readStatus(extra)
 	require.NoError(t, err, "a closed connection frees its place")
 	assert.Equal(t, http.StatusNotFound, code)
+}
+
+func TestHTTPSaturatedShutdown(t *testing.T) {
+	cfg := testConfig(newTestPKI(t))
+	cfg.StopTimeout = 20 * time.Second
+
+	rt := newTestRuntime(t, cfg, &fakeStatus{})
+	stop := start(t, rt)
+
+	saturateHTTP(t, rt.httpLn.Addr().String())
+
+	began := time.Now()
+
+	require.NoError(t, stop())
+
+	// Run cuts a stop that outlasts StopTimeout and still returns nil, so
+	// only the time shows a blocked shutdown.
+	assert.Less(t, time.Since(began), cfg.StopTimeout/2)
 }
 
 // freeAddr returns a loopback address with a port that was free a moment ago.
