@@ -497,6 +497,242 @@ func TestAbandon(t *testing.T) {
 	assert.Equal(t, "operations/op7", reqs[1].GetName())
 }
 
+func TestAbandonLostVoters(t *testing.T) {
+	voters := []*dcctlv1.VoterRef{datacenterVoter("datacenters/dc_a"), arbiterVoter(), datacenterVoter("")}
+	asks := func() *dcctlv1.Check { return lostVotersCheck("op.generation_determined", voters...) }
+	done := testOperation("op7", dcctlv1.Operation_ABANDONED)
+	refused := func(checks ...*dcctlv1.Check) step {
+		return failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", checks...))
+	}
+
+	setup := func(t *testing.T, stdin string, steps ...step) *env {
+		t.Helper()
+
+		e := newEnv(t)
+		e.stdin = stdin
+		e.api.getOperation = func(*dcctlv1.GetOperationRequest) (*dcctlv1.Operation, error) { return interrupted(), nil }
+		e.script(steps...)
+
+		return e
+	}
+
+	assertSet := func(t *testing.T, want, got []*dcctlv1.VoterRef) {
+		t.Helper()
+
+		require.Len(t, got, len(want))
+
+		for i, v := range want {
+			assert.True(t, proto.Equal(v, got[i]), "%v", got[i])
+		}
+	}
+
+	t.Run("consent_sends_the_set_of_the_check", func(t *testing.T) {
+		e := setup(t, "y\ndc_b\n", refused(asks()), answer(planOf(asks())), answer(done))
+
+		res := e.run("abandon", "op7")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+
+		for _, want := range []string{"  dc_a\n", "  arbiter\n", "  Consul (stretch)\n", "may bring the abandoned write back"} {
+			assert.Contains(t, res.stderr, want)
+		}
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		require.Len(t, reqs, 3)
+		assert.Empty(t, reqs[0].GetConfirmation().GetLostVoters())
+		assert.True(t, reqs[1].GetValidateOnly())
+		assert.False(t, reqs[2].GetValidateOnly())
+		assertSet(t, voters, reqs[2].GetConfirmation().GetLostVoters())
+	})
+
+	t.Run("flag_answers_without_asking", func(t *testing.T) {
+		e := setup(t, "dc_b\n", refused(asks()), answer(planOf(asks())), answer(done))
+
+		res := e.run("abandon", "op7", "--confirm-lost-voters")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+		assert.NotContains(t, res.stderr, "Confirm these voters")
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		require.Len(t, reqs, 3)
+		assertSet(t, voters, reqs[2].GetConfirmation().GetLostVoters())
+	})
+
+	for _, tt := range []struct {
+		name  string
+		stdin string
+	}{
+		{"decline", "n\n"},
+		{"no_input", ""},
+	} {
+		t.Run(tt.name+"_sends_nothing", func(t *testing.T) {
+			e := setup(t, tt.stdin, refused(asks()))
+
+			res := e.run("abandon", "op7")
+
+			assert.Equal(t, ExitFailed, res.code)
+			assertNoStart(t, e, rpcAbandon)
+
+			for _, r := range requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon) {
+				assert.Empty(t, r.GetConfirmation().GetLostVoters())
+			}
+		})
+	}
+
+	t.Run("yes_without_the_flag_names_it", func(t *testing.T) {
+		e := setup(t, "", refused(asks()))
+
+		res := e.run("abandon", "op7", "--yes")
+
+		assert.Equal(t, ExitFailed, res.code)
+		assert.Contains(t, res.stderr, "needs --confirm-lost-voters: op.generation_determined")
+		assert.Contains(t, res.stderr, "pass --confirm-lost-voters")
+		assert.Len(t, e.api.requests(rpcAbandon), 1)
+	})
+
+	t.Run("yes_with_the_flag_sends_the_set", func(t *testing.T) {
+		e := setup(t, "", refused(asks()), answer(done))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-lost-voters")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		require.Len(t, reqs, 2)
+		assert.Empty(t, reqs[0].GetConfirmation().GetLostVoters(), "the first call is without voters")
+		assert.False(t, reqs[1].GetValidateOnly())
+		assertSet(t, voters, reqs[1].GetConfirmation().GetLostVoters())
+	})
+
+	t.Run("yes_with_the_flag_and_no_need_sends_none", func(t *testing.T) {
+		e := setup(t, "", answer(done))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-lost-voters")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		require.Len(t, reqs, 1)
+		assert.Empty(t, reqs[0].GetConfirmation().GetLostVoters())
+	})
+
+	t.Run("different_sets_are_an_error", func(t *testing.T) {
+		other := lostVotersCheck("op.other", datacenterVoter("datacenters/dc_b"))
+		e := setup(t, "y\ndc_b\n", refused(asks(), other))
+
+		res := e.run("abandon", "op7", "--confirm-lost-voters")
+
+		assert.Equal(t, ExitFailed, res.code)
+		assert.Contains(t, res.stderr, "different sets of lost voters")
+		assertNoStart(t, e, rpcAbandon)
+	})
+
+	t.Run("yes_with_different_sets_does_not_retry", func(t *testing.T) {
+		other := lostVotersCheck("op.other", datacenterVoter("datacenters/dc_b"))
+		e := setup(t, "", refused(asks(), other))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-lost-voters")
+
+		assert.Equal(t, ExitFailed, res.code)
+		assert.Contains(t, res.stderr, "different sets of lost voters")
+		assert.NotContains(t, res.stderr, "needs --confirm-lost-voters")
+		assert.Len(t, e.api.requests(rpcAbandon), 1)
+	})
+
+	t.Run("yes_warns_before_the_retry", func(t *testing.T) {
+		e := setup(t, "", refused(asks()), answer(done))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-lost-voters")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+		assert.Contains(t, res.stderr, "Confirming as lost: dc_a, arbiter, Consul (stretch)")
+		assert.Contains(t, res.stderr, "may bring the abandoned write back")
+	})
+
+	t.Run("yes_refused_again_with_a_changed_set_stops", func(t *testing.T) {
+		changed := lostVotersCheck("op.generation_determined", datacenterVoter("datacenters/dc_b"))
+		e := setup(t, "", refused(asks()), refused(changed))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-lost-voters")
+
+		assert.Equal(t, ExitFailed, res.code)
+		assert.Len(t, e.api.requests(rpcAbandon), 2)
+	})
+
+	t.Run("yes_sends_both_with_isolation", func(t *testing.T) {
+		iso := isolationCheck(nil)
+		e := setup(t, "", refused(asks(), iso), answer(done))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-isolation", "--confirm-lost-voters")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		require.Len(t, reqs, 2)
+		assert.True(t, reqs[1].GetConfirmation().GetIsolation())
+		assertSet(t, voters, reqs[1].GetConfirmation().GetLostVoters())
+	})
+
+	t.Run("yes_does_not_retry_without_a_flag_for_the_rest", func(t *testing.T) {
+		e := setup(t, "", refused(asks(), isolationCheck(nil)))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-lost-voters")
+
+		assert.Equal(t, ExitFailed, res.code)
+		assert.Contains(t, res.stderr, "pass --confirm-isolation")
+		assert.Len(t, e.api.requests(rpcAbandon), 1)
+	})
+
+	t.Run("dry_run_without_the_flag_lists_it", func(t *testing.T) {
+		e := setup(t, "", refused(asks()))
+
+		res := e.run("abandon", "op7", "--dry-run")
+
+		assert.Equal(t, ExitFailed, res.code)
+		assert.Contains(t, res.stderr, "--confirm-lost-voters")
+		assertNoStart(t, e, rpcAbandon)
+	})
+
+	t.Run("dry_run_with_the_flag_sends_the_set", func(t *testing.T) {
+		e := setup(t, "", refused(asks()), answer(planOf(asks())))
+
+		res := e.run("abandon", "op7", "--dry-run", "--confirm-lost-voters")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		require.Len(t, reqs, 2)
+		assert.True(t, reqs[1].GetValidateOnly())
+		assertSet(t, voters, reqs[1].GetConfirmation().GetLostVoters())
+		assertNoStart(t, e, rpcAbandon)
+	})
+
+	t.Run("unknown_type_is_sent_as_it_is", func(t *testing.T) {
+		weird := &dcctlv1.VoterRef{Type: 9, Datacenter: "datacenters/dc_x"}
+		e := setup(t, "", refused(lostVotersCheck("op.generation_determined", weird)), answer(done))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-lost-voters")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		require.Len(t, reqs, 2)
+		assertSet(t, []*dcctlv1.VoterRef{weird}, reqs[1].GetConfirmation().GetLostVoters())
+	})
+
+	t.Run("changed_set_is_asked_again", func(t *testing.T) {
+		changed := lostVotersCheck("op.generation_determined", datacenterVoter("datacenters/dc_b"))
+		e := setup(t, "y\ny\ndc_b\n", refused(asks()), answer(planOf(changed)), answer(planOf(changed)), answer(done))
+
+		res := e.run("abandon", "op7")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		assertSet(t, []*dcctlv1.VoterRef{datacenterVoter("datacenters/dc_b")}, reqs[len(reqs)-1].GetConfirmation().GetLostVoters())
+	})
+}
+
 func TestStartIsRepeatedWithTheSameRequestID(t *testing.T) {
 	unavailable := failWith(errinfo.Error(errors.New("the leading instance did not answer in time", errinfo.WithReason(errinfo.ReasonLeaderUnavailable))))
 
