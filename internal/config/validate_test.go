@@ -1,6 +1,7 @@
 package config
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -32,6 +33,11 @@ func TestServeValidate_valid(t *testing.T) {
 		{name: "ui_dir", mutate: func(c *Serve) { c.UI.Dir = "/usr/share/webitel-dcctl/ui" }},
 		{name: "consul_server_hostname", mutate: func(c *Serve) { c.Consul.Servers[1].Address = "consul.dc-b.example:8500" }},
 		{name: "datacenter_with_reserved_prefix", mutate: func(c *Serve) { c.Datacenter, c.Consul.Servers[0].Datacenter = "consul_a", "consul_a" }},
+		{name: "datacenter_63_characters", mutate: func(c *Serve) {
+			c.Datacenter = strings.Repeat("a", 63)
+			c.Consul.Servers[0].Datacenter = c.Datacenter
+		}},
+		{name: "datacenter_with_hyphen_and_upper_case", mutate: func(c *Serve) { c.Datacenter, c.Consul.Servers[0].Datacenter = "DC-A", "DC-A" }},
 		{name: "patroni_endpoints_on_stretch", mutate: func(c *Serve) {
 			c.Profile, c.Arbiter.Address = ProfileStretch, ""
 			c.Patroni.Endpoints = []string{"10.1.0.11:8008", "pg-b1.example:8008"}
@@ -131,6 +137,10 @@ func TestServeValidate_invalid(t *testing.T) {
 		{"consul_server_datacenter_consul", func(c *Serve) { c.Consul.Servers[1].Datacenter = "consul" }, `consul.servers[1].datacenter: "consul" is one of the reserved names arbiter, consul (case-insensitive)`},
 		{"consul_server_datacenter_reserved_upper_case", func(c *Serve) { c.Consul.Servers[0].Datacenter = "Consul" }, `consul.servers[0].datacenter: "Consul" is one of the reserved names arbiter, consul (case-insensitive)`},
 		{"datacenter_reserved", func(c *Serve) { c.Datacenter, c.Consul.Servers[0].Datacenter = "ARBITER", "ARBITER" }, `consul.servers[0].datacenter: "ARBITER" is one of the reserved names arbiter, consul (case-insensitive)`},
+		{"consul_server_datacenter_dot", func(c *Serve) { c.Consul.Servers[1].Datacenter = "dc.b" }, `consul.servers[1].datacenter: "dc.b" does not match ^[A-Za-z0-9_-]{1,63}$`},
+		{"consul_server_datacenter_slash", func(c *Serve) { c.Consul.Servers[1].Datacenter = "dc/b" }, `consul.servers[1].datacenter: "dc/b" does not match ^[A-Za-z0-9_-]{1,63}$`},
+		{"consul_server_datacenter_space", func(c *Serve) { c.Consul.Servers[1].Datacenter = "dc b" }, `consul.servers[1].datacenter: "dc b" does not match ^[A-Za-z0-9_-]{1,63}$`},
+		{"consul_server_datacenter_too_long", func(c *Serve) { c.Consul.Servers[1].Datacenter = strings.Repeat("b", 64) }, `consul.servers[1].datacenter: "` + strings.Repeat("b", 64) + `" does not match ^[A-Za-z0-9_-]{1,63}$`},
 
 		{"patroni_scope_empty", func(c *Serve) { c.Patroni.Scope = "" }, "patroni.scope: must not be empty"},
 		{"patroni_password_without_username", func(c *Serve) { c.Patroni.Username = "" }, "patroni.username: must be set together with patroni.password"},
@@ -186,6 +196,28 @@ func TestServeValidate_invalid(t *testing.T) {
 			tt.mutate(cfg)
 
 			assert.ErrorContains(t, cfg.Validate(), tt.want)
+		})
+	}
+}
+
+// A bad datacenter name set as both datacenter and consul.servers[].datacenter is one
+// violation, of the consul server.
+func TestServeValidate_datacenterNameOneViolation(t *testing.T) {
+	tests := []struct {
+		name       string
+		datacenter string
+		want       string
+	}{
+		{"dot", "dc.a", `consul.servers[0].datacenter: "dc.a" does not match ^[A-Za-z0-9_-]{1,63}$`},
+		{"slash", "dc/a", `consul.servers[0].datacenter: "dc/a" does not match ^[A-Za-z0-9_-]{1,63}$`},
+		{"reserved", "Arbiter", `consul.servers[0].datacenter: "Arbiter" is one of the reserved names arbiter, consul (case-insensitive)`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := validServe(t)
+			cfg.Datacenter, cfg.Consul.Servers[0].Datacenter = tt.datacenter, tt.datacenter
+
+			assert.EqualError(t, cfg.Validate(), tt.want)
 		})
 	}
 }

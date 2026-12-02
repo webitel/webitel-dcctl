@@ -298,9 +298,21 @@ func (v *violations) consul(c Consul) {
 		key := fmt.Sprintf("consul.servers[%d]", i)
 		v.hostPort(key+".address", s.Address)
 
-		if v.required(key+".datacenter", s.Datacenter) && reservedDatacenter(s.Datacenter) {
-			v.add(key+".datacenter", "%q is one of the reserved names %s (case-insensitive)", s.Datacenter, strings.Join(reservedDatacenters, ", "))
+		if v.required(key+".datacenter", s.Datacenter) {
+			v.datacenterName(key+".datacenter", s.Datacenter)
 		}
+	}
+}
+
+// datacenterID is what the API accepts as {datacenter} in datacenters/{datacenter}.
+var datacenterID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,63}$`)
+
+func (v *violations) datacenterName(key, name string) {
+	switch {
+	case !datacenterID.MatchString(name):
+		v.add(key, "%q does not match %s", name, datacenterID)
+	case reservedDatacenter(name):
+		v.add(key, "%q is one of the reserved names %s (case-insensitive)", name, strings.Join(reservedDatacenters, ", "))
 	}
 }
 
