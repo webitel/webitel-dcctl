@@ -3,10 +3,13 @@ package coord_test
 import (
 	"crypto/tls"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -350,4 +353,46 @@ func TestNewVoters(t *testing.T) {
 		_, err = coord.NewVoters(config.ProfileWarmStandby, stale, nil)
 		require.Error(t, err, "a read of a server without a leader would vote")
 	})
+}
+
+// serveConfig is a valid serve config with the datacenters dc_a and dc_b.
+const serveConfig = `
+profile: warm_standby
+datacenter: dc_a
+listen:
+  http: 127.0.0.1:10022
+  peer: 10.1.0.81:10023
+  health: 127.0.0.1:10025
+tls:
+  ca: /etc/ssl/app/ca.pem
+  cert: /etc/ssl/app/node.pem
+  key: /etc/ssl/app/node-key.pem
+auth:
+  users:
+    - name: support
+      password_hash: "$2b$04$AUJV.yvHyWu9LFhtKITeVe9BxDVcAbATExWTJydZmwFgjLQTijFUW"
+      role: operator
+consul:
+  node_meta_key: webitel_datacenter
+  servers:
+    - address: 10.1.0.89:8500
+      datacenter: dc_a
+    - address: 10.2.0.89:8500
+      datacenter: dc_b
+patroni:
+  scope: webitel-postgres
+`
+
+// The serve config rejects a datacenter that has the name of a voter that is not a
+// datacenter's KV.
+func TestVoterNamesAreReservedDatacenters(t *testing.T) {
+	for _, name := range []string{coord.ArbiterName, coord.StretchName} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.yaml")
+			require.NoError(t, os.WriteFile(path, []byte(strings.ReplaceAll(serveConfig, "dc_b", name)), 0o600))
+
+			_, err := config.LoadServe(path)
+			assert.ErrorContains(t, err, fmt.Sprintf("consul.servers[1].datacenter: %q is one of the reserved names", name))
+		})
+	}
 }
