@@ -91,6 +91,59 @@ func printStatus(w io.Writer, st *dcctlv1.Status) {
 		_, _ = fmt.Fprintln(w)
 		printDatacenters(w, st.GetDatacenters())
 	}
+
+	printStateRecords(w, st)
+}
+
+// printStateRecords writes the state records of the status as a table: the
+// uncommitted ones, the sides of a conflict and the payloads of a split, with
+// the effective record for comparison. A status without them writes nothing.
+func printStateRecords(w io.Writer, st *dcctlv1.Status) {
+	type kindRecord struct {
+		kind   string
+		record *dcctlv1.StateRecord
+	}
+
+	var rows []kindRecord
+
+	for _, r := range st.GetUncommittedRecords() {
+		rows = append(rows, kindRecord{"uncommitted", r})
+	}
+
+	for _, r := range st.GetConflictRecords() {
+		rows = append(rows, kindRecord{"conflict", r})
+	}
+
+	for _, r := range st.GetPayloadSplitRecords() {
+		kind := "split"
+		if isEffective(st, r) {
+			kind = "split, effective"
+		}
+
+		rows = append(rows, kindRecord{kind, r})
+	}
+
+	if len(rows) == 0 {
+		return
+	}
+
+	if r := st.GetEffectiveRecord(); r != nil {
+		rows = append([]kindRecord{{"effective", r}}, rows...)
+	}
+
+	_, _ = fmt.Fprintln(w)
+
+	tw := newTable(w)
+
+	row(tw, "KIND", "GENERATION/REVISION", "ACTIVE", "FORCED", "OPERATION", "VOTERS", "UPDATED")
+
+	for _, kr := range rows {
+		r := kr.record
+		row(tw, kr.kind, fmt.Sprintf("%d/%d", r.GetGeneration(), r.GetRevision()), dash(shortName(r.GetActiveDatacenter())),
+			yesNo(r.GetForced()), dash(shortName(r.GetOperation())), holdersText(r), timeOf(r.GetUpdateTime()))
+	}
+
+	_ = tw.Flush()
 }
 
 func lagText(v *int64) string {
