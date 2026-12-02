@@ -404,6 +404,13 @@ func TestAbandonable(t *testing.T) {
 
 	c = GenerationDetermined(initialize, coord.Evaluate([]coord.VoterState{absent(dcA), down(dcB)}))
 	assert.Equal(t, []check.Voter{{Datacenter: dcB}}, c.LostVoters, "a KV without the key holds nothing of an initialization")
+
+	c = GenerationDetermined(initialize, coord.Evaluate([]coord.VoterState{down(coord.StretchName)}))
+	assert.Equal(t, []any{coord.StretchName}, c.Facts["unknown"])
+	assert.Equal(t, []check.Voter{{}}, c.LostVoters, "the Consul of stretch has no datacenter")
+	assert.Equal(t, check.Allowed, check.Decide([]check.Check{c}, check.Confirmations{LostVoters: []check.Voter{{}}}).Outcome)
+	assert.Equal(t, check.NeedsConfirmation,
+		check.Decide([]check.Check{c}, check.Confirmations{LostVoters: []check.Voter{{Datacenter: coord.StretchName}}}).Outcome)
 }
 
 // The needs_recovery a demotion or a mark-recovered writes is never reverted by an
@@ -432,6 +439,8 @@ func TestAbandonable_recovery(t *testing.T) {
 	recovered.Revision, marked.Revision = 1, 1
 	raced := needing
 	raced.Revision, raced.PatroniTimeline = 1, 4
+	forcedRecovered := recovered
+	forcedRecovered.Forced = true
 	later := state(6, dcB)
 
 	const failed = dcctlv1.Operation_Step_FAILED
@@ -498,6 +507,11 @@ func TestAbandonable_recovery(t *testing.T) {
 			name: "mark_split", op: opOf(mark, failed),
 			voters: []coord.VoterState{present(dcA, recovered), present(dcB, needing), present(dcC, raced)}, want: check.Pass,
 			detail: "a choice of a payload decides it",
+		},
+		{
+			name: "mark_held_forced_without_quorum", op: opOf(mark, failed),
+			voters: []coord.VoterState{present(dcA, forcedRecovered), down(dcB), down(dcC)}, want: check.Fail,
+			effect: check.Confirm, detail: "with exactly them in lost_voters",
 		},
 		{
 			name: "mark_split_with_lost_voter", op: opOf(mark, failed),

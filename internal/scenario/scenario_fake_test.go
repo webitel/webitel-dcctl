@@ -803,6 +803,19 @@ func (f *fakeJournal) abandoned(op string) map[string]any {
 // the abandon takes the lock.
 const abandonChecked = "abandon checked"
 
+// abandonCheck is op.generation_determined of the abandon of the stored operation, on the
+// voters read now; the hook abandonChecked runs after it.
+func (f fakePreflight) abandonCheck(ctx context.Context) (check.Check, error) {
+	view, err := f.view(ctx)
+	if err != nil {
+		return check.Check{}, err
+	}
+
+	c := preflight.GenerationDetermined(f.op(), view)
+
+	return c, f.w.react(ctx, abandonChecked)
+}
+
 // fakePreflight decides the confirmations as the sets of warm_standby do, on the
 // infrastructure of w: a failover always needs the isolation confirmed, and not_max_lsn
 // when a standby other than dc_a, the datacenter the tests fail over from, received
@@ -877,16 +890,12 @@ func (f fakePreflight) Run(ctx context.Context, req preflight.Request) (check.Ve
 
 		cs = append(cs, more...)
 	case preflight.Abandon:
-		view, err := f.view(ctx)
+		c, err := f.abandonCheck(ctx)
 		if err != nil {
 			return check.Verdict{}, err
 		}
 
-		cs = append(cs, preflight.GenerationDetermined(f.op(), view))
-
-		if err := f.w.react(ctx, abandonChecked); err != nil {
-			return check.Verdict{}, err
-		}
+		cs = append(cs, c)
 	case preflight.Choose, preflight.Reseed:
 		more, err := f.recordChecks(ctx, req)
 		if err != nil {

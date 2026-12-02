@@ -412,6 +412,37 @@ func TestInitialize_stretch(t *testing.T) {
 	})
 }
 
+// In stretch the one Consul is the voter that may hold the record unseen: the abandon
+// passes with it confirmed lost as the Consul without a datacenter.
+func TestInitialize_stretchAbandonWithLostConsul(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newStretchWorld(t)
+		w.clearState()
+
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		id := w.interruptWrite(e, w.initPlan(dcA))
+
+		w.voters[0].set(func(v *fakeVoter) { v.getErr = unreachable() })
+		w.letWritesThrough()
+
+		w.abandonRefusedWith(e, id, check.Confirmations{})
+		w.abandonRefusedWith(e, id, check.Confirmations{LostVoters: []check.Voter{{Datacenter: coord.StretchName}}})
+
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{
+			Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{}}},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+		assert.Equal(t, []any{coord.StretchName}, w.journal.abandoned(op.GetName())["lost_voters"])
+	})
+}
+
 func TestInitializePlan(t *testing.T) {
 	w := newBlankWorld(t)
 
