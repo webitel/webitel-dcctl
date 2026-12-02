@@ -5,7 +5,9 @@ import (
 	"crypto/tls"
 	"errors"
 	"net"
+	"os"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -159,6 +161,75 @@ func TestClientCertRejectedByServer(t *testing.T) {
 
 	_, err := c.Get(t.Context(), arbiter.RecordState)
 	requireReasonOf(t, err, source.ReasonTLS)
+}
+
+// failConn fails every Read with err and every Write with writeErr, or with
+// err when that is nil.
+type failConn struct {
+	net.Conn
+
+	err      error
+	writeErr error
+}
+
+func (f failConn) Read([]byte) (int, error) { return 0, f.err }
+
+func (f failConn) Write([]byte) (int, error) {
+	if f.writeErr != nil {
+		return 0, f.writeErr
+	}
+
+	return 0, f.err
+}
+
+func TestRecordingConnClassifiesBrokenConnection(t *testing.T) {
+	opErr := func(op string, errno syscall.Errno) error {
+		return &net.OpError{Op: op, Err: os.NewSyscallError(op, errno)}
+	}
+
+	tests := []struct {
+		name  string
+		err   error
+		read  bool
+		heard bool
+		want  source.Reason
+	}{
+		{"pipe_before_server_spoke", opErr("write", syscall.EPIPE), false, false, source.ReasonTLS},
+		{"reset_before_server_spoke", opErr("write", syscall.ECONNRESET), false, false, source.ReasonTLS},
+		{"reset_on_read_before_server_spoke", opErr("read", syscall.ECONNRESET), true, false, source.ReasonTLS},
+		{"reset_after_server_spoke", opErr("write", syscall.ECONNRESET), false, true, source.ReasonHTTP},
+		{"timeout_before_server_spoke", os.ErrDeadlineExceeded, false, false, source.ReasonTimeout},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			conn, c := arbiter.NewRecordingConn("arbiter:1", failConn{err: tt.err}, tt.heard)
+
+			if tt.read {
+				_, _ = conn.Read(make([]byte, 1))
+			} else {
+				_, _ = conn.Write([]byte("x"))
+			}
+
+			require.Error(t, c.LastConnErr())
+
+			got, ok := source.ReasonOf(source.Classify("arbiter:1", c.LastConnErr()))
+			require.True(t, ok)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestRecordingConnKeepsFirstError(t *testing.T) {
+	alert := &net.OpError{Op: "remote error", Err: errors.New("tls: unknown certificate authority")}
+	pipe := &net.OpError{Op: "write", Err: os.NewSyscallError("write", syscall.EPIPE)}
+
+	conn, c := arbiter.NewRecordingConn("arbiter:1", failConn{err: alert, writeErr: pipe}, false)
+
+	_, _ = conn.Read(make([]byte, 1))
+	_, _ = conn.Write([]byte("x"))
+
+	assert.Equal(t, error(alert), c.LastConnErr(), "the alert is not replaced by the broken pipe")
 }
 
 // silentListener accepts connections and never answers.

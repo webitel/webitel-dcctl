@@ -9,6 +9,7 @@ import (
 	"net"
 	"strconv"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"google.golang.org/grpc"
@@ -327,27 +328,72 @@ func (r recordingCreds) ClientHandshake(ctx context.Context, authority string, r
 
 	r.c.lastConnErr.Store(nil)
 
-	return recordingConn{Conn: conn, c: r.c}, info, nil
+	return newRecordingConn(conn, r.c), info, nil
 }
 
 func (r recordingCreds) Clone() credentials.TransportCredentials {
 	return recordingCreds{TransportCredentials: r.TransportCredentials.Clone(), c: r.c}
 }
 
-// recordingConn keeps why a connection broke. With TLS 1.3 the server
-// rejects the client certificate after the handshake, so its alert is
-// the first read.
+// recordingConn keeps why a connection broke, the first error only. With
+// TLS 1.3 the server rejects the client certificate after the handshake: the
+// client sees the rejection as an alert on its first read, or as a reset or
+// a broken pipe when the server closes before the alert is read.
 type recordingConn struct {
 	net.Conn
 
 	c *Client
+	// heard is set once the server has sent anything after the handshake. A
+	// gRPC server sends its SETTINGS right after the handshake, so a server
+	// that has not spoken yet is one that closed the connection instead.
+	heard *atomic.Bool
+	// recorded is set by the first error kept for the connection.
+	recorded *atomic.Bool
+}
+
+func newRecordingConn(conn net.Conn, c *Client) recordingConn {
+	return recordingConn{Conn: conn, c: c, heard: new(atomic.Bool), recorded: new(atomic.Bool)}
 }
 
 func (r recordingConn) Read(b []byte) (int, error) {
 	n, err := r.Conn.Read(b)
+	if n > 0 {
+		r.heard.Store(true)
+	}
+
 	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, net.ErrClosed) {
-		r.c.lastConnErr.Store(&err)
+		r.record(err)
 	}
 
 	return n, err
+}
+
+func (r recordingConn) Write(b []byte) (int, error) {
+	n, err := r.Conn.Write(b)
+	if err != nil && !errors.Is(err, net.ErrClosed) {
+		r.record(err)
+	}
+
+	return n, err
+}
+
+func (r recordingConn) record(err error) {
+	if r.recorded.CompareAndSwap(false, true) {
+		err = r.tlsIfRejected(err)
+		r.c.lastConnErr.Store(&err)
+	}
+}
+
+// tlsIfRejected returns err, or a TLS failure when err is a reset or a
+// broken pipe on a connection the server has not spoken on yet.
+func (r recordingConn) tlsIfRejected(err error) error {
+	if r.heard.Load() || !errors.Is(err, syscall.ECONNRESET) && !errors.Is(err, syscall.EPIPE) {
+		return err
+	}
+
+	return &source.Error{
+		Endpoint: r.c.addr,
+		Reason:   source.ReasonTLS,
+		Err:      fmt.Errorf("server closed the connection right after the handshake, it may have rejected the client certificate: %w", err),
+	}
 }
