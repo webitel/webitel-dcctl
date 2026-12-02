@@ -318,14 +318,18 @@ type AbandonOperationRequest struct {
 	// The abandon of such an operation passes without a confirmation when
 	// its write can no longer come back: an INITIALIZE that is committed; a
 	// DEMOTE or MARK_RECOVERED whose change a majority holds, or whose
-	// generation the voters moved on from; a CHOOSE_STATE_RECORD the resume
-	// can no longer write as the record moved on, once every voter answers.
+	// generation the voters moved on from, or, once every voter answers,
+	// whose revision the voters hold in different payloads, which a
+	// CHOOSE_STATE_RECORD decides; a CHOOSE_STATE_RECORD the resume can no
+	// longer write as the record moved on, once every voter answers.
 	// Otherwise it is refused, and the operation is resumed instead, while:
 	//
 	//   - RESOLVE_CONFLICT: a voter that answers holds its record;
 	//   - INITIALIZE: a voter that answers holds its record;
-	//   - CHOOSE_STATE_RECORD, DEMOTE, MARK_RECOVERED: a voter that answers
-	//     holds the write and the voters that answer are a quorum;
+	//   - CHOOSE_STATE_RECORD: a voter that answers holds the payload the
+	//     resume can still write, and the voters that answer are a quorum;
+	//   - DEMOTE, MARK_RECOVERED: a voter that answers holds the write and the
+	//     voters that answer are a quorum;
 	//   - RESEED_VOTER: the Consul KV of the target holds the copy; no other
 	//     voter counts.
 	//
@@ -334,7 +338,8 @@ type AbandonOperationRequest struct {
 	// or, for a RESOLVE_CONFLICT, their Consul KV lost the key, the abandon
 	// needs exactly them in `lost_voters`; for a RESEED_VOTER, that is the
 	// Consul KV of the target when it does not answer. Holders that answer
-	// keep the write. The abandon passes when no voter holds the write or may
+	// keep the write. Otherwise, while a voter that answers holds the write,
+	// the abandon is refused; it passes when no voter holds the write or may
 	// hold it.
 	Confirmation *Confirmation `protobuf:"bytes,2,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// Run the preflight only.
