@@ -483,6 +483,121 @@ describe('resume and abandon', () => {
 	});
 });
 
+describe('lost voters of an abandon', () => {
+	const openAbandon = (variant: ActionVariant) =>
+		open(variant, { kind: 'abandon', operation: interrupted });
+	const voterTexts = (mounted: Mounted) =>
+		mounted.wrapper
+			.findAll('[data-test="lost-voter"]')
+			.map((item) => item.text());
+	const ticked = (mounted: Mounted) =>
+		(
+			mounted.wrapper.find('[data-test="confirm-lost_voters"] input')
+				.element as HTMLInputElement
+		).checked;
+
+	it('shows the voters of the check and the warning, the arbiter by name', async () => {
+		const mounted = await openAbandon('lost-voters');
+		await until(mounted, 'confirm-lost_voters');
+
+		expect(voterTexts(mounted)).toEqual(['dc_b', 'arbiter']);
+		expect(find(mounted, 'lost-voters-warning').text()).toContain(
+			'may bring the abandoned write back',
+		);
+		expect(runDisabled(mounted)).toBe(true);
+	});
+
+	it('shows the Consul of stretch for a datacenter voter without a datacenter', async () => {
+		const mounted = await openAbandon('lost-voters-stretch');
+		await until(mounted, 'confirm-lost_voters');
+
+		expect(voterTexts(mounted)).toEqual(['cluster Consul']);
+	});
+
+	it('is refused by the dry run, then goes through with exactly the set shown', async () => {
+		const mounted = await openAbandon('lost-voters');
+		await until(mounted, 'action-outcome-confirm');
+		await accept(mounted, 'lost_voters');
+		expect(runDisabled(mounted)).toBe(false);
+
+		await run(mounted);
+		await waitForLazy(() =>
+			expect(mounted.wrapper.emitted('done')).toHaveLength(1),
+		);
+		expect(posted).toHaveLength(2);
+		expect(posted[0].body).toMatchObject({ validate_only: true });
+		expect(posted[0].body).not.toHaveProperty('confirmation');
+		expect(posted[1].url).toBe(
+			'/dcctl/api/v1/operations/switch-interrupted:abandon',
+		);
+		expect(posted[1].body).toMatchObject({ validate_only: false });
+		expect(posted[1].body.confirmation).toEqual({
+			lost_voters: [
+				{ type: 'DATACENTER', datacenter: 'datacenters/dc_b' },
+				{ type: 'ARBITER' },
+			],
+		});
+	});
+
+	it('clears the tick when a new check brings another set', async () => {
+		const mounted = await openAbandon('lost-voters');
+		await until(mounted, 'confirm-lost_voters');
+		await accept(mounted, 'lost_voters');
+		expect(ticked(mounted)).toBe(true);
+
+		// The real call fails for another reason, without a preflight: the tick stays.
+		server.use(
+			http.post('*/v1/operations/:operation\\:abandon', () =>
+				HttpResponse.json(
+					{ id: 'dcctl.leader.unavailable', code: 503, detail: 'down' },
+					{ status: 503 },
+				),
+			),
+		);
+		await run(mounted);
+		await until(mounted, 'action-check-again');
+		expect(ticked(mounted)).toBe(true);
+
+		server.resetHandlers();
+		setActionVariant('lost-voters-stretch');
+		await find(mounted, 'action-check-again').trigger('click');
+		await waitForLazy(() =>
+			expect(voterTexts(mounted)).toEqual(['cluster Consul']),
+		);
+		expect(ticked(mounted)).toBe(false);
+		expect(runDisabled(mounted)).toBe(true);
+	});
+
+	it('resets the tick when the real call finds another set, and sends the new one once ticked', async () => {
+		const mounted = await openAbandon('lost-voters-changed');
+		await until(mounted, 'confirm-lost_voters');
+		await accept(mounted, 'lost_voters');
+
+		await run(mounted);
+		await waitForLazy(() =>
+			expect(find(mounted, 'action-facts-changed').exists()).toBe(true),
+		);
+		expect(ticked(mounted)).toBe(false);
+		expect(runDisabled(mounted)).toBe(true);
+		expect(voterTexts(mounted)).toEqual(['dc_b', 'dc_c', 'arbiter']);
+
+		await accept(mounted, 'lost_voters');
+		await run(mounted);
+		await waitForLazy(() =>
+			expect(mounted.wrapper.emitted('done')).toHaveLength(1),
+		);
+		expect(posted[posted.length - 1].body).toMatchObject({
+			confirmation: {
+				lost_voters: [
+					{ type: 'DATACENTER', datacenter: 'datacenters/dc_b' },
+					{ type: 'DATACENTER', datacenter: 'datacenters/dc_c' },
+					{ type: 'ARBITER' },
+				],
+			},
+		});
+	});
+});
+
 describe('facts that changed after a confirmation was given', () => {
 	const discardBodies = () =>
 		posted

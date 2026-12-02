@@ -317,6 +317,12 @@ const en = {
 				discarded_records: 'These payloads are lost:',
 				reseed_record: 'This record is copied to the voter:',
 			},
+			voters: {
+				lost_voters:
+					'The server cannot see whether these voters hold the write:',
+				warning:
+					'A lost voter that comes back with its copy may bring the abandoned write back over the record.',
+			},
 			chooseWinner:
 				'Choose the datacenter whose record wins. The other record is dropped.',
 			winnerNone: 'No datacenter record is known',
@@ -373,6 +379,8 @@ const en = {
 				'I accept losing the payloads below. The voters that hold them are overwritten.',
 			reseed_record:
 				'I confirm that every voter that holds a state record holds exactly this one.',
+			lost_voters:
+				'I confirm that the voters below are lost, and accept that the abandoned write may come back.',
 		},
 		refusal: {
 			preflightFailed: 'A check of the action fails.',
@@ -1016,6 +1024,12 @@ const uk: typeof en = {
 				discarded_records: 'Ці payload буде втрачено:',
 				reseed_record: 'Цей запис буде скопійовано у voter:',
 			},
+			voters: {
+				lost_voters:
+					'Сервер не бачить, чи тримають ці voter-и зміну залишеної операції:',
+				warning:
+					'Втрачений voter, що повернеться зі своєю копією, може повернути зміну залишеної операції поверх запису стану.',
+			},
 			chooseWinner:
 				'Оберіть датацентр, чий запис перемагає. Інший запис буде відкинуто.',
 			winnerNone: 'Записів датацентрів не відомо',
@@ -1070,6 +1084,8 @@ const uk: typeof en = {
 				'Погоджуюся втратити payload нижче. Voter-и, що їх тримають, буде перезаписано.',
 			reseed_record:
 				'Підтверджую: кожен voter, що має запис стану, тримає саме цей запис.',
+			lost_voters:
+				'Підтверджую, що voter-и нижче втрачені, і погоджуюся, що зміна залишеної операції може повернутися.',
 		},
 		refusal: {
 			preflightFailed: 'Перевірка дії не пройдена.',

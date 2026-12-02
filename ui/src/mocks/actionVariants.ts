@@ -7,6 +7,7 @@ import type {
 	WebitelDcctlV1Operation as Operation,
 	WebitelDcctlV1Preflight as Preflight,
 	WebitelDcctlV1OperationStep as Step,
+	WebitelDcctlV1VoterRef as VoterRef,
 } from '@/api/gen/_models';
 import type { ActionKind } from '@/utils/actionAvailability';
 import { MOCK_OPERATION_IDS } from './operationVariants';
@@ -32,6 +33,9 @@ export const ACTION_VARIANTS = [
 	'not-implemented-empty',
 	'record-confirmation-required',
 	'record-confirmation-dry-run',
+	'lost-voters',
+	'lost-voters-stretch',
+	'lost-voters-changed',
 ] as const;
 
 export type ActionVariant = (typeof ACTION_VARIANTS)[number];
@@ -223,6 +227,54 @@ const recordConfirmationRequired = (kind: ActionKind) => {
 	});
 };
 
+/** Voters of the stories: a datacenter with the arbiter; the Consul of stretch; the set `lost-voters-changed` finds later. */
+const LOST_DATACENTER: VoterRef[] = [
+	{ type: 'DATACENTER', datacenter: 'datacenters/dc_b' },
+	{ type: 'ARBITER' },
+];
+const LOST_STRETCH: VoterRef[] = [{ type: 'DATACENTER' }];
+const LOST_OTHER: VoterRef[] = [
+	{ type: 'DATACENTER', datacenter: 'datacenters/dc_b' },
+	{ type: 'DATACENTER', datacenter: 'datacenters/dc_c' },
+	{ type: 'ARBITER' },
+];
+
+const voterKey = (voter: VoterRef) =>
+	`${voter.type ?? ''}|${voter.datacenter ?? ''}`;
+
+/** The server compares by `type` and `datacenter`, in any order, with no duplicates. */
+const sameVoters = (given: VoterRef[] | undefined, wanted: VoterRef[]) => {
+	const keys = (given ?? []).map(voterKey);
+	return (
+		keys.length === wanted.length &&
+		new Set(keys).size === keys.length &&
+		wanted.every((voter) => keys.includes(voterKey(voter)))
+	);
+};
+
+const lostVotersRequired = (voters: VoterRef[]) => {
+	const failing: Check = {
+		id: 'op.generation_determined',
+		result: 'FAIL',
+		effect: 'CONFIRM',
+		confirmation: 'lost_voters',
+		lost_voters: voters,
+		detail: 'a voter that does not answer may hold the write',
+	};
+	return errorBody(400, 'Bad Request', {
+		id: 'dcctl.confirmation.required',
+		detail: 'the action needs confirmations',
+		preflight: preflight([...passing, failing], 'QUORUM'),
+		violations: [
+			{
+				type: 'confirmation',
+				subject: 'lost_voters',
+				description: failing.detail,
+			},
+		],
+	});
+};
+
 const preflightFailed = (kind: ActionKind) => {
 	const blocker: Check = {
 		id: 'patroni.target_lag',
@@ -322,6 +374,27 @@ const answer = async (
 			return validateOnly
 				? succeeded(kind, true, operationId, undefined, 'QUORUM')
 				: recordConfirmationRequired(kind);
+		case 'lost-voters':
+		case 'lost-voters-stretch':
+		case 'lost-voters-changed': {
+			// The set the check shows; `lost-voters-changed` finds another one in the real call.
+			const voters =
+				selected === 'lost-voters-stretch'
+					? LOST_STRETCH
+					: selected === 'lost-voters-changed' && !validateOnly
+						? LOST_OTHER
+						: LOST_DATACENTER;
+			if (!sameVoters(body.confirmation?.lost_voters, voters)) {
+				return lostVotersRequired(voters);
+			}
+			return succeeded(
+				kind,
+				validateOnly,
+				operationId,
+				body.confirmation,
+				'QUORUM',
+			);
+		}
 		case 'preflight-failed':
 			return preflightFailed(kind);
 		case 'preflight-failed-real':

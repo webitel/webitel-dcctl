@@ -237,6 +237,32 @@
                   :record="record"
                 />
               </div>
+              <div
+                v-else-if="need.voters"
+                class="action-dialog__lost"
+                data-test="voters-lost_voters"
+              >
+                <strong class="typo-body-2">{{ $t('dcctl.action.dialog.voters.lost_voters') }}</strong>
+                <ul class="action-dialog__plain typo-body-1">
+                  <li
+                    v-for="(voter, index) in need.voters"
+                    :key="index"
+                    data-test="lost-voter"
+                  >
+                    {{ voterText(voter) }}
+                  </li>
+                </ul>
+                <wt-message
+                  color="warn"
+                  data-test="lost-voters-warning"
+                >
+                  {{ $t('dcctl.action.dialog.voters.warning') }}
+                </wt-message>
+                <action-checks
+                  :checks="need.checks"
+                  show-all
+                />
+              </div>
               <action-checks
                 v-else
                 :checks="need.checks"
@@ -399,6 +425,7 @@ import ActionChecks from '@/components/action/ActionChecks.vue';
 import StateRecordView from '@/components/status/StateRecordView.vue';
 import { useActionDialog } from '@/composables/useActionDialog';
 import { useEnumLabel } from '@/composables/useEnumLabel';
+import { useVoterText } from '@/composables/useVoterText';
 import { useStatusStore } from '@/stores/status';
 import type { ActionKind } from '@/utils/actionAvailability';
 import type { ConfirmationNeed } from '@/utils/actionPreview';
@@ -442,6 +469,7 @@ const emit = defineEmits<{
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const enumLabel = useEnumLabel();
+const voterText = useVoterText();
 
 const store = useStatusStore();
 

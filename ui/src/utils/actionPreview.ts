@@ -6,6 +6,7 @@ import type {
 	WebitelDcctlV1Preflight as Preflight,
 	WebitelDcctlV1StateRecord as StateRecord,
 	WebitelDcctlV1OperationStep as Step,
+	WebitelDcctlV1VoterRef as VoterRef,
 } from '@/api/gen/_models';
 
 import { payloadText } from './stateRecords';
@@ -30,6 +31,11 @@ export interface ConfirmationNeed {
 	records?: StateRecord[];
 	/** `max_discard_bytes`: the amount the dry run shows; this is the bound that is sent. */
 	bytes?: string;
+	/**
+	 * `lost_voters`: the voters of `Check.lost_voters`, each once. This is
+	 * exactly what is sent.
+	 */
+	voters?: VoterRef[];
 }
 
 const KNOWN_FIELDS: readonly ConfirmationField[] = [
@@ -38,6 +44,7 @@ const KNOWN_FIELDS: readonly ConfirmationField[] = [
 	'max_discard_bytes',
 	'discarded_records',
 	'reseed_record',
+	'lost_voters',
 ];
 
 /** Confirmations about records: not raised by a check, the dialog asks for them from the status. */
@@ -95,6 +102,40 @@ export const discardBytes = (check: Check): string | null => {
 	return null;
 };
 
+const voterKey = (voter: VoterRef): string =>
+	JSON.stringify([voter.type ?? null, voter.datacenter ?? '']);
+
+const voterSet = (check: Check): string =>
+	JSON.stringify([...new Set((check.lost_voters ?? []).map(voterKey))].sort());
+
+/**
+ * The voters of a `lost_voters` check, each once, in the order the check lists
+ * them.
+ */
+export const lostVoters = (check: Check): VoterRef[] => {
+	const seen = new Map<string, VoterRef>();
+	for (const voter of check.lost_voters ?? []) {
+		if (!seen.has(voterKey(voter))) seen.set(voterKey(voter), voter);
+	}
+	return [...seen.values()];
+};
+
+/**
+ * The server requires the confirmation to equal the set of each check, so one
+ * confirmation covers the checks only when they all carry the same non-empty
+ * set.
+ */
+const lostVotersAgree = (checks: readonly Check[]): boolean =>
+	checks.every(
+		(check) =>
+			!!check.lost_voters?.length && voterSet(check) === voterSet(checks[0]),
+	);
+
+const lostVoterChecks = (checks: readonly Check[]): Check[] =>
+	checks.filter(
+		(check) => isConfirmCheck(check) && check.confirmation === 'lost_voters',
+	);
+
 const isConfirmCheck = (check: Check): boolean =>
 	check.effect === 'CONFIRM' &&
 	check.result === 'FAIL' &&
@@ -103,7 +144,8 @@ const isConfirmCheck = (check: Check): boolean =>
 /**
  * Confirmations the operator can give: failed checks with `effect=confirm`,
  * grouped by the confirmation field. A `max_discard_bytes` check without a
- * known amount cannot be confirmed (the server blocks on it) and is left out.
+ * known amount cannot be confirmed (the server blocks on it) and is left out;
+ * so are `lost_voters` checks without voters or with different sets.
  */
 export const requiredConfirmations = (
 	checks: readonly Check[],
@@ -114,6 +156,7 @@ export const requiredConfirmations = (
 		if (RECORD_FIELDS.includes(field)) continue;
 		const bytes = field === 'max_discard_bytes' ? discardBytes(check) : null;
 		if (field === 'max_discard_bytes' && bytes === null) continue;
+		if (field === 'lost_voters') continue;
 		const need = needs.get(field) ?? { field, checks: [] };
 		need.checks.push(check);
 		if (bytes !== null) {
@@ -124,6 +167,14 @@ export const requiredConfirmations = (
 					: need.bytes;
 		}
 		needs.set(field, need);
+	}
+	const lost = lostVoterChecks(checks);
+	if (lost.length && lostVotersAgree(lost)) {
+		needs.set('lost_voters', {
+			field: 'lost_voters',
+			checks: lost,
+			voters: lostVoters(lost[0]),
+		});
 	}
 	return [...needs.values()];
 };
@@ -136,8 +187,9 @@ export const needSignature = (need: ConfirmationNeed): string =>
 	JSON.stringify([
 		need.field,
 		need.bytes ?? null,
-		// Display-only fields (update time, voters) are not what the operator accepts.
+		// Display-only fields of a record (update time, voters) are not what the operator accepts.
 		need.records?.map(payloadText).sort() ?? null,
+		need.voters?.map(voterKey).sort() ?? null,
 		need.checks.map((check) => [check.id, check.detail, check.facts ?? null]),
 	]);
 
@@ -153,7 +205,9 @@ export const blockingChecks = (checks: readonly Check[]): Check[] =>
 				(check.effect === 'CONFIRM' &&
 					(!isConfirmationField(check.confirmation) ||
 						(check.confirmation === 'max_discard_bytes' &&
-							discardBytes(check) === null)))),
+							discardBytes(check) === null) ||
+						(check.confirmation === 'lost_voters' &&
+							!lostVotersAgree(lostVoterChecks(checks)))))),
 	);
 
 /** The `confirmation` of the request: the accepted fields, with the bound for the amount. */
@@ -170,7 +224,9 @@ export const buildConfirmation = (
 		} else if (need.field === 'reseed_record') {
 			if (need.records?.[0]) confirmation.reseed_record = need.records[0];
 		} else if (need.field === 'not_max_lsn') confirmation.not_max_lsn = true;
-		else if (need.field === 'max_discard_bytes' && need.bytes !== undefined) {
+		else if (need.field === 'lost_voters') {
+			if (need.voters?.length) confirmation.lost_voters = need.voters;
+		} else if (need.field === 'max_discard_bytes' && need.bytes !== undefined) {
 			confirmation.max_discard_bytes = need.bytes;
 		}
 	}

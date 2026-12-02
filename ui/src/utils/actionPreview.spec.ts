@@ -7,6 +7,8 @@ import {
 	buildConfirmation,
 	discardBytes,
 	groupChecks,
+	lostVoters,
+	needSignature,
 	previewOfOperation,
 	previewOfPreflight,
 	requiredConfirmations,
@@ -25,6 +27,16 @@ const divergence = (facts: Check['facts']): Check => ({
 	confirmation: 'max_discard_bytes',
 	facts,
 });
+
+const lost = (...voters: NonNullable<Check['lost_voters']>): Check => ({
+	id: 'op.generation_determined',
+	result: 'FAIL',
+	effect: 'CONFIRM',
+	confirmation: 'lost_voters',
+	lost_voters: voters,
+});
+const dcB = { type: 'DATACENTER', datacenter: 'datacenters/dc_b' } as const;
+const arbiter = { type: 'ARBITER' } as const;
 
 describe('groupChecks', () => {
 	it('puts failures first, then warnings, then the rest', () => {
@@ -82,6 +94,62 @@ describe('requiredConfirmations', () => {
 
 	it('leaves out an amount that is not known: no bound covers it', () => {
 		expect(requiredConfirmations([divergence({ known: false })])).toEqual([]);
+	});
+});
+
+describe('lost voters', () => {
+	it('derives the need from the check, with its voters', () => {
+		const [need] = requiredConfirmations([lost(dcB, arbiter)]);
+		expect(need.field).toBe('lost_voters');
+		expect(need.voters).toEqual([dcB, arbiter]);
+	});
+
+	it('lists each voter once', () => {
+		expect(
+			lostVoters(lost(dcB, { ...dcB }, arbiter, { type: 'DATACENTER' })),
+		).toEqual([dcB, arbiter, { type: 'DATACENTER' }]);
+	});
+
+	it('collapses checks with the same set, in any order, into one need', () => {
+		const [need] = requiredConfirmations([
+			lost(dcB, arbiter),
+			lost(arbiter, dcB),
+		]);
+		expect(need.checks).toHaveLength(2);
+		expect(need.voters).toEqual([dcB, arbiter]);
+	});
+
+	it('cannot be confirmed when the checks carry different sets: they block', () => {
+		const checks = [lost(dcB, arbiter), lost(dcB)];
+		expect(requiredConfirmations(checks)).toEqual([]);
+		expect(blockingChecks(checks)).toEqual(checks);
+	});
+
+	it('cannot be confirmed without voters: the check blocks', () => {
+		const empty = lost();
+		expect(requiredConfirmations([empty])).toEqual([]);
+		expect(blockingChecks([empty])).toEqual([empty]);
+		expect(blockingChecks([lost(dcB)])).toEqual([]);
+	});
+
+	it('sends exactly the set of the check', () => {
+		const needs = requiredConfirmations([
+			lost(arbiter, { type: 'DATACENTER' }),
+		]);
+		expect(buildConfirmation(needs, new Set(['lost_voters']))).toEqual({
+			lost_voters: [arbiter, { type: 'DATACENTER' }],
+		});
+		expect(buildConfirmation(needs, new Set())).toBeUndefined();
+	});
+
+	it('changes the signature when the set changes, not when its order does', () => {
+		const sign = (check: Check) =>
+			needSignature(requiredConfirmations([check])[0]);
+		expect(sign(lost(dcB, arbiter))).toBe(sign(lost(arbiter, dcB)));
+		expect(sign(lost(dcB))).not.toBe(sign(lost(dcB, arbiter)));
+		expect(sign(lost(dcB))).not.toBe(
+			sign(lost({ type: 'DATACENTER', datacenter: 'datacenters/dc_c' })),
+		);
 	});
 });
 
