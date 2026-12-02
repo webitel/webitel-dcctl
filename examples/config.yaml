@@ -15,6 +15,8 @@ auth:
       role: operator
 consul:
   node_meta_key: webitel_datacenter
+  # A datacenter must not be named arbiter or consul, in any letter case:
+  # checks name the voters so.
   servers:
     - address: 10.1.0.89:8500
       datacenter: dc_a

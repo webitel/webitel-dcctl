@@ -297,8 +297,19 @@ func (v *violations) consul(c Consul) {
 	for i, s := range c.Servers {
 		key := fmt.Sprintf("consul.servers[%d]", i)
 		v.hostPort(key+".address", s.Address)
-		v.required(key+".datacenter", s.Datacenter)
+
+		if v.required(key+".datacenter", s.Datacenter) && reservedDatacenter(s.Datacenter) {
+			v.add(key+".datacenter", "%q is one of the reserved names %s (case-insensitive)", s.Datacenter, strings.Join(reservedDatacenters, ", "))
+		}
 	}
+}
+
+// reservedDatacenters are the names check facts give the arbiter and the Consul of
+// stretch among datacenter names, so a datacenter named so could not be told from them.
+var reservedDatacenters = []string{"arbiter", "consul"}
+
+func reservedDatacenter(name string) bool {
+	return slices.ContainsFunc(reservedDatacenters, func(r string) bool { return strings.EqualFold(name, r) })
 }
 
 // patroni never puts the password into an error.

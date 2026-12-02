@@ -343,8 +343,7 @@ func TestMapRecordOfUnknownVoter(t *testing.T) {
 	require.Error(t, m.err, "dc_b holds the record and is not a voter of the status")
 }
 
-// A datacenter may have the name of the arbiter: a voter is told by its place, not by
-// its name.
+// A voter is told by its place, not by its name.
 func TestMapRecordOfDatacenterNamedArbiter(t *testing.T) {
 	held := kv.State{Generation: 3, ActiveDatacenter: coord.ArbiterName, OpID: "op3"}
 
