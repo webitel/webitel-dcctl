@@ -126,10 +126,18 @@ func TestConfirmationsOf(t *testing.T) {
 			NeedsRecoveryDatacenters: []string{"datacenters/dc_b"},
 		}},
 		ReseedRecord: &dcctlv1.StateRecord{Generation: 5, Revision: 1, ActiveDatacenter: "datacenters/dc_a", Operation: "operations/op5", Forced: true},
+		LostVoters: []*dcctlv1.VoterRef{
+			{Type: dcctlv1.VoterRef_DATACENTER, Datacenter: "datacenters/dc_b"},
+			{Type: dcctlv1.VoterRef_ARBITER},
+			{Type: dcctlv1.VoterRef_DATACENTER},
+		},
 	}
 
 	got := answer.ConfirmationsOf(api)
-	assert.Equal(t, check.Confirmations{Isolation: true, DiscardedRecords: []kv.State{x}, ReseedRecord: &y}, got)
+	assert.Equal(t, check.Confirmations{
+		Isolation: true, DiscardedRecords: []kv.State{x}, ReseedRecord: &y,
+		LostVoters: []check.Voter{{Datacenter: "dc_b"}, {Arbiter: true}, {}},
+	}, got)
 
 	back := answer.Confirmation(got)
 	assert.True(t, proto.Equal(api, back), "Confirmation() = %v; want %v", back, api)

@@ -2,6 +2,7 @@ package answer
 
 import (
 	"fmt"
+	"strings"
 
 	"google.golang.org/protobuf/types/known/structpb"
 
@@ -66,6 +67,15 @@ func Confirmation(c check.Confirmations) *dcctlv1.Confirmation {
 		out.ReseedRecord = StateRecord(*c.ReseedRecord)
 	}
 
+	for _, v := range c.LostVoters {
+		ref := &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_DATACENTER, Datacenter: datacenterName(v.Datacenter)}
+		if v.Arbiter {
+			ref = &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_ARBITER}
+		}
+
+		out.LostVoters = append(out.LostVoters, ref)
+	}
+
 	return out
 }
 
@@ -81,6 +91,14 @@ func ConfirmationsOf(c *dcctlv1.Confirmation) check.Confirmations {
 	if r := c.GetReseedRecord(); r != nil {
 		s := StateOf(r)
 		out.ReseedRecord = &s
+	}
+
+	// The request is validated: a voter is an ARBITER without a datacenter or a
+	// DATACENTER.
+	for _, v := range c.GetLostVoters() {
+		out.LostVoters = append(out.LostVoters, check.Voter{
+			Arbiter: v.GetType() == dcctlv1.VoterRef_ARBITER, Datacenter: strings.TrimPrefix(v.GetDatacenter(), "datacenters/"),
+		})
 	}
 
 	return out

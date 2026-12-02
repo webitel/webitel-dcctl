@@ -54,7 +54,17 @@ const (
 	// ConfirmReseedRecord names the record a reseed copies; it must be the only one of
 	// [Check.Records] of the check.
 	ConfirmReseedRecord Confirmation = "reseed_record"
+	// ConfirmLostVoters names the voters the operator confirms as lost; they must be
+	// the [Check.LostVoters] of the check, exactly.
+	ConfirmLostVoters Confirmation = "lost_voters"
 )
+
+// Voter is a voter as a confirmation names it: the arbiter, or the Consul KV of
+// Datacenter, empty for the one Consul of stretch.
+type Voter struct {
+	Arbiter    bool
+	Datacenter string
+}
 
 // Check is the result of one check. It maps one to one to the API message.
 type Check struct {
@@ -76,4 +86,7 @@ type Check struct {
 	// check needs confirmed, compared by [kv.SamePayload]; such a check without them
 	// cannot be confirmed. The facts show them too.
 	Records []kv.State
+	// LostVoters are the voters a failed [ConfirmLostVoters] check needs confirmed as
+	// lost; such a check without them cannot be confirmed. The facts show them too.
+	LostVoters []Voter
 }
