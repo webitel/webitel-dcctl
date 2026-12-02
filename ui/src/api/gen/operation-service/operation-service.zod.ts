@@ -223,7 +223,7 @@ export const ListOperationsResponse = zod
 															)
 															.optional()
 															.describe(
-																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 															),
 													})
 													.describe(
@@ -238,7 +238,7 @@ export const ListOperationsResponse = zod
 											.boolean()
 											.optional()
 											.describe(
-												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 											),
 										lost_voters: zod
 											.array(
@@ -267,7 +267,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -346,7 +346,7 @@ export const ListOperationsResponse = zod
 													)
 													.optional()
 													.describe(
-														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 													),
 											})
 											.optional()
@@ -419,7 +419,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -507,7 +507,7 @@ export const ListOperationsResponse = zod
 													)
 													.optional()
 													.describe(
-														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 													),
 											})
 											.describe(
@@ -522,7 +522,7 @@ export const ListOperationsResponse = zod
 									.boolean()
 									.optional()
 									.describe(
-										'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+										'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 									),
 								lost_voters: zod
 									.array(
@@ -547,7 +547,7 @@ export const ListOperationsResponse = zod
 									)
 									.optional()
 									.describe(
-										'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+										'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 									),
 								max_discard_bytes: zod
 									.string()
@@ -624,7 +624,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.optional()
@@ -711,7 +711,7 @@ export const ListOperationsResponse = zod
 															)
 															.optional()
 															.describe(
-																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 															),
 													})
 													.describe(
@@ -726,7 +726,7 @@ export const ListOperationsResponse = zod
 											.boolean()
 											.optional()
 											.describe(
-												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 											),
 										lost_voters: zod
 											.array(
@@ -755,7 +755,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -834,7 +834,7 @@ export const ListOperationsResponse = zod
 													)
 													.optional()
 													.describe(
-														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 													),
 											})
 											.optional()
@@ -966,7 +966,7 @@ export const ListOperationsResponse = zod
 															)
 															.optional()
 															.describe(
-																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 															),
 													})
 													.describe(
@@ -981,7 +981,7 @@ export const ListOperationsResponse = zod
 											.boolean()
 											.optional()
 											.describe(
-												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 											),
 										lost_voters: zod
 											.array(
@@ -1010,7 +1010,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1089,7 +1089,7 @@ export const ListOperationsResponse = zod
 													)
 													.optional()
 													.describe(
-														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 													),
 											})
 											.optional()
@@ -1190,7 +1190,7 @@ export const ListOperationsResponse = zod
 															)
 															.optional()
 															.describe(
-																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 															),
 													})
 													.describe(
@@ -1205,7 +1205,7 @@ export const ListOperationsResponse = zod
 											.boolean()
 											.optional()
 											.describe(
-												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 											),
 										lost_voters: zod
 											.array(
@@ -1234,7 +1234,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1313,7 +1313,7 @@ export const ListOperationsResponse = zod
 													)
 													.optional()
 													.describe(
-														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 													),
 											})
 											.optional()
@@ -1414,7 +1414,7 @@ export const ListOperationsResponse = zod
 															)
 															.optional()
 															.describe(
-																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 															),
 													})
 													.describe(
@@ -1429,7 +1429,7 @@ export const ListOperationsResponse = zod
 											.boolean()
 											.optional()
 											.describe(
-												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 											),
 										lost_voters: zod
 											.array(
@@ -1458,7 +1458,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1537,7 +1537,7 @@ export const ListOperationsResponse = zod
 													)
 													.optional()
 													.describe(
-														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 													),
 											})
 											.optional()
@@ -1690,7 +1690,7 @@ export const ListOperationsResponse = zod
 															)
 															.optional()
 															.describe(
-																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 															),
 													})
 													.describe(
@@ -1705,7 +1705,7 @@ export const ListOperationsResponse = zod
 											.boolean()
 											.optional()
 											.describe(
-												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 											),
 										lost_voters: zod
 											.array(
@@ -1734,7 +1734,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1813,7 +1813,7 @@ export const ListOperationsResponse = zod
 													)
 													.optional()
 													.describe(
-														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 													),
 											})
 											.optional()
@@ -1930,7 +1930,7 @@ export const ListOperationsResponse = zod
 															)
 															.optional()
 															.describe(
-																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 															),
 													})
 													.describe(
@@ -1945,7 +1945,7 @@ export const ListOperationsResponse = zod
 											.boolean()
 											.optional()
 											.describe(
-												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 											),
 										lost_voters: zod
 											.array(
@@ -1974,7 +1974,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -2053,7 +2053,7 @@ export const ListOperationsResponse = zod
 													)
 													.optional()
 													.describe(
-														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 													),
 											})
 											.optional()
@@ -2160,7 +2160,7 @@ export const ListOperationsResponse = zod
 															)
 															.optional()
 															.describe(
-																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 															),
 													})
 													.describe(
@@ -2175,7 +2175,7 @@ export const ListOperationsResponse = zod
 											.boolean()
 											.optional()
 											.describe(
-												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 											),
 										lost_voters: zod
 											.array(
@@ -2204,7 +2204,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -2283,7 +2283,7 @@ export const ListOperationsResponse = zod
 													)
 													.optional()
 													.describe(
-														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 													),
 											})
 											.optional()
@@ -2382,7 +2382,7 @@ export const ListOperationsResponse = zod
 															)
 															.optional()
 															.describe(
-																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 															),
 													})
 													.describe(
@@ -2397,7 +2397,7 @@ export const ListOperationsResponse = zod
 											.boolean()
 											.optional()
 											.describe(
-												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 											),
 										lost_voters: zod
 											.array(
@@ -2426,7 +2426,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -2505,7 +2505,7 @@ export const ListOperationsResponse = zod
 													)
 													.optional()
 													.describe(
-														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 													),
 											})
 											.optional()
@@ -2712,7 +2712,7 @@ export const ListOperationsResponse = zod
 															)
 															.optional()
 															.describe(
-																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 															),
 													})
 													.describe(
@@ -2727,7 +2727,7 @@ export const ListOperationsResponse = zod
 											.boolean()
 											.optional()
 											.describe(
-												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 											),
 										lost_voters: zod
 											.array(
@@ -2756,7 +2756,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -2835,7 +2835,7 @@ export const ListOperationsResponse = zod
 													)
 													.optional()
 													.describe(
-														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 													),
 											})
 											.optional()
@@ -2934,7 +2934,7 @@ export const ListOperationsResponse = zod
 															)
 															.optional()
 															.describe(
-																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+																'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 															),
 													})
 													.describe(
@@ -2949,7 +2949,7 @@ export const ListOperationsResponse = zod
 											.boolean()
 											.optional()
 											.describe(
-												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+												'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 											),
 										lost_voters: zod
 											.array(
@@ -2978,7 +2978,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -3057,7 +3057,7 @@ export const ListOperationsResponse = zod
 													)
 													.optional()
 													.describe(
-														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+														'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 													),
 											})
 											.optional()
@@ -3298,7 +3298,7 @@ export const GetOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -3313,7 +3313,7 @@ export const GetOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -3338,7 +3338,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -3407,7 +3407,7 @@ export const GetOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -3472,7 +3472,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 							),
 					})
 					.describe(
@@ -3550,7 +3550,7 @@ export const GetOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.describe(
@@ -3565,7 +3565,7 @@ export const GetOperationResponse = zod
 					.boolean()
 					.optional()
 					.describe(
-						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 					),
 				lost_voters: zod
 					.array(
@@ -3590,7 +3590,7 @@ export const GetOperationResponse = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -3659,7 +3659,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 							),
 					})
 					.optional()
@@ -3744,7 +3744,7 @@ export const GetOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -3759,7 +3759,7 @@ export const GetOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -3784,7 +3784,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -3853,7 +3853,7 @@ export const GetOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -3974,7 +3974,7 @@ export const GetOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -3989,7 +3989,7 @@ export const GetOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -4014,7 +4014,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4083,7 +4083,7 @@ export const GetOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -4180,7 +4180,7 @@ export const GetOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -4195,7 +4195,7 @@ export const GetOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -4220,7 +4220,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4289,7 +4289,7 @@ export const GetOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -4386,7 +4386,7 @@ export const GetOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -4401,7 +4401,7 @@ export const GetOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -4426,7 +4426,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4495,7 +4495,7 @@ export const GetOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -4644,7 +4644,7 @@ export const GetOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -4659,7 +4659,7 @@ export const GetOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -4684,7 +4684,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4753,7 +4753,7 @@ export const GetOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -4866,7 +4866,7 @@ export const GetOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -4881,7 +4881,7 @@ export const GetOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -4906,7 +4906,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4975,7 +4975,7 @@ export const GetOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -5078,7 +5078,7 @@ export const GetOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -5093,7 +5093,7 @@ export const GetOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -5118,7 +5118,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -5187,7 +5187,7 @@ export const GetOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -5284,7 +5284,7 @@ export const GetOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -5299,7 +5299,7 @@ export const GetOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -5324,7 +5324,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -5393,7 +5393,7 @@ export const GetOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -5590,7 +5590,7 @@ export const GetOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -5605,7 +5605,7 @@ export const GetOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -5630,7 +5630,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -5699,7 +5699,7 @@ export const GetOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -5794,7 +5794,7 @@ export const GetOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -5809,7 +5809,7 @@ export const GetOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -5834,7 +5834,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -5903,7 +5903,7 @@ export const GetOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -6036,7 +6036,7 @@ export const AbandonOperationBody = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.describe(
@@ -6051,7 +6051,7 @@ export const AbandonOperationBody = zod
 					.boolean()
 					.optional()
 					.describe(
-						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 					),
 				lost_voters: zod
 					.array(
@@ -6076,7 +6076,7 @@ export const AbandonOperationBody = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -6145,7 +6145,7 @@ export const AbandonOperationBody = zod
 							)
 							.optional()
 							.describe(
-								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 							),
 					})
 					.optional()
@@ -6155,7 +6155,7 @@ export const AbandonOperationBody = zod
 			})
 			.optional()
 			.describe(
-				'Confirmations (`op.generation_determined`):\n- `isolation` to revert the new generation of a SWITCH or FAILOVER\n  while voters that do not answer, or a Consul KV that lost the key,\n  may hold it and make it committed. A committed generation stays.\n- `lost_voters` to abandon an operation whose write is never reverted:\n  RESOLVE_CONFLICT, INITIALIZE, CHOOSE_STATE_RECORD, RESEED_VOTER,\n  DEMOTE and MARK_RECOVERED. The isolation does not apply to them.\n\nThe abandon of such an operation is refused while a voter that answers\nholds its write and the voters that answer are a quorum: the operation\nis resumed instead. While voters may hold the write and the server\ncannot see whether they do, as they do not answer, their record cannot\nbe read or, for a RESOLVE_CONFLICT, their Consul KV lost the key, the\nabandon needs exactly them in `lost_voters`; the failing check lists\nthem in its facts as `unknown`. It passes without a confirmation when\nno voter holds the write or may hold it, or when the write can no\nlonger come back: an INITIALIZE that is committed, a\nCHOOSE_STATE_RECORD the resume can no longer write as the record moved\non, a DEMOTE or MARK_RECOVERED whose change a majority holds or whose\ngeneration the voters moved on from.',
+				'Confirmations (`op.generation_determined`):\n- `isolation` to revert the new generation of a SWITCH or FAILOVER\n  while voters that do not answer, or a Consul KV that lost the key,\n  may hold it and make it committed. A committed generation stays.\n- `lost_voters` to abandon an operation whose write is never reverted:\n  RESOLVE_CONFLICT, INITIALIZE, CHOOSE_STATE_RECORD, RESEED_VOTER,\n  DEMOTE and MARK_RECOVERED. The isolation does not apply to them.\n\nThe abandon of such an operation passes without a confirmation when\nits write can no longer come back: an INITIALIZE that is committed; a\nDEMOTE or MARK_RECOVERED whose change a majority holds, or whose\ngeneration the voters moved on from; a CHOOSE_STATE_RECORD the resume\ncan no longer write as the record moved on, once every voter answers.\nOtherwise it is refused, and the operation is resumed instead, while:\n\n- RESOLVE_CONFLICT: a voter that answers holds its record;\n- INITIALIZE: a voter that answers holds its record;\n- CHOOSE_STATE_RECORD, DEMOTE, MARK_RECOVERED: a voter that answers\n  holds the write and the voters that answer are a quorum;\n- RESEED_VOTER: the Consul KV of the target holds the copy; no other\n  voter counts.\n\nShort of that, while voters may hold the write and the server cannot\nsee whether they do, as they do not answer, their record cannot be read\nor, for a RESOLVE_CONFLICT, their Consul KV lost the key, the abandon\nneeds exactly them in `lost_voters`; for a RESEED_VOTER, that is the\nConsul KV of the target when it does not answer. Holders that answer\nkeep the write. The abandon passes when no voter holds the write or may\nhold it.',
 			),
 		request_id: zod
 			.uuid()
@@ -6335,7 +6335,7 @@ export const AbandonOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -6350,7 +6350,7 @@ export const AbandonOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -6375,7 +6375,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -6444,7 +6444,7 @@ export const AbandonOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -6509,7 +6509,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 							),
 					})
 					.describe(
@@ -6587,7 +6587,7 @@ export const AbandonOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.describe(
@@ -6602,7 +6602,7 @@ export const AbandonOperationResponse = zod
 					.boolean()
 					.optional()
 					.describe(
-						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 					),
 				lost_voters: zod
 					.array(
@@ -6627,7 +6627,7 @@ export const AbandonOperationResponse = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -6696,7 +6696,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 							),
 					})
 					.optional()
@@ -6781,7 +6781,7 @@ export const AbandonOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -6796,7 +6796,7 @@ export const AbandonOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -6821,7 +6821,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -6890,7 +6890,7 @@ export const AbandonOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -7011,7 +7011,7 @@ export const AbandonOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -7026,7 +7026,7 @@ export const AbandonOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -7051,7 +7051,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7120,7 +7120,7 @@ export const AbandonOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -7217,7 +7217,7 @@ export const AbandonOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -7232,7 +7232,7 @@ export const AbandonOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -7257,7 +7257,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7326,7 +7326,7 @@ export const AbandonOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -7423,7 +7423,7 @@ export const AbandonOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -7438,7 +7438,7 @@ export const AbandonOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -7463,7 +7463,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7532,7 +7532,7 @@ export const AbandonOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -7681,7 +7681,7 @@ export const AbandonOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -7696,7 +7696,7 @@ export const AbandonOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -7721,7 +7721,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7790,7 +7790,7 @@ export const AbandonOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -7903,7 +7903,7 @@ export const AbandonOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -7918,7 +7918,7 @@ export const AbandonOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -7943,7 +7943,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8012,7 +8012,7 @@ export const AbandonOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -8115,7 +8115,7 @@ export const AbandonOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -8130,7 +8130,7 @@ export const AbandonOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -8155,7 +8155,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8224,7 +8224,7 @@ export const AbandonOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -8321,7 +8321,7 @@ export const AbandonOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -8336,7 +8336,7 @@ export const AbandonOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -8361,7 +8361,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8430,7 +8430,7 @@ export const AbandonOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -8627,7 +8627,7 @@ export const AbandonOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -8642,7 +8642,7 @@ export const AbandonOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -8667,7 +8667,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8736,7 +8736,7 @@ export const AbandonOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -8831,7 +8831,7 @@ export const AbandonOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -8846,7 +8846,7 @@ export const AbandonOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -8871,7 +8871,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8940,7 +8940,7 @@ export const AbandonOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -9073,7 +9073,7 @@ export const ResumeOperationBody = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.describe(
@@ -9088,7 +9088,7 @@ export const ResumeOperationBody = zod
 					.boolean()
 					.optional()
 					.describe(
-						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 					),
 				lost_voters: zod
 					.array(
@@ -9113,7 +9113,7 @@ export const ResumeOperationBody = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -9182,7 +9182,7 @@ export const ResumeOperationBody = zod
 							)
 							.optional()
 							.describe(
-								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 							),
 					})
 					.optional()
@@ -9370,7 +9370,7 @@ export const ResumeOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -9385,7 +9385,7 @@ export const ResumeOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -9410,7 +9410,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -9479,7 +9479,7 @@ export const ResumeOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -9544,7 +9544,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 							),
 					})
 					.describe(
@@ -9622,7 +9622,7 @@ export const ResumeOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.describe(
@@ -9637,7 +9637,7 @@ export const ResumeOperationResponse = zod
 					.boolean()
 					.optional()
 					.describe(
-						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+						'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 					),
 				lost_voters: zod
 					.array(
@@ -9662,7 +9662,7 @@ export const ResumeOperationResponse = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -9731,7 +9731,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+								'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 							),
 					})
 					.optional()
@@ -9816,7 +9816,7 @@ export const ResumeOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -9831,7 +9831,7 @@ export const ResumeOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -9856,7 +9856,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -9925,7 +9925,7 @@ export const ResumeOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -10046,7 +10046,7 @@ export const ResumeOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -10061,7 +10061,7 @@ export const ResumeOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -10086,7 +10086,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10155,7 +10155,7 @@ export const ResumeOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -10252,7 +10252,7 @@ export const ResumeOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -10267,7 +10267,7 @@ export const ResumeOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -10292,7 +10292,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10361,7 +10361,7 @@ export const ResumeOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -10458,7 +10458,7 @@ export const ResumeOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -10473,7 +10473,7 @@ export const ResumeOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -10498,7 +10498,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10567,7 +10567,7 @@ export const ResumeOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -10716,7 +10716,7 @@ export const ResumeOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -10731,7 +10731,7 @@ export const ResumeOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -10756,7 +10756,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10825,7 +10825,7 @@ export const ResumeOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -10938,7 +10938,7 @@ export const ResumeOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -10953,7 +10953,7 @@ export const ResumeOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -10978,7 +10978,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -11047,7 +11047,7 @@ export const ResumeOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -11150,7 +11150,7 @@ export const ResumeOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -11165,7 +11165,7 @@ export const ResumeOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -11190,7 +11190,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -11259,7 +11259,7 @@ export const ResumeOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -11356,7 +11356,7 @@ export const ResumeOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -11371,7 +11371,7 @@ export const ResumeOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -11396,7 +11396,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -11465,7 +11465,7 @@ export const ResumeOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -11662,7 +11662,7 @@ export const ResumeOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -11677,7 +11677,7 @@ export const ResumeOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -11702,7 +11702,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -11771,7 +11771,7 @@ export const ResumeOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -11866,7 +11866,7 @@ export const ResumeOperationResponse = zod
 											)
 											.optional()
 											.describe(
-												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+												'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 											),
 									})
 									.describe(
@@ -11881,7 +11881,7 @@ export const ResumeOperationResponse = zod
 							.boolean()
 							.optional()
 							.describe(
-								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+								'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 							),
 						lost_voters: zod
 							.array(
@@ -11906,7 +11906,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -11975,7 +11975,7 @@ export const ResumeOperationResponse = zod
 									)
 									.optional()
 									.describe(
-										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+										'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 									),
 							})
 							.optional()
@@ -12221,7 +12221,7 @@ export const WatchOperationResponse = zod.object({
 												)
 												.optional()
 												.describe(
-													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 												),
 										})
 										.describe(
@@ -12236,7 +12236,7 @@ export const WatchOperationResponse = zod.object({
 								.boolean()
 								.optional()
 								.describe(
-									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 								),
 							lost_voters: zod
 								.array(
@@ -12261,7 +12261,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -12334,7 +12334,7 @@ export const WatchOperationResponse = zod.object({
 										)
 										.optional()
 										.describe(
-											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 										),
 								})
 								.optional()
@@ -12399,7 +12399,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+									'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 								),
 						})
 						.describe(
@@ -12481,7 +12481,7 @@ export const WatchOperationResponse = zod.object({
 										)
 										.optional()
 										.describe(
-											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 										),
 								})
 								.describe(
@@ -12496,7 +12496,7 @@ export const WatchOperationResponse = zod.object({
 						.boolean()
 						.optional()
 						.describe(
-							'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+							'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 						),
 					lost_voters: zod
 						.array(
@@ -12521,7 +12521,7 @@ export const WatchOperationResponse = zod.object({
 						)
 						.optional()
 						.describe(
-							'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+							'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 						),
 					max_discard_bytes: zod
 						.string()
@@ -12590,7 +12590,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+									'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 								),
 						})
 						.optional()
@@ -12675,7 +12675,7 @@ export const WatchOperationResponse = zod.object({
 												)
 												.optional()
 												.describe(
-													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 												),
 										})
 										.describe(
@@ -12690,7 +12690,7 @@ export const WatchOperationResponse = zod.object({
 								.boolean()
 								.optional()
 								.describe(
-									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 								),
 							lost_voters: zod
 								.array(
@@ -12715,7 +12715,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -12788,7 +12788,7 @@ export const WatchOperationResponse = zod.object({
 										)
 										.optional()
 										.describe(
-											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 										),
 								})
 								.optional()
@@ -12912,7 +12912,7 @@ export const WatchOperationResponse = zod.object({
 												)
 												.optional()
 												.describe(
-													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 												),
 										})
 										.describe(
@@ -12927,7 +12927,7 @@ export const WatchOperationResponse = zod.object({
 								.boolean()
 								.optional()
 								.describe(
-									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 								),
 							lost_voters: zod
 								.array(
@@ -12952,7 +12952,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -13025,7 +13025,7 @@ export const WatchOperationResponse = zod.object({
 										)
 										.optional()
 										.describe(
-											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 										),
 								})
 								.optional()
@@ -13124,7 +13124,7 @@ export const WatchOperationResponse = zod.object({
 												)
 												.optional()
 												.describe(
-													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 												),
 										})
 										.describe(
@@ -13139,7 +13139,7 @@ export const WatchOperationResponse = zod.object({
 								.boolean()
 								.optional()
 								.describe(
-									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 								),
 							lost_voters: zod
 								.array(
@@ -13164,7 +13164,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -13237,7 +13237,7 @@ export const WatchOperationResponse = zod.object({
 										)
 										.optional()
 										.describe(
-											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 										),
 								})
 								.optional()
@@ -13334,7 +13334,7 @@ export const WatchOperationResponse = zod.object({
 												)
 												.optional()
 												.describe(
-													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 												),
 										})
 										.describe(
@@ -13349,7 +13349,7 @@ export const WatchOperationResponse = zod.object({
 								.boolean()
 								.optional()
 								.describe(
-									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 								),
 							lost_voters: zod
 								.array(
@@ -13374,7 +13374,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -13447,7 +13447,7 @@ export const WatchOperationResponse = zod.object({
 										)
 										.optional()
 										.describe(
-											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 										),
 								})
 								.optional()
@@ -13596,7 +13596,7 @@ export const WatchOperationResponse = zod.object({
 												)
 												.optional()
 												.describe(
-													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 												),
 										})
 										.describe(
@@ -13611,7 +13611,7 @@ export const WatchOperationResponse = zod.object({
 								.boolean()
 								.optional()
 								.describe(
-									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 								),
 							lost_voters: zod
 								.array(
@@ -13636,7 +13636,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -13709,7 +13709,7 @@ export const WatchOperationResponse = zod.object({
 										)
 										.optional()
 										.describe(
-											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 										),
 								})
 								.optional()
@@ -13822,7 +13822,7 @@ export const WatchOperationResponse = zod.object({
 												)
 												.optional()
 												.describe(
-													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 												),
 										})
 										.describe(
@@ -13837,7 +13837,7 @@ export const WatchOperationResponse = zod.object({
 								.boolean()
 								.optional()
 								.describe(
-									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 								),
 							lost_voters: zod
 								.array(
@@ -13862,7 +13862,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -13935,7 +13935,7 @@ export const WatchOperationResponse = zod.object({
 										)
 										.optional()
 										.describe(
-											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 										),
 								})
 								.optional()
@@ -14038,7 +14038,7 @@ export const WatchOperationResponse = zod.object({
 												)
 												.optional()
 												.describe(
-													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 												),
 										})
 										.describe(
@@ -14053,7 +14053,7 @@ export const WatchOperationResponse = zod.object({
 								.boolean()
 								.optional()
 								.describe(
-									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 								),
 							lost_voters: zod
 								.array(
@@ -14078,7 +14078,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -14151,7 +14151,7 @@ export const WatchOperationResponse = zod.object({
 										)
 										.optional()
 										.describe(
-											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 										),
 								})
 								.optional()
@@ -14248,7 +14248,7 @@ export const WatchOperationResponse = zod.object({
 												)
 												.optional()
 												.describe(
-													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 												),
 										})
 										.describe(
@@ -14263,7 +14263,7 @@ export const WatchOperationResponse = zod.object({
 								.boolean()
 								.optional()
 								.describe(
-									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 								),
 							lost_voters: zod
 								.array(
@@ -14288,7 +14288,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -14361,7 +14361,7 @@ export const WatchOperationResponse = zod.object({
 										)
 										.optional()
 										.describe(
-											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 										),
 								})
 								.optional()
@@ -14560,7 +14560,7 @@ export const WatchOperationResponse = zod.object({
 												)
 												.optional()
 												.describe(
-													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 												),
 										})
 										.describe(
@@ -14575,7 +14575,7 @@ export const WatchOperationResponse = zod.object({
 								.boolean()
 								.optional()
 								.describe(
-									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 								),
 							lost_voters: zod
 								.array(
@@ -14600,7 +14600,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -14673,7 +14673,7 @@ export const WatchOperationResponse = zod.object({
 										)
 										.optional()
 										.describe(
-											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 										),
 								})
 								.optional()
@@ -14768,7 +14768,7 @@ export const WatchOperationResponse = zod.object({
 												)
 												.optional()
 												.describe(
-													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+													'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 												),
 										})
 										.describe(
@@ -14783,7 +14783,7 @@ export const WatchOperationResponse = zod.object({
 								.boolean()
 								.optional()
 								.describe(
-									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a generation that voters which do not answer may hold).',
+									'The old primary is isolated (failover, resume into FORCED mode, resolve,\nabandon of a SWITCH or FAILOVER whose new generation voters which do\nnot answer may hold).',
 								),
 							lost_voters: zod
 								.array(
@@ -14808,7 +14808,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. It applies only when\n`op.generation_determined` fails asking for it, and is ignored\notherwise. The abandon is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the voters that may hold the write where the\nserver cannot see whether they do: they do not answer, their record\ncannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the\nkey; each of them once, in any order, and no other, compared by `type`\nand `datacenter`. The failing check lists them in its facts as\n`unknown`: `arbiter` is `{type: ARBITER}`, `consul` is\n`{type: DATACENTER}` with an empty datacenter, and `dc_b` is\n`{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that\ncomes back with its copy may bring the abandoned write back over the\nrecord; that is what the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -14881,7 +14881,7 @@ export const WatchOperationResponse = zod.object({
 										)
 										.optional()
 										.describe(
-											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload.',
+											'Voters that hold the record; in Status.payload_split_records, the\nvoters that hold this payload. Ignored in requests.',
 										),
 								})
 								.optional()

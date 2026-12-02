@@ -35,7 +35,7 @@ export interface WebitelDcctlV1StateRecord {
 	readonly update_time?: string;
 	/**
 	 * Voters that hold the record; in Status.payload_split_records, the
-	 * voters that hold this payload.
+	 * voters that hold this payload. Ignored in requests.
 	 */
 	readonly voters?: readonly WebitelDcctlV1VoterRef[];
 }

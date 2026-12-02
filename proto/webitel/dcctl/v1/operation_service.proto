@@ -476,18 +476,27 @@ message AbandonOperationRequest {
   //   RESOLVE_CONFLICT, INITIALIZE, CHOOSE_STATE_RECORD, RESEED_VOTER,
   //   DEMOTE and MARK_RECOVERED. The isolation does not apply to them.
   //
-  // The abandon of such an operation is refused while a voter that answers
-  // holds its write and the voters that answer are a quorum: the operation
-  // is resumed instead. While voters may hold the write and the server
-  // cannot see whether they do, as they do not answer, their record cannot
-  // be read or, for a RESOLVE_CONFLICT, their Consul KV lost the key, the
-  // abandon needs exactly them in `lost_voters`; the failing check lists
-  // them in its facts as `unknown`. It passes without a confirmation when
-  // no voter holds the write or may hold it, or when the write can no
-  // longer come back: an INITIALIZE that is committed, a
-  // CHOOSE_STATE_RECORD the resume can no longer write as the record moved
-  // on, a DEMOTE or MARK_RECOVERED whose change a majority holds or whose
-  // generation the voters moved on from.
+  // The abandon of such an operation passes without a confirmation when
+  // its write can no longer come back: an INITIALIZE that is committed; a
+  // DEMOTE or MARK_RECOVERED whose change a majority holds, or whose
+  // generation the voters moved on from; a CHOOSE_STATE_RECORD the resume
+  // can no longer write as the record moved on, once every voter answers.
+  // Otherwise it is refused, and the operation is resumed instead, while:
+  //
+  // - RESOLVE_CONFLICT: a voter that answers holds its record;
+  // - INITIALIZE: a voter that answers holds its record;
+  // - CHOOSE_STATE_RECORD, DEMOTE, MARK_RECOVERED: a voter that answers
+  //   holds the write and the voters that answer are a quorum;
+  // - RESEED_VOTER: the Consul KV of the target holds the copy; no other
+  //   voter counts.
+  //
+  // Short of that, while voters may hold the write and the server cannot
+  // see whether they do, as they do not answer, their record cannot be read
+  // or, for a RESOLVE_CONFLICT, their Consul KV lost the key, the abandon
+  // needs exactly them in `lost_voters`; for a RESEED_VOTER, that is the
+  // Consul KV of the target when it does not answer. Holders that answer
+  // keep the write. The abandon passes when no voter holds the write or may
+  // hold it.
   Confirmation confirmation = 2 [(google.api.field_behavior) = OPTIONAL];
 
   // Run the preflight only.

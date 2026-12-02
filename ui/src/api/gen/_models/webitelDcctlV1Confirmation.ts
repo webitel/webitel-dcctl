@@ -24,21 +24,25 @@ export interface WebitelDcctlV1Confirmation {
 	discarded_records?: WebitelDcctlV1StateRecord[];
 	/**
 	 * The old primary is isolated (failover, resume into FORCED mode, resolve,
-	 * abandon of a generation that voters which do not answer may hold).
+	 * abandon of a SWITCH or FAILOVER whose new generation voters which do
+	 * not answer may hold).
 	 */
 	isolation?: boolean;
 	/**
 	 * AbandonOperation: the voters the operator confirms as lost, of an
-	 * operation whose write is never reverted. The abandon is rejected with
-	 * CONFIRMATION_REQUIRED unless they are exactly the voters that may hold
-	 * the write where the server cannot see whether they do: they do not
-	 * answer, their record cannot be read, or, for a RESOLVE_CONFLICT, their
-	 * Consul KV lost the key; each of them once, in any order, and no other,
-	 * compared by `type` and `datacenter`. The failing
-	 * `op.generation_determined` check lists them in its facts as `unknown`,
-	 * named as Check.facts names voters. A lost voter that comes back with
-	 * its copy may bring the abandoned write back over the record; that is
-	 * what the operator accepts.
+	 * operation whose write is never reverted. It applies only when
+	 * `op.generation_determined` fails asking for it, and is ignored
+	 * otherwise. The abandon is then rejected with CONFIRMATION_REQUIRED
+	 * unless these are exactly the voters that may hold the write where the
+	 * server cannot see whether they do: they do not answer, their record
+	 * cannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the
+	 * key; each of them once, in any order, and no other, compared by `type`
+	 * and `datacenter`. The failing check lists them in its facts as
+	 * `unknown`: `arbiter` is `{type: ARBITER}`, `consul` is
+	 * `{type: DATACENTER}` with an empty datacenter, and `dc_b` is
+	 * `{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that
+	 * comes back with its copy may bring the abandoned write back over the
+	 * record; that is what the operator accepts.
 	 */
 	lost_voters?: WebitelDcctlV1VoterRef[];
 	/**

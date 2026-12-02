@@ -220,7 +220,8 @@ func (x *Initiator) GetSystem() bool {
 type Confirmation struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The old primary is isolated (failover, resume into FORCED mode, resolve,
-	// abandon of a generation that voters which do not answer may hold).
+	// abandon of a SWITCH or FAILOVER whose new generation voters which do
+	// not answer may hold).
 	Isolation bool `protobuf:"varint,1,opt,name=isolation,proto3" json:"isolation,omitempty"`
 	// The failover target does not have the largest received LSN.
 	NotMaxLsn bool `protobuf:"varint,2,opt,name=not_max_lsn,json=notMaxLsn,proto3" json:"not_max_lsn,omitempty"`
@@ -243,16 +244,19 @@ type Confirmation struct {
 	// `voters`.
 	ReseedRecord *StateRecord `protobuf:"bytes,5,opt,name=reseed_record,json=reseedRecord,proto3" json:"reseed_record,omitempty"`
 	// AbandonOperation: the voters the operator confirms as lost, of an
-	// operation whose write is never reverted. The abandon is rejected with
-	// CONFIRMATION_REQUIRED unless they are exactly the voters that may hold
-	// the write where the server cannot see whether they do: they do not
-	// answer, their record cannot be read, or, for a RESOLVE_CONFLICT, their
-	// Consul KV lost the key; each of them once, in any order, and no other,
-	// compared by `type` and `datacenter`. The failing
-	// `op.generation_determined` check lists them in its facts as `unknown`,
-	// named as Check.facts names voters. A lost voter that comes back with
-	// its copy may bring the abandoned write back over the record; that is
-	// what the operator accepts.
+	// operation whose write is never reverted. It applies only when
+	// `op.generation_determined` fails asking for it, and is ignored
+	// otherwise. The abandon is then rejected with CONFIRMATION_REQUIRED
+	// unless these are exactly the voters that may hold the write where the
+	// server cannot see whether they do: they do not answer, their record
+	// cannot be read, or, for a RESOLVE_CONFLICT, their Consul KV lost the
+	// key; each of them once, in any order, and no other, compared by `type`
+	// and `datacenter`. The failing check lists them in its facts as
+	// `unknown`: `arbiter` is `{type: ARBITER}`, `consul` is
+	// `{type: DATACENTER}` with an empty datacenter, and `dc_b` is
+	// `{type: DATACENTER, datacenter: "datacenters/dc_b"}`. A lost voter that
+	// comes back with its copy may bring the abandoned write back over the
+	// record; that is what the operator accepts.
 	LostVoters    []*VoterRef `protobuf:"bytes,6,rep,name=lost_voters,json=lostVoters,proto3" json:"lost_voters,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -354,7 +358,7 @@ type StateRecord struct {
 	// When the payload was written. For display only.
 	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	// Voters that hold the record; in Status.payload_split_records, the
-	// voters that hold this payload.
+	// voters that hold this payload. Ignored in requests.
 	Voters        []*VoterRef `protobuf:"bytes,9,rep,name=voters,proto3" json:"voters,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -608,7 +612,7 @@ const file_webitel_dcctl_v1_common_proto_rawDesc = "" +
 	"\rreseed_record\x18\x05 \x01(\v2\x1d.webitel.dcctl.v1.StateRecordB\x04\xe2A\x01\x01R\freseedRecord\x12\xd0\x01\n" +
 	"\vlost_voters\x18\x06 \x03(\v2\x1a.webitel.dcctl.v1.VoterRefB\x92\x01\xe2A\x01\x01\xbaH\x8a\x01\xba\x01\x81\x01\n" +
 	"\x1fconfirmation.lost_voters_unique\x12#lost_voters must not repeat a voter\x1a9this.map(v, string(v.type) + '/' + v.datacenter).unique()\x92\x01\x02\x10@R\n" +
-	"lostVoters\"\xb7\x05\n" +
+	"lostVoters\"\xbd\x05\n" +
 	"\vStateRecord\x12+\n" +
 	"\n" +
 	"generation\x18\x01 \x01(\x03B\v\xe2A\x01\x02\xbaH\x04\"\x02 \x00R\n" +
@@ -623,8 +627,9 @@ const file_webitel_dcctl_v1_common_proto_rawDesc = "" +
 	"\x1aneeds_recovery_datacenters\x18\a \x03(\tBT\xe2A\x01\x01\xfaA\x1e\n" +
 	"\x1cdcctl.webitel.com/Datacenter\xbaH,\x92\x01)\x10@\"%r#2!^datacenters/[A-Za-z0-9_-]{1,63}$R\x18needsRecoveryDatacenters\x12A\n" +
 	"\vupdate_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"updateTime\x128\n" +
-	"\x06voters\x18\t \x03(\v2\x1a.webitel.dcctl.v1.VoterRefB\x04\xe2A\x01\x03R\x06voters\"\xfd\x01\n" +
+	"updateTime\x12>\n" +
+	"\x06voters\x18\t \x03(\v2\x1a.webitel.dcctl.v1.VoterRefB\n" +
+	"\xe2A\x01\x03\xbaH\x03\xd8\x01\x03R\x06voters\"\x97\x03\n" +
 	"\bVoterRef\x12D\n" +
 	"\x04type\x18\x01 \x01(\x0e2\x1f.webitel.dcctl.v1.VoterRef.TypeB\x0f\xe2A\x01\x02\xbaH\b\xc8\x01\x01\x82\x01\x02\x10\x01R\x04type\x12p\n" +
 	"\n" +
@@ -635,7 +640,8 @@ const file_webitel_dcctl_v1_common_proto_rawDesc = "" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
 	"DATACENTER\x10\x01\x12\v\n" +
-	"\aARBITER\x10\x02\"\xf1\x01\n" +
+	"\aARBITER\x10\x02:\x97\x01\xbaH\x93\x01\x1a\x90\x01\n" +
+	"\x1cvoter_ref.arbiter_datacenter\x12\"an ARBITER voter has no datacenter\x1aLthis.type != webitel.dcctl.v1.VoterRef.Type.ARBITER || this.datacenter == ''\"\xf1\x01\n" +
 	"\x0eOperationError\x12\x1c\n" +
 	"\x06reason\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x06reason\x12\x14\n" +
 	"\x02id\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x02id\x12\x1c\n" +

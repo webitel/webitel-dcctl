@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"fmt"
 	"testing"
 
 	"buf.build/go/protovalidate"
@@ -52,6 +53,11 @@ func TestConfirmationLostVotersValidation(t *testing.T) {
 	}
 	arbiter := &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_ARBITER}
 
+	many := make([]*dcctlv1.VoterRef, 65)
+	for i := range many {
+		many[i] = dc(fmt.Sprintf("datacenters/dc_%d", i))
+	}
+
 	tests := []struct {
 		name    string
 		voters  []*dcctlv1.VoterRef
@@ -63,6 +69,10 @@ func TestConfirmationLostVotersValidation(t *testing.T) {
 		{"repeated arbiter", []*dcctlv1.VoterRef{arbiter, arbiter}, true},
 		{"no type", []*dcctlv1.VoterRef{{Datacenter: "datacenters/dc_b"}}, true},
 		{"datacenter without prefix", []*dcctlv1.VoterRef{dc("dc_b")}, true},
+		{"undefined type", []*dcctlv1.VoterRef{{Type: 99, Datacenter: "datacenters/dc_b"}}, true},
+		{"arbiter with datacenter", []*dcctlv1.VoterRef{{Type: dcctlv1.VoterRef_ARBITER, Datacenter: "datacenters/dc_b"}}, true},
+		{"64 voters", many[:64], false},
+		{"65 voters", many, true},
 	}
 
 	for _, tt := range tests {
@@ -80,6 +90,30 @@ func TestConfirmationLostVotersValidation(t *testing.T) {
 			} else {
 				assert.NoError(t, err)
 			}
+		})
+	}
+}
+
+func TestChooseStateRecordRequestIgnoresRecordVoters(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		voters []*dcctlv1.VoterRef
+	}{
+		{"as Status returns them", []*dcctlv1.VoterRef{{Type: dcctlv1.VoterRef_DATACENTER}, {Type: dcctlv1.VoterRef_ARBITER}}},
+		{"partial", []*dcctlv1.VoterRef{{}, {Type: dcctlv1.VoterRef_ARBITER, Datacenter: "dc_a"}}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := &dcctlv1.ChooseStateRecordRequest{Record: &dcctlv1.StateRecord{
+				Generation: 3, Revision: 1, ActiveDatacenter: "datacenters/dc_a", Voters: tt.voters,
+			}}
+
+			assert.NoError(t, protovalidate.Validate(req))
 		})
 	}
 }
