@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
@@ -111,16 +112,18 @@ func printStateRecords(w io.Writer, st *dcctlv1.Status) {
 	}
 
 	for _, r := range st.GetConflictRecords() {
-		rows = append(rows, kindRecord{"conflict", r})
-	}
-
-	for _, r := range st.GetPayloadSplitRecords() {
-		kind := "split"
-		if isEffective(st, r) {
-			kind = "split, effective"
+		kind := "conflict"
+		if slices.ContainsFunc(st.GetPayloadSplitRecords(), func(p *dcctlv1.StateRecord) bool { return recordKey(p) == recordKey(r) }) {
+			kind = "conflict (split)"
 		}
 
 		rows = append(rows, kindRecord{kind, r})
+	}
+
+	for _, g := range payloadGroups(st) {
+		for _, r := range g.entries {
+			rows = append(rows, kindRecord{"split, " + g.kind, r})
+		}
 	}
 
 	if len(rows) == 0 {
@@ -135,15 +138,23 @@ func printStateRecords(w io.Writer, st *dcctlv1.Status) {
 
 	tw := newTable(w)
 
-	row(tw, "KIND", "GENERATION/REVISION", "ACTIVE", "FORCED", "OPERATION", "VOTERS", "UPDATED")
+	row(tw, "KIND", "GENERATION/REVISION", "ACTIVE", "FORCED", "OPERATION", "TIMELINE", "NEEDS RECOVERY", "VOTERS", "UPDATED")
 
 	for _, kr := range rows {
 		r := kr.record
 		row(tw, kr.kind, fmt.Sprintf("%d/%d", r.GetGeneration(), r.GetRevision()), dash(shortName(r.GetActiveDatacenter())),
-			yesNo(r.GetForced()), dash(shortName(r.GetOperation())), holdersText(r), timeOf(r.GetUpdateTime()))
+			yesNo(r.GetForced()), dash(shortName(r.GetOperation())), timelineText(r), dash(needsRecoveryText(r)), holdersText(r), timeOf(r.GetUpdateTime()))
 	}
 
 	_ = tw.Flush()
+}
+
+func timelineText(r *dcctlv1.StateRecord) string {
+	if r.GetPatroniTimeline() == 0 {
+		return "-"
+	}
+
+	return fmt.Sprint(r.GetPatroniTimeline())
 }
 
 func lagText(v *int64) string {

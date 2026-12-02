@@ -1,18 +1,17 @@
-Active:          dc_a (generation 7)
+Active:          -
+Detected:        dc_a runs the database primary
 Profile:         WARM_STANDBY
 Initialized:     yes
 Observed by:     dcctl-a1 (dc_a) at 2026-11-23T10:15:00Z
 Quorum:          available: 3 of 3 voters answer, 2 required (QUORUM)
-Lease:           held by dc_a, generation 7, lost: no
 Alarm:           WARNING STALE dc_b: dc_b is stale
 
 DATACENTER  STATE    HEALTH  DB LEADER  DB ROLE         LAG BYTES  NOMAD READY NODES
 dc_a        ACTIVE   OK      pg-dc_a    PRIMARY         0          3
 dc_b        STANDBY  OK      pg-dc_b    STANDBY_LEADER  0          3
 
-KIND              GENERATION/REVISION  ACTIVE  FORCED  OPERATION  VOTERS         UPDATED
-conflict          7/0                  dc_b    no      -          dc_c, dc_d     2026-11-23T09:15:00Z
-split, effective  7/2                  dc_a    no      -          dc_a           2026-11-23T09:15:00Z
-split, effective  7/2                  dc_a    yes     -          dc_b, arbiter  2026-11-23T09:15:00Z
-split             7/0                  dc_b    no      -          dc_c           2026-11-23T09:15:00Z
-split             7/0                  dc_b    no      op3        dc_d           2026-11-23T09:15:00Z
+KIND                  GENERATION/REVISION  ACTIVE  FORCED  OPERATION  TIMELINE  NEEDS RECOVERY  VOTERS      UPDATED
+conflict              7/0                  dc_a    no      -          -         -               dc_a        2026-11-23T09:15:00Z
+conflict (split)      7/0                  dc_b    no      -          -         -               dc_c, dc_d  2026-11-23T09:15:00Z
+split, conflict side  7/0                  dc_b    no      -          -         -               dc_c        2026-11-23T09:15:00Z
+split, conflict side  7/0                  dc_b    no      op3        -         -               dc_d        2026-11-23T09:15:00Z

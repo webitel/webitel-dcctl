@@ -343,6 +343,18 @@ func holdersText(r *dcctlv1.StateRecord) string {
 	return dash(strings.Join(voterTexts(r), ", "))
 }
 
+// needsRecoveryText lists the datacenters of r that wait for recovery.
+func needsRecoveryText(r *dcctlv1.StateRecord) string {
+	dcs := r.GetNeedsRecoveryDatacenters()
+	short := make([]string, len(dcs))
+
+	for i, dc := range dcs {
+		short[i] = shortName(dc)
+	}
+
+	return strings.Join(short, ", ")
+}
+
 // recordText describes a state record in one line.
 func recordText(r *dcctlv1.StateRecord) string {
 	parts := []string{fmt.Sprintf("generation %d, revision %d, active %s", r.GetGeneration(), r.GetRevision(),
@@ -360,13 +372,8 @@ func recordText(r *dcctlv1.StateRecord) string {
 		parts = append(parts, fmt.Sprintf("patroni timeline %d", r.GetPatroniTimeline()))
 	}
 
-	if dcs := r.GetNeedsRecoveryDatacenters(); len(dcs) > 0 {
-		short := make([]string, len(dcs))
-		for i, dc := range dcs {
-			short[i] = shortName(dc)
-		}
-
-		parts = append(parts, "needs recovery: "+strings.Join(short, ", "))
+	if dcs := needsRecoveryText(r); dcs != "" {
+		parts = append(parts, "needs recovery: "+dcs)
 	}
 
 	if r.GetUpdateTime() != nil {
