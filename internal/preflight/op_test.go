@@ -500,6 +500,11 @@ func TestAbandonable_recovery(t *testing.T) {
 			detail: "a choice of a payload decides it",
 		},
 		{
+			name: "mark_split_with_lost_voter", op: opOf(mark, failed),
+			voters: []coord.VoterState{present(dcA, recovered), present(dcB, raced), down(dcC)}, want: check.Fail,
+			effect: check.Confirm, detail: "with exactly them in lost_voters",
+		},
+		{
 			name: "mark_record_moved_on", op: opOf(mark, failed),
 			voters: []coord.VoterState{down(dcA), present(dcB, later), present(dcC, later)}, want: check.Pass,
 			detail: "moved on to generation 6",
@@ -552,6 +557,14 @@ func TestAbandonable_recovery(t *testing.T) {
 		LostVoters: []check.Voter{{Datacenter: dcB}, {Arbiter: true}, {Datacenter: dcC}},
 	}), "an extra voter")
 	assert.Equal(t, check.Allowed, decide(check.Confirmations{LostVoters: []check.Voter{{Arbiter: true}, {Datacenter: dcB}}}))
+
+	split := coord.Evaluate([]coord.VoterState{present(dcA, recovered), present(dcB, raced), down(dcC)})
+	require.True(t, split.Quorum)
+	require.False(t, split.Effective.Settled, "the voters hold a payload split")
+	c = GenerationDetermined(opOf(mark, failed), split)
+	assert.Equal(t, []any{dcA}, c.Facts["held_by"], "dc_a holds the change inside the split")
+	assert.Equal(t, check.Allowed, check.Decide([]check.Check{c}, check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcC}}}).Outcome,
+		"the resume refuses a split, so a holder inside it does not refuse the abandon")
 
 	c = GenerationDetermined(opOf(mark, failed), coord.Evaluate([]coord.VoterState{present(dcA, recovered), present(dcB, needing), down(dcC)}))
 	assert.Equal(t, check.Blocked, check.Decide([]check.Check{c}, check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcC}}}).Outcome,

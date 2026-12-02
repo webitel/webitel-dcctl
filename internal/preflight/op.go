@@ -677,9 +677,10 @@ func reseedAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 // Otherwise the change stays once a majority holds it as the newest payload, and is
 // never brought back once the voters moved on to a later generation; a payload split
 // of the record is left, once every voter answers, to a choice of a payload, which the
-// resume refuses to write over. A change the newest payload carries without a majority
-// is resumed while the voters that answer are a quorum, as it would come back the same
-// way when its voters stop answering, and an alignment or the resume commits it. Short
+// resume refuses to write over. A change the newest payload carries without a majority,
+// outside a split, is resumed while the voters that answer are a quorum, as it would
+// come back the same way when its voters stop answering, and an alignment or the resume
+// commits it. Short
 // of that, a voter that does not answer, or whose record cannot be read, may hold the
 // change and bring it back over whatever the record holds then: it is confirmed lost,
 // see lostVoters. Once every voter answers, a holder still refuses the abandon.
@@ -746,7 +747,7 @@ func recoveryAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 	case split && len(unknown) == 0:
 		return c.pass(fmt.Sprintf("the voters hold different payloads of revision %d of generation %d; a choice of a "+
 			"payload decides it", eff.State.Revision, generation), facts)
-	case newest && len(holders) > 0 && view.Quorum:
+	case newest && !split && len(holders) > 0 && view.Quorum:
 		return c.fail(held, facts)
 	case len(unknown) > 0:
 		return lostVoters(dc, unknown, what, facts)
