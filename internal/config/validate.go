@@ -299,7 +299,7 @@ func (v *violations) consul(c Consul) {
 		v.hostPort(key+".address", s.Address)
 
 		if v.required(key+".datacenter", s.Datacenter) && reservedDatacenter(s.Datacenter) {
-			v.add(key+".datacenter", "%q is a reserved name (%s, in any case)", s.Datacenter, strings.Join(reservedDatacenters, ", "))
+			v.add(key+".datacenter", "%q is one of the reserved names %s (case-insensitive)", s.Datacenter, strings.Join(reservedDatacenters, ", "))
 		}
 	}
 }
