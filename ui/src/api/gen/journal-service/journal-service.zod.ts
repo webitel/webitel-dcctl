@@ -179,7 +179,7 @@ export const ListJournalEntriesResponse = zod
 									)
 									.optional()
 									.describe(
-										'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+										'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 									),
 								max_discard_bytes: zod
 									.string()

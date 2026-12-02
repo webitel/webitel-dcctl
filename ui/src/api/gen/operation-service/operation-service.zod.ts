@@ -267,7 +267,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -547,7 +547,7 @@ export const ListOperationsResponse = zod
 									)
 									.optional()
 									.describe(
-										'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+										'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 									),
 								max_discard_bytes: zod
 									.string()
@@ -755,7 +755,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1010,7 +1010,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1234,7 +1234,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1458,7 +1458,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1734,7 +1734,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -1974,7 +1974,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -2204,7 +2204,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -2426,7 +2426,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -2756,7 +2756,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -2978,7 +2978,7 @@ export const ListOperationsResponse = zod
 											)
 											.optional()
 											.describe(
-												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+												'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 											),
 										max_discard_bytes: zod
 											.string()
@@ -3338,7 +3338,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -3590,7 +3590,7 @@ export const GetOperationResponse = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -3784,7 +3784,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4014,7 +4014,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4220,7 +4220,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4426,7 +4426,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4684,7 +4684,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -4906,7 +4906,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -5118,7 +5118,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -5324,7 +5324,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -5630,7 +5630,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -5834,7 +5834,7 @@ export const GetOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -6076,7 +6076,7 @@ export const AbandonOperationBody = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -6155,7 +6155,7 @@ export const AbandonOperationBody = zod
 			})
 			.optional()
 			.describe(
-				'Confirmations (`op.generation_determined`):\n- `isolation` to revert the new generation of a SWITCH or FAILOVER\n  while voters that do not answer, or a Consul KV that lost the key,\n  may hold it and make it committed. A committed generation stays.\n- `lost_voters` to abandon an operation whose write is never reverted:\n  RESOLVE_CONFLICT, INITIALIZE, CHOOSE_STATE_RECORD, RESEED_VOTER,\n  DEMOTE and MARK_RECOVERED. The isolation does not apply to them.\n\nThe abandon of such an operation is refused while a voter that answers\nholds its write and the voters that answer are a quorum: the operation\nis resumed instead. While voters that do not answer, or whose record\ncannot be read, may hold the write, the abandon needs them in\n`lost_voters`. It passes without a confirmation when no voter holds the\nwrite or may hold it, or when the write can no longer come back: an\nINITIALIZE that is committed, a CHOOSE_STATE_RECORD the resume can no\nlonger write as the record moved on, a DEMOTE or MARK_RECOVERED whose\nchange a majority holds or whose generation the voters moved on from.',
+				'Confirmations (`op.generation_determined`):\n- `isolation` to revert the new generation of a SWITCH or FAILOVER\n  while voters that do not answer, or a Consul KV that lost the key,\n  may hold it and make it committed. A committed generation stays.\n- `lost_voters` to abandon an operation whose write is never reverted:\n  RESOLVE_CONFLICT, INITIALIZE, CHOOSE_STATE_RECORD, RESEED_VOTER,\n  DEMOTE and MARK_RECOVERED. The isolation does not apply to them.\n\nThe abandon of such an operation is refused while a voter that answers\nholds its write and the voters that answer are a quorum: the operation\nis resumed instead. While voters may hold the write and the server\ncannot see whether they do, as they do not answer, their record cannot\nbe read or, for a RESOLVE_CONFLICT, their Consul KV lost the key, the\nabandon needs exactly them in `lost_voters`; the failing check lists\nthem in its facts as `unknown`. It passes without a confirmation when\nno voter holds the write or may hold it, or when the write can no\nlonger come back: an INITIALIZE that is committed, a\nCHOOSE_STATE_RECORD the resume can no longer write as the record moved\non, a DEMOTE or MARK_RECOVERED whose change a majority holds or whose\ngeneration the voters moved on from.',
 			),
 		request_id: zod
 			.uuid()
@@ -6375,7 +6375,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -6627,7 +6627,7 @@ export const AbandonOperationResponse = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -6821,7 +6821,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7051,7 +7051,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7257,7 +7257,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7463,7 +7463,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7721,7 +7721,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -7943,7 +7943,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8155,7 +8155,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8361,7 +8361,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8667,7 +8667,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -8871,7 +8871,7 @@ export const AbandonOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -9113,7 +9113,7 @@ export const ResumeOperationBody = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -9410,7 +9410,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -9662,7 +9662,7 @@ export const ResumeOperationResponse = zod
 					)
 					.optional()
 					.describe(
-						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+						'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 					),
 				max_discard_bytes: zod
 					.string()
@@ -9856,7 +9856,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10086,7 +10086,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10292,7 +10292,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10498,7 +10498,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10756,7 +10756,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -10978,7 +10978,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -11190,7 +11190,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -11396,7 +11396,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -11702,7 +11702,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -11906,7 +11906,7 @@ export const ResumeOperationResponse = zod
 							)
 							.optional()
 							.describe(
-								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+								'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 							),
 						max_discard_bytes: zod
 							.string()
@@ -12261,7 +12261,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -12521,7 +12521,7 @@ export const WatchOperationResponse = zod.object({
 						)
 						.optional()
 						.describe(
-							'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+							'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 						),
 					max_discard_bytes: zod
 						.string()
@@ -12715,7 +12715,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -12952,7 +12952,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -13164,7 +13164,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -13374,7 +13374,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -13636,7 +13636,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -13862,7 +13862,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -14078,7 +14078,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -14288,7 +14288,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -14600,7 +14600,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
@@ -14808,7 +14808,7 @@ export const WatchOperationResponse = zod.object({
 								)
 								.optional()
 								.describe(
-									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write and do not answer or whose record cannot be read: each of\nthem once, in any order, and no other, compared by `type` and\n`datacenter`. A lost voter that comes back with its copy may bring the\nabandoned write back over the record; that is what the operator\naccepts.',
+									'AbandonOperation: the voters the operator confirms as lost, of an\noperation whose write is never reverted. The abandon is rejected with\nCONFIRMATION_REQUIRED unless they are exactly the voters that may hold\nthe write where the server cannot see whether they do: they do not\nanswer, their record cannot be read, or, for a RESOLVE_CONFLICT, their\nConsul KV lost the key; each of them once, in any order, and no other,\ncompared by `type` and `datacenter`. The failing\n`op.generation_determined` check lists them in its facts as `unknown`,\nnamed as Check.facts names voters. A lost voter that comes back with\nits copy may bring the abandoned write back over the record; that is\nwhat the operator accepts.',
 								),
 							max_discard_bytes: zod
 								.string()
