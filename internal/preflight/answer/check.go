@@ -21,6 +21,7 @@ func Check(c check.Check) (*dcctlv1.Check, error) {
 		Datacenter:   datacenterName(c.Datacenter),
 		Detail:       c.Detail,
 		DiscardBytes: c.DiscardBytes,
+		LostVoters:   voterRefs(c.LostVoters),
 	}
 
 	if c.Facts != nil {
@@ -67,13 +68,23 @@ func Confirmation(c check.Confirmations) *dcctlv1.Confirmation {
 		out.ReseedRecord = StateRecord(*c.ReseedRecord)
 	}
 
-	for _, v := range c.LostVoters {
+	out.LostVoters = voterRefs(c.LostVoters)
+
+	return out
+}
+
+// voterRefs returns vs as the API names voters: the arbiter as an ARBITER, the Consul of
+// stretch as a DATACENTER without a datacenter.
+func voterRefs(vs []check.Voter) []*dcctlv1.VoterRef {
+	out := make([]*dcctlv1.VoterRef, 0, len(vs))
+
+	for _, v := range vs {
 		ref := &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_DATACENTER, Datacenter: datacenterName(v.Datacenter)}
 		if v.Arbiter {
 			ref = &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_ARBITER}
 		}
 
-		out.LostVoters = append(out.LostVoters, ref)
+		out = append(out, ref)
 	}
 
 	return out

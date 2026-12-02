@@ -6,12 +6,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/collect"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/kv"
+	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 	"github.com/webitel/webitel-dcctl/internal/source/patroni"
 )
 
@@ -583,6 +585,112 @@ func TestAbandonable_recovery(t *testing.T) {
 	c = GenerationDetermined(opOf(mark, failed), coord.Evaluate([]coord.VoterState{present(dcA, recovered), present(dcB, needing), down(dcC)}))
 	assert.Equal(t, check.Blocked, check.Decide([]check.Check{c}, check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcC}}}).Outcome,
 		"a holder that answers is resumed, lost voters notwithstanding")
+}
+
+// Every operation whose write is never reverted returns the voters to confirm as lost
+// in Check.lost_voters, as the API names voters, besides the unknown fact.
+func TestAbandonable_lostVotersInAPI(t *testing.T) {
+	present := func(name string, s kv.State) coord.VoterState {
+		return coord.PresentState(name, coord.KindKV, entry(kv.StateKey, s).Value, 42)
+	}
+	absent := func(name string) coord.VoterState {
+		return coord.VoterState{Name: name, Kind: coord.KindKV, Status: coord.StatusAbsent}
+	}
+	down := func(name string) coord.VoterState {
+		return coord.VoterState{Name: name, Kind: coord.KindKV, Status: coord.StatusUnreachable, Err: errDown}
+	}
+	arbiter := coord.VoterState{Name: coord.ArbiterName, Kind: coord.KindArbiter, Status: coord.StatusUnreachable, Err: errDown}
+	ref := func(dc string) *dcctlv1.VoterRef {
+		return &dcctlv1.VoterRef{Type: dcctlv1.VoterRef_DATACENTER, Datacenter: "datacenters/" + dc}
+	}
+	failed := []*dcctlv1.Operation_Step{{Type: dcctlv1.Operation_Step_GENERATION, State: dcctlv1.Operation_Step_FAILED}}
+
+	a, b := state(6, dcA), state(6, dcB)
+	a.Forced, b.Forced = true, true
+	x, y := splitPayloads()
+	held := state(5, dcA)
+
+	tests := []struct {
+		name   string
+		op     *dcctlv1.Operation
+		voters []coord.VoterState
+		want   []*dcctlv1.VoterRef
+	}{
+		{
+			name: "resolve",
+			op: &dcctlv1.Operation{
+				Name: "operations/op-r", Type: dcctlv1.Operation_RESOLVE_CONFLICT, Target: "datacenters/" + dcB,
+				PreviousGeneration: 6, NewGeneration: 7,
+			},
+			voters: []coord.VoterState{present(dcA, a), present(dcB, b), down(dcC), arbiter},
+			want:   []*dcctlv1.VoterRef{ref(dcC), {Type: dcctlv1.VoterRef_ARBITER}},
+		},
+		{
+			name: "initialize",
+			op: &dcctlv1.Operation{
+				Name: "operations/op-i", Type: dcctlv1.Operation_INITIALIZE, Target: "datacenters/" + dcA, NewGeneration: 1,
+			},
+			voters: []coord.VoterState{absent(dcA), down(coord.StretchName)},
+			want:   []*dcctlv1.VoterRef{{Type: dcctlv1.VoterRef_DATACENTER}},
+		},
+		{
+			name: "choose",
+			op: &dcctlv1.Operation{
+				Name: "operations/op-c", Type: dcctlv1.Operation_CHOOSE_STATE_RECORD, Target: "datacenters/" + dcA,
+				PreviousGeneration: 5,
+				Request: &dcctlv1.Operation_ChooseStateRecord{
+					ChooseStateRecord: &dcctlv1.ChooseStateRecordRequest{Record: answer.StateRecord(x)},
+				},
+				Confirmation: &dcctlv1.Confirmation{DiscardedRecords: []*dcctlv1.StateRecord{answer.StateRecord(y)}},
+			},
+			voters: []coord.VoterState{present(dcA, x), present(dcC, y), down(dcB)},
+			want:   []*dcctlv1.VoterRef{ref(dcB)},
+		},
+		{
+			name: "reseed",
+			op: &dcctlv1.Operation{
+				Name: "operations/op-s", Type: dcctlv1.Operation_RESEED_VOTER, Target: "datacenters/" + dcB,
+				PreviousGeneration: 5, Confirmation: &dcctlv1.Confirmation{ReseedRecord: answer.StateRecord(held)},
+			},
+			voters: []coord.VoterState{present(dcA, held), down(dcB)},
+			want:   []*dcctlv1.VoterRef{ref(dcB)},
+		},
+		{
+			name: "demote",
+			op: &dcctlv1.Operation{
+				Name: "operations/op-d", Type: dcctlv1.Operation_DEMOTE, Target: "datacenters/" + dcC, PreviousGeneration: 5,
+				Steps: failed,
+			},
+			voters: []coord.VoterState{present(dcA, state(5, dcA)), present(dcB, state(5, dcA)), down(dcC)},
+			want:   []*dcctlv1.VoterRef{ref(dcC)},
+		},
+		{
+			name: "mark_recovered",
+			op: &dcctlv1.Operation{
+				Name: "operations/op-m", Type: dcctlv1.Operation_MARK_RECOVERED, Target: "datacenters/" + dcC,
+				PreviousGeneration: 5, Steps: failed,
+			},
+			voters: []coord.VoterState{present(dcA, state(5, dcA, dcC)), down(dcB), arbiter},
+			want:   []*dcctlv1.VoterRef{ref(dcB), {Type: dcctlv1.VoterRef_ARBITER}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := GenerationDetermined(tt.op, coord.Evaluate(tt.voters))
+			require.Equal(t, check.ConfirmLostVoters, c.Confirmation, c.Detail)
+
+			got, err := answer.Check(c)
+			require.NoError(t, err)
+			require.Len(t, got.GetLostVoters(), len(tt.want))
+
+			for i, w := range tt.want {
+				assert.True(t, proto.Equal(w, got.GetLostVoters()[i]), "lost_voters[%d] = %v; want %v", i, got.GetLostVoters()[i], w)
+			}
+
+			assert.Len(t, c.Facts["unknown"], len(tt.want), "the unknown fact names the same voters")
+		})
+	}
 }
 
 func TestOpStepsKnown(t *testing.T) {

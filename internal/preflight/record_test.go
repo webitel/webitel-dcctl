@@ -330,6 +330,7 @@ func TestAbandonable_choiceAndReseed(t *testing.T) {
 
 	c = GenerationDetermined(reseed, coord.Evaluate([]coord.VoterState{present(dcA, held), down(dcB)}))
 	assert.Equal(t, []any{dcB}, c.Facts["unknown"])
+	assert.Equal(t, []check.Voter{{Datacenter: dcB}}, c.LostVoters)
 	assert.Equal(t, check.Allowed, check.Decide([]check.Check{c}, check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcB}}}).Outcome)
 	assert.Equal(t, []any{}, GenerationDetermined(reseed, coord.Evaluate([]coord.VoterState{present(dcA, held), absent(dcB)})).Facts["unknown"])
 }

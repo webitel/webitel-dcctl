@@ -37,6 +37,21 @@ func TestCheck(t *testing.T) {
 			},
 		},
 		{
+			name: "fail_confirm_lost_voters",
+			in: check.Check{
+				ID: check.OpGenerationDetermined, Result: check.Fail, Effect: check.Confirm, Confirmation: check.ConfirmLostVoters,
+				LostVoters: []check.Voter{{Datacenter: "dc_b"}, {Arbiter: true}, {}},
+			},
+			want: &dcctlv1.Check{
+				Id: "op.generation_determined", Result: dcctlv1.Check_FAIL, Effect: dcctlv1.Check_CONFIRM, Confirmation: "lost_voters",
+				LostVoters: []*dcctlv1.VoterRef{
+					{Type: dcctlv1.VoterRef_DATACENTER, Datacenter: "datacenters/dc_b"},
+					{Type: dcctlv1.VoterRef_ARBITER},
+					{Type: dcctlv1.VoterRef_DATACENTER},
+				},
+			},
+		},
+		{
 			name: "fail_confirm_amount_unknown",
 			in: check.Check{
 				ID: check.PatroniDivergence, Result: check.Fail, Effect: check.Confirm,
