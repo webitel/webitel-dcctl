@@ -55,14 +55,26 @@ func requireReasonOf(t *testing.T, err error, want source.Reason) {
 	assert.Equal(t, want, got, "error = %v", err)
 }
 
+// requireNoStatus requires that no gRPC status of the arbiter is reachable from err,
+// so a step error carrying it is not read as an answer of this instance.
+func requireNoStatus(t *testing.T, err error) {
+	t.Helper()
+
+	_, ok := errinfo.Status(err)
+	assert.False(t, ok, "a status of the arbiter is in the chain: %v", err)
+	assert.Empty(t, errinfo.ReasonOf(err), "error = %v", err)
+}
+
 func TestClientRecords(t *testing.T) {
 	c := allowedClient(t, startArbiter(t))
 
 	_, err := c.Get(t.Context(), arbiter.RecordState)
 	require.ErrorIs(t, err, arbiter.ErrUninitialized)
+	requireNoStatus(t, err)
 
 	_, err = c.CAS(t.Context(), arbiter.RecordLease, 0, leaseJSON, true)
 	require.ErrorIs(t, err, arbiter.ErrUninitialized)
+	requireNoStatus(t, err)
 
 	state, err := c.CAS(t.Context(), arbiter.RecordState, 0, stateJSON, true)
 	require.NoError(t, err)
@@ -76,9 +88,11 @@ func TestClientRecords(t *testing.T) {
 
 	_, err = c.Get(t.Context(), arbiter.RecordLease)
 	require.ErrorIs(t, err, arbiter.ErrNotFound)
+	requireNoStatus(t, err)
 
 	_, err = c.CAS(t.Context(), arbiter.RecordLease, state.Etag, leaseJSON, false)
 	require.ErrorIs(t, err, arbiter.ErrNotFound)
+	requireNoStatus(t, err)
 
 	next, err := c.CAS(t.Context(), arbiter.RecordState, state.Etag, nextJSON, false)
 	require.NoError(t, err)
@@ -86,6 +100,7 @@ func TestClientRecords(t *testing.T) {
 
 	_, err = c.CAS(t.Context(), arbiter.RecordState, state.Etag, stateJSON, false)
 	require.ErrorIs(t, err, arbiter.ErrEtagMismatch)
+	requireNoStatus(t, err)
 
 	mismatch, ok := errors.AsType[*arbiter.MismatchError](err)
 	require.True(t, ok, "error %v is not a *MismatchError", err)
@@ -125,6 +140,7 @@ func TestClientNotListed(t *testing.T) {
 
 	_, err := c.Get(t.Context(), arbiter.RecordState)
 	requireReasonOf(t, err, source.ReasonAuth)
+	requireNoStatus(t, err)
 
 	_, err = c.CAS(t.Context(), arbiter.RecordState, 0, stateJSON, true)
 	requireReasonOf(t, err, source.ReasonAuth)
@@ -423,6 +439,8 @@ func TestClientServerError(t *testing.T) {
 
 	_, err := c.Get(t.Context(), arbiter.RecordState)
 	requireReasonOf(t, err, source.ReasonHTTP)
+	requireNoStatus(t, err)
+	assert.Contains(t, err.Error(), "arbiter store failed", "the text of the status is kept")
 }
 
 func TestNewClientErrors(t *testing.T) {
