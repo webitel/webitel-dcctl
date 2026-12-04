@@ -278,6 +278,10 @@ func printOperation(w io.Writer, op *dcctlv1.Operation) {
 		kv(w, "Operation", op.GetName())
 	}
 
+	if op.GetEtag() != "" {
+		kv(w, "Etag", op.GetEtag())
+	}
+
 	if op.GetType() != dcctlv1.Operation_TYPE_UNSPECIFIED {
 		kv(w, "Type", op.GetType().String())
 	}

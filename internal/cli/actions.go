@@ -220,8 +220,14 @@ func (o Options) appsCommand() *cli.Command {
 // operationAction returns the command of an action on the operation in its
 // only argument. Its request has no request_id, so it has no --request-id.
 func (o Options) operationAction(name, usage string, abandoning bool, flags []cli.Flag,
-	call func(s *session, id string) invoke,
+	call func(s *session, id, etag string) invoke,
 ) *cli.Command {
+	flags = append(flags, &cli.StringFlag{
+		Name: flagEtag,
+		Usage: "etag of the operation you reviewed, from \"ops get\"; without it the command reads the operation " +
+			"and uses its etag, which --yes with --confirm-isolation does not allow",
+	})
+
 	return o.action(actionSpec{
 		name:        name,
 		usage:       usage,
@@ -233,22 +239,45 @@ func (o Options) operationAction(name, usage string, abandoning bool, flags []cl
 				return usageErrorf("%s: expected an operation, got %d argument(s)", name, c.NArg())
 			}
 
-			_, err := operationArg(c.Args().First())
+			if _, err := operationArg(c.Args().First()); err != nil {
+				return err
+			}
 
-			return err
+			switch {
+			case c.IsSet(flagEtag) && c.String(flagEtag) == "":
+				return usageErrorf("--%s is empty: a script with an unset variable would lose the protection", flagEtag)
+			case c.Bool(flagYes) && !c.Bool(flagDryRun) && c.Bool(flagConfirmIsolation) && c.String(flagEtag) == "":
+				return usageErrorf("--%s with --%s needs --%s of the operation you reviewed; the operation may have changed since",
+					flagYes, flagConfirmIsolation, flagEtag)
+			}
+
+			return nil
 		},
 		plan: func(ctx context.Context, c *cli.Context, s *session) (plan, error) {
 			id, _ := operationArg(c.Args().First())
 
-			// The operator types the datacenter the operation is about, as for any
-			// other action; its ID is the fallback.
+			if etag := c.String(flagEtag); etag != "" {
+				return plan{
+					etag:          etag,
+					invoke:        call(s, id, etag),
+					describe:      fmt.Sprintf("%s operation %s", name, id),
+					fallbackGuard: id,
+					resuming:      !abandoning,
+					abandoning:    abandoning,
+				}, nil
+			}
+
+			// Read once and not again before the call: the action must refuse when
+			// the operation changed after the operator was shown it. The operator
+			// types the datacenter the operation is about, its ID is the fallback.
 			op, err := readOperation(ctx, s, id)
 			if err != nil {
 				return plan{}, err
 			}
 
 			return plan{
-				invoke:        call(s, id),
+				etag:          op.GetEtag(),
+				invoke:        call(s, id, op.GetEtag()),
 				describe:      fmt.Sprintf("%s operation %s (%s %s)", name, id, op.GetType(), op.GetState()),
 				guard:         shortName(op.GetTarget()),
 				fallbackGuard: id,
@@ -270,20 +299,20 @@ func (o Options) resumeCommand() *cli.Command {
 		Name: flagConfirmIsolation,
 		Usage: "the old primary is isolated; it is sent only when the check shows it is needed, " +
 			"but with --yes it is sent as given and puts the operation in FORCED mode",
-	}}, func(s *session, id string) invoke {
+	}}, func(s *session, id, etag string) invoke {
 		return func(ctx context.Context, validateOnly bool, conf *dcctlv1.Confirmation, _ string) (*dcctlv1.Operation, error) {
 			return s.operations.ResumeOperation(ctx, &dcctlv1.ResumeOperationRequest{
-				Name: "operations/" + id, Confirmation: conf, ValidateOnly: validateOnly,
+				Name: "operations/" + id, Etag: etag, Confirmation: conf, ValidateOnly: validateOnly,
 			})
 		}
 	})
 }
 
 func (o Options) abandonCommand() *cli.Command {
-	return o.operationAction("abandon", "Give up an interrupted operation", true, []cli.Flag{isolationFlag(), lostVotersFlag()}, func(s *session, id string) invoke {
+	return o.operationAction("abandon", "Give up an interrupted operation", true, []cli.Flag{isolationFlag(), lostVotersFlag()}, func(s *session, id, etag string) invoke {
 		return func(ctx context.Context, validateOnly bool, conf *dcctlv1.Confirmation, _ string) (*dcctlv1.Operation, error) {
 			return s.operations.AbandonOperation(ctx, &dcctlv1.AbandonOperationRequest{
-				Name: "operations/" + id, Confirmation: conf, ValidateOnly: validateOnly,
+				Name: "operations/" + id, Etag: etag, Confirmation: conf, ValidateOnly: validateOnly,
 			})
 		}
 	})

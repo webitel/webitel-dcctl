@@ -1,4 +1,5 @@
 Operation:       operations/op7
+Etag:            h2Ydm-pbp8TLvwnc
 Type:            SWITCH
 State:           FAILED
 Target:          dc_b
