@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -200,6 +201,7 @@ func TestResumeAbandonUnreadOperationCopies(t *testing.T) {
 			assert.Equal(t, "op.copies_read", c.GetId())
 			assert.Equal(t, dcctlv1.Check_CONFIRM, c.GetEffect())
 			assert.Equal(t, "unread_operation_copies", c.GetConfirmation())
+			assert.Equal(t, []string{"datacenters/dc_a"}, c.GetUnreadOperationCopies())
 			assert.Equal(t, []any{"dc_a"}, c.GetFacts().AsMap()["unread"])
 
 			dry, err := act(confirmed, true)
@@ -220,6 +222,42 @@ func TestResumeAbandonUnreadOperationCopies(t *testing.T) {
 	assert.Equal(t, []string{"dc_a"}, env.engine.resumes[0].Confirmations.UnreadCopies)
 	require.Len(t, env.engine.abandons, 1)
 	assert.Equal(t, []string{"dc_a"}, env.engine.abandons[0].Confirmations.UnreadCopies)
+}
+
+// A copy of dcctl/op that cannot be decoded may hold another operation: the resume and
+// its validate_only answer OPERATION_RUNNING, and no confirmation is asked, as the
+// preflight of a resume skips op.copies_read then.
+func TestResumeWithInvalidCopy(t *testing.T) {
+	op7 := interrupted("node-a", "dc_a", "dc_b")
+	view := coord.OpView{Copies: []coord.OpCopy{
+		{Name: "dc_a", Status: coord.StatusInvalid, Reason: "invalid"},
+		{Name: "dc_b", Status: coord.StatusPresent, Operation: op7},
+	}}
+
+	env := newActionEnv()
+	env.ops.put(op7)
+	env.preflight.refuse(preflight.Resume, preflight.NoOtherOperation(view, op7.GetName()), check.Check{
+		ID: check.OpCopiesRead, Result: check.Skip, Effect: check.Confirm, Confirmation: check.ConfirmUnreadOperationCopies,
+	})
+	env.engine.err = &coord.OperationRunningError{Name: "dc_a", Err: errors.New("decode dcctl/op: unexpected end")}
+	_, ops := env.servers(t)
+
+	for _, validateOnly := range []bool{true, false} {
+		_, err := ops.ResumeOperation(aliceCtx(t), &dcctlv1.ResumeOperationRequest{
+			Name: "operations/op7", ValidateOnly: validateOnly, Etag: operation.Etag(op7),
+		})
+		st := assertCode(t, codes.FailedPrecondition, err)
+		assert.Equal(t, errinfo.ReasonOperationRunning, reasonOf(st), "validate_only=%v", validateOnly)
+		assert.Empty(t, metadataOf(st))
+
+		for _, d := range st.Details() {
+			if pf, ok := d.(*errdetails.PreconditionFailure); ok {
+				for _, v := range pf.GetViolations() {
+					assert.NotEqual(t, "confirmation", v.GetType(), "no confirmation is asked")
+				}
+			}
+		}
+	}
 }
 
 // requireEtagMismatch checks that err refuses an action on an operation that
