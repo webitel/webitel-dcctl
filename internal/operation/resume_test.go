@@ -1314,6 +1314,12 @@ func TestResumePastUnreadCopyStopsOnFinishedCopy(t *testing.T) {
 		assert.Equal(t, int64(12), w.op("dc_a").GetRevision())
 		assert.NotEqual(t, dcctlv1.Operation_RUNNING, w.op("dc_b").GetState())
 		assert.True(t, w.lockFree())
+
+		ends := w.journal.event("end")
+		require.Len(t, ends, 1)
+		assert.Equal(t, "stopped: the operation is SUCCEEDED in dc_a", ends[0].GetDetail())
+		assert.Equal(t, dcctlv1.JournalEntry_WARNING, ends[0].GetResult())
+		assert.Equal(t, "dc_a", ends[0].GetParams().AsMap()["kv"])
 	})
 }
 

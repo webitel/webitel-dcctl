@@ -51,6 +51,10 @@ var (
 	// errSuperseded means a copy holds a newer change of the operation than
 	// this instance made, after it lost the lock.
 	errSuperseded = errors.New("a copy holds a newer change of the operation")
+	// errFinishedCopy stops a run whose save meets a copy that holds the operation
+	// finished, as one not read when the operation was resumed may: a finished
+	// operation never changes, so the run stops, under the lock too.
+	errFinishedCopy = errors.New("a copy holds the operation finished")
 	// errRestarted interrupts the operation of this instance found running after
 	// a restart.
 	errRestarted = errors.New("the leading instance restarted while the operation was running")

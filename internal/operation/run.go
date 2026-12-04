@@ -76,14 +76,14 @@ func (r *run) execute(ctx context.Context, from int) {
 // instance may interrupt the operation and resume it. The copies refuse a
 // change below the revision they hold; save also leaves alone a copy that
 // shows another leader, and returns [errSuperseded] with the change kept in
-// memory only. A copy that holds the operation finished, as one that was not
-// read when the operation was resumed may, returns [errSuperseded] also under
-// the lock: a finished operation never changes, and the run stops.
+// memory only. Under the lock, a copy that holds the operation finished, as one
+// that was not read when the operation was resumed may, returns
+// [errFinishedCopy]: a finished operation never changes, and the run stops.
 func (r *run) save(ctx context.Context, fn func(op *dcctlv1.Operation)) (*dcctlv1.Operation, []coord.OpWrite, error) {
 	if r.lock.Err() == nil {
 		op, writes, err := r.rec.save(ctx, fn)
-		if slices.ContainsFunc(writes, func(w coord.OpWrite) bool { return errors.Is(w.Err, coord.ErrOperationFinished) }) {
-			return op, writes, fmt.Errorf("%s is finished in a copy: %w", op.GetName(), errors.Join(errSuperseded, err))
+		if finished := finishedCopy(writes); finished != nil {
+			return op, writes, fmt.Errorf("%w: %w", errFinishedCopy, errors.Join(finished, err))
 		}
 
 		return op, writes, err
@@ -111,6 +111,19 @@ func (r *run) save(ctx context.Context, fn func(op *dcctlv1.Operation)) (*dcctlv
 	}
 
 	return op, writes, err
+}
+
+// finishedCopy returns the conflict of a copy among writes that holds the operation
+// finished, nil when none does.
+func finishedCopy(writes []coord.OpWrite) *coord.OperationFinishedError {
+	for _, w := range writes {
+		var finished *coord.OperationFinishedError
+		if w.Outcome == coord.OpConflict && errors.As(w.Err, &finished) {
+			return finished
+		}
+	}
+
+	return nil
 }
 
 // stopped returns why the operation must stop before its next step: the lock
@@ -404,12 +417,23 @@ func (r *run) finish(ctx context.Context, out outcome) {
 		}
 	})
 
+	var finished *coord.OperationFinishedError
+
 	switch {
 	case errors.Is(err, errSuperseded):
 		// The instance that wrote the newer change journaled the operation
 		// and the lost lock.
 		r.e.cfg.Log.WarnCtx(ctx, "operation changed by another instance after the lock was lost, its record is kept",
 			logging.Str("operation", op.GetName()), logging.Err(err))
+
+		return
+	case errors.Is(err, errFinishedCopy) && errors.As(err, &finished):
+		detail := fmt.Sprintf("stopped: the operation is %s in %s", finished.State, finished.Name)
+
+		r.e.cfg.Log.WarnCtx(ctx, "operation is finished in a copy, the run stops", logging.Str("operation", op.GetName()),
+			logging.Str("kv", finished.Name), logging.Str("state", finished.State.String()))
+		r.e.journalOperation(ctx, op, eventEnd, r.e.system(), detail, dcctlv1.JournalEntry_WARNING, nil,
+			map[string]any{"state": finished.State.String(), "kv": finished.Name})
 
 		return
 	case err != nil:

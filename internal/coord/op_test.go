@@ -322,6 +322,10 @@ func TestWriteKeepsFinished(t *testing.T) {
 
 	assert.Equal(t, coord.OpConflict, writes(got)["dc_a"])
 	require.ErrorIs(t, got[0].Err, coord.ErrOperationFinished)
+
+	var finished *coord.OperationFinishedError
+	require.ErrorAs(t, got[0].Err, &finished)
+	assert.Equal(t, coord.OperationFinishedError{Name: "dc_a", Operation: "operations/1", State: dcctlv1.Operation_ABANDONED}, *finished)
 	assert.Equal(t, done, a.value(kv.OpKey))
 }
 
