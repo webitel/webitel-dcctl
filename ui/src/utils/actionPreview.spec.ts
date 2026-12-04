@@ -38,6 +38,71 @@ const lost = (...voters: NonNullable<Check['lost_voters']>): Check => ({
 const dcB = { type: 'DATACENTER', datacenter: 'datacenters/dc_b' } as const;
 const arbiter = { type: 'ARBITER' } as const;
 
+const unread = (...copies: string[]): Check => ({
+	id: 'op.copies_read',
+	result: 'FAIL',
+	effect: 'CONFIRM',
+	confirmation: 'unread_operation_copies',
+	unread_operation_copies: copies,
+});
+
+describe('unread operation copies', () => {
+	it('derives the need from the check, with its datacenters once', () => {
+		const [need] = requiredConfirmations([
+			unread('datacenters/dc_a', 'datacenters/dc_a', 'datacenters/dc_b'),
+		]);
+		expect(need.field).toBe('unread_operation_copies');
+		expect(need.copies).toEqual(['datacenters/dc_a', 'datacenters/dc_b']);
+	});
+
+	it('collapses checks with the same set, in any order, into one need', () => {
+		const needs = requiredConfirmations([
+			unread('datacenters/dc_a', 'datacenters/dc_b'),
+			unread('datacenters/dc_b', 'datacenters/dc_a'),
+		]);
+		expect(needs).toHaveLength(1);
+		expect(needs[0].checks).toHaveLength(2);
+	});
+
+	it('blocks on different or empty sets', () => {
+		const different = [unread('datacenters/dc_a'), unread('datacenters/dc_b')];
+		expect(requiredConfirmations(different)).toEqual([]);
+		expect(blockingChecks(different)).toEqual(different);
+		const empty = unread();
+		expect(requiredConfirmations([empty])).toEqual([]);
+		expect(blockingChecks([empty])).toEqual([empty]);
+		expect(blockingChecks([unread('datacenters/dc_a')])).toEqual([]);
+	});
+
+	it('sends exactly the set of the check, next to lost voters', () => {
+		const needs = requiredConfirmations([
+			lost(arbiter),
+			unread('datacenters/dc_c'),
+		]);
+		expect(
+			buildConfirmation(
+				needs,
+				new Set(['lost_voters', 'unread_operation_copies']),
+			),
+		).toEqual({
+			lost_voters: [arbiter],
+			unread_operation_copies: ['datacenters/dc_c'],
+		});
+		expect(buildConfirmation(needs, new Set())).toBeUndefined();
+	});
+
+	it('changes the signature when the set changes, not when its order does', () => {
+		const sign = (check: Check) =>
+			needSignature(requiredConfirmations([check])[0]);
+		expect(sign(unread('datacenters/dc_a', 'datacenters/dc_b'))).toBe(
+			sign(unread('datacenters/dc_b', 'datacenters/dc_a')),
+		);
+		expect(sign(unread('datacenters/dc_a'))).not.toBe(
+			sign(unread('datacenters/dc_a', 'datacenters/dc_b')),
+		);
+	});
+});
+
 describe('groupChecks', () => {
 	it('puts failures first, then warnings, then the rest', () => {
 		const checks: Check[] = [

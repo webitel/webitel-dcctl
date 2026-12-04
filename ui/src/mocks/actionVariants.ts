@@ -41,6 +41,12 @@ export const ACTION_VARIANTS = [
 	'lost-voters',
 	'lost-voters-stretch',
 	'lost-voters-changed',
+	'unread-copies',
+	'unread-copies-changed',
+	'unread-copies-and-voters',
+	'copy-undecodable',
+	'unread-copies-narrow',
+	'unread-copies-status',
 	'etag-mismatch',
 	'etag-mismatch-stale',
 	'etag-mismatch-final',
@@ -58,6 +64,8 @@ let dryRuns = 0;
 export const setActionVariant = (variant: ActionVariant) => {
 	selected = variant;
 	dryRuns = 0;
+	unreadStatus = 'unreachable';
+	narrowRefused = false;
 	resetMockOperationWrites();
 };
 
@@ -286,6 +294,111 @@ const lostVotersRequired = (voters: VoterRef[]) => {
 	});
 };
 
+/** Datacenters whose copy of the operation is not read: the stories; the set `unread-copies-changed` finds later. */
+const UNREAD_COPIES = ['datacenters/dc_c'];
+const UNREAD_COPIES_OTHER = ['datacenters/dc_b', 'datacenters/dc_c'];
+
+/** The server compares the sets, in any order, with no duplicates. */
+const sameCopies = (given: string[] | undefined, wanted: string[]) =>
+	(given ?? []).length === wanted.length &&
+	new Set(given).size === wanted.length &&
+	wanted.every((copy) => given?.includes(copy));
+
+const names = (copies: string[]) =>
+	copies.map((copy) => copy.replace('datacenters/', ''));
+
+/** How the unread copies are not read: `unread-copies-status` changes it with the same set. */
+let unreadStatus = 'unreachable';
+
+/** `unread-copies-narrow`: the real call was refused once under the lock; later dry runs find the other set. */
+let narrowRefused = false;
+
+const unreadCopiesCheck = (copies: string[]): Check => ({
+	id: 'op.copies_read',
+	result: 'FAIL',
+	effect: 'CONFIRM',
+	confirmation: 'unread_operation_copies',
+	unread_operation_copies: copies,
+	detail: `dcctl/op copy of ${names(copies)} is not read and may hold a newer change of the operation, which the etag cannot see: retry once they answer, or confirm exactly them in unread_operation_copies`,
+	facts: {
+		unread: names(copies),
+		statuses: Object.fromEntries(
+			names(copies).map((name) => [name, unreadStatus]),
+		),
+	},
+});
+
+const lostVotersCheck = (voters: VoterRef[]): Check => ({
+	id: 'op.generation_determined',
+	result: 'FAIL',
+	effect: 'CONFIRM',
+	confirmation: 'lost_voters',
+	lost_voters: voters,
+	detail: 'a voter that does not answer may hold the write',
+});
+
+/** The refusal lists every confirmation that is missing or does not equal the set, as the server does. */
+const copiesRequired = (copies: string[], voters?: VoterRef[]) => {
+	const failing = [
+		...(voters ? [lostVotersCheck(voters)] : []),
+		unreadCopiesCheck(copies),
+	];
+	return errorBody(400, 'Bad Request', {
+		id: 'dcctl.confirmation.required',
+		detail: 'the action needs confirmations',
+		preflight: preflight([...passing, ...failing], 'QUORUM'),
+		violations: failing.map((check) => ({
+			type: 'confirmation',
+			subject: check.confirmation,
+			description: check.detail,
+		})),
+	});
+};
+
+/**
+ * A resume with a copy that cannot be decoded: it may hold another operation, so the
+ * resume is refused as running, with no operation to open and nothing to confirm.
+ */
+const copyUndecodable = (kind: ActionKind) => {
+	if (kind !== 'resume') return copiesRequired(UNREAD_COPIES);
+	const blocker: Check = {
+		id: 'coord.no_other_operation',
+		result: 'FAIL',
+		effect: 'BLOCK',
+		detail:
+			'dcctl/op in dc_c cannot be read and may hold another operation: invalid',
+		facts: { kv: 'dc_c', reason: 'invalid' },
+	};
+	const skipped: Check = {
+		id: 'op.copies_read',
+		result: 'SKIP',
+		effect: 'CONFIRM',
+		confirmation: 'unread_operation_copies',
+		detail:
+			'another operation may be in a copy of dcctl/op, which refuses the resume first',
+	};
+	return errorBody(400, 'Bad Request', {
+		id: 'dcctl.operation.running',
+		detail: 'a copy of dcctl/op may hold another operation',
+		preflight: preflight([...passing, blocker, skipped], 'QUORUM'),
+	});
+};
+
+/** The refusal of the check under the lock: only `op.copies_read`, no plan, no mode. */
+const narrowCopiesRefusal = (copies: string[]) =>
+	errorBody(400, 'Bad Request', {
+		id: 'dcctl.confirmation.required',
+		detail: 'the action needs confirmations',
+		preflight: { checks: [unreadCopiesCheck(copies)], steps: [] },
+		violations: [
+			{
+				type: 'confirmation',
+				subject: 'unread_operation_copies',
+				description: 'the unread copies are not the ones confirmed',
+			},
+		],
+	});
+
 const preflightFailed = (kind: ActionKind) => {
 	const blocker: Check = {
 		id: 'patroni.target_lag',
@@ -467,6 +580,61 @@ const answer = async (
 				'QUORUM',
 			);
 		}
+		case 'unread-copies':
+		case 'unread-copies-changed':
+		case 'unread-copies-and-voters': {
+			const copies =
+				selected === 'unread-copies-changed' && !validateOnly
+					? UNREAD_COPIES_OTHER
+					: UNREAD_COPIES;
+			const voters =
+				selected === 'unread-copies-and-voters' ? LOST_DATACENTER : undefined;
+			if (
+				!sameCopies(body.confirmation?.unread_operation_copies, copies) ||
+				(voters && !sameVoters(body.confirmation?.lost_voters, voters))
+			) {
+				return copiesRequired(copies, voters);
+			}
+			return succeeded(
+				kind,
+				validateOnly,
+				operationId,
+				body.confirmation,
+				'QUORUM',
+			);
+		}
+		case 'unread-copies-narrow': {
+			// Both confirmations are asked; the lock finds another set of copies than the dry run did.
+			const copies = narrowRefused ? UNREAD_COPIES_OTHER : UNREAD_COPIES;
+			if (validateOnly) return copiesRequired(copies, LOST_DATACENTER);
+			if (!narrowRefused) {
+				narrowRefused = true;
+				return narrowCopiesRefusal(UNREAD_COPIES_OTHER);
+			}
+			if (
+				!sameCopies(body.confirmation?.unread_operation_copies, copies) ||
+				!sameVoters(body.confirmation?.lost_voters, LOST_DATACENTER)
+			) {
+				return copiesRequired(copies, LOST_DATACENTER);
+			}
+			return succeeded(kind, false, operationId, body.confirmation, 'QUORUM');
+		}
+		case 'unread-copies-status': {
+			// The same set, but the copies are not read for another reason when the real call comes.
+			if (!validateOnly && unreadStatus === 'unreachable') {
+				unreadStatus = 'invalid';
+				return copiesRequired(UNREAD_COPIES);
+			}
+			if (
+				validateOnly ||
+				!sameCopies(body.confirmation?.unread_operation_copies, UNREAD_COPIES)
+			) {
+				return copiesRequired(UNREAD_COPIES);
+			}
+			return succeeded(kind, false, operationId, body.confirmation, 'QUORUM');
+		}
+		case 'copy-undecodable':
+			return copyUndecodable(kind);
 		case 'preflight-failed':
 			return preflightFailed(kind);
 		case 'preflight-failed-real':
