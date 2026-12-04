@@ -278,7 +278,9 @@ func (c *Client) mismatch(name string, st *status.Status, callErr error) error {
 		return &MismatchError{Current: cur}
 	}
 
-	return source.Classify(c.addr, fmt.Errorf("%w: %w: no current record", callErr, source.ErrInvalidResponse))
+	// The status stays out of the chain: an error of a step that carried it
+	// would read as the ETAG_MISMATCH of this instance's own API.
+	return source.Classify(c.addr, fmt.Errorf("%s: %w: no current record", callErr.Error(), source.ErrInvalidResponse))
 }
 
 // record converts a record the arbiter returned for name.
