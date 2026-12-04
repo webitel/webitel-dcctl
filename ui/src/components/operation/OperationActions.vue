@@ -1,6 +1,6 @@
 <template>
   <div
-    v-if="buttons.length"
+    v-if="buttons.length || dialogKind"
     class="op-actions"
     data-test="op-actions"
   >

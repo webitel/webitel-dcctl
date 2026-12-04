@@ -350,6 +350,13 @@ const en = {
 				'The operation has no target datacenter, so its name cannot be asked. The action cannot run.',
 			factsChanged:
 				'The facts changed since the check. Read them again and confirm again.',
+			operationChanged:
+				'The operation changed after the dialog opened. It was checked again; confirm again.',
+			operationFinal: {
+				resume: 'The operation is now {state}; there is nothing to resume.',
+				abandon: 'The operation is now {state}; there is nothing to abandon.',
+			},
+			noEtag: 'The operation was read without its version; reload the page.',
 			typeName: 'Type {name} to confirm',
 			typePlaceholder: 'Name of the datacenter',
 			typeMismatch: 'The name does not match',
@@ -396,6 +403,8 @@ const en = {
 			leaderUnavailable: 'The instance that leads this action does not answer.',
 			requestIdMismatch:
 				'This request id was used with another request. Close the dialog and start again.',
+			etagMismatch:
+				'The operation changed while you were looking at it. Reload the page.',
 			unknown: 'The server refused the action.',
 			notImplemented: 'The server does not support this action yet.',
 			meta: {
@@ -1057,6 +1066,13 @@ const uk: typeof en = {
 				'В операції немає цільового датацентру, тож його назву не запитати. Дію не можна виконати.',
 			factsChanged:
 				'Факти змінилися з часу перевірки. Прочитайте їх ще раз і підтвердьте знову.',
+			operationChanged:
+				'Операцію змінено після відкриття діалогу. Її перевірено заново — підтвердьте ще раз.',
+			operationFinal: {
+				resume: 'Операція тепер {state} — відновлювати нічого.',
+				abandon: 'Операція тепер {state} — скасовувати нічого.',
+			},
+			noEtag: 'Операцію прочитано без її версії; перезавантажте сторінку.',
 			typeName: 'Введіть {name} для підтвердження',
 			typePlaceholder: 'Назва датацентру',
 			typeMismatch: 'Назва не збігається',
@@ -1101,6 +1117,8 @@ const uk: typeof en = {
 			leaderUnavailable: 'Інстанція, що веде цю дію, не відповідає.',
 			requestIdMismatch:
 				'Цей ідентифікатор запиту вже використано з іншим запитом. Закрийте діалог і почніть знову.',
+			etagMismatch:
+				'Операцію змінено, поки ви її переглядали. Перезавантажте сторінку.',
 			unknown: 'Сервер відхилив дію.',
 			notImplemented: 'Сервер ще не підтримує цю дію.',
 			meta: {

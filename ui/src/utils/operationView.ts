@@ -14,11 +14,21 @@ import { resourceId } from './datacenterSummary';
 export const isTerminalState = (state: State | undefined): boolean =>
 	state === 'SUCCEEDED' || state === 'FAILED' || state === 'ABANDONED';
 
-/** `true` when `next` is an earlier version of `current`; versions without a time are never older. */
+/**
+ * `true` when `next` is an earlier version of `current`. Revisions order the
+ * versions (instances share no clock); `update_time` only when a revision is
+ * missing. Versions that cannot be ordered are never older.
+ */
 export const isOlderOperation = (
-	next: Pick<Operation, 'update_time'>,
-	current: Pick<Operation, 'update_time'>,
+	next: Pick<Operation, 'update_time' | 'revision'>,
+	current: Pick<Operation, 'update_time' | 'revision'>,
 ): boolean => {
+	if (
+		/^\d+$/.test(next.revision ?? '') &&
+		/^\d+$/.test(current.revision ?? '')
+	) {
+		return BigInt(next.revision as string) < BigInt(current.revision as string);
+	}
 	const nextTime = Date.parse(next.update_time ?? '');
 	const currentTime = Date.parse(current.update_time ?? '');
 	if (Number.isNaN(nextTime) || Number.isNaN(currentTime)) return false;

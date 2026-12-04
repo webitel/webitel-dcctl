@@ -111,6 +111,29 @@
         </wt-message>
 
         <wt-message
+          v-if="missingEtag && !operationFinal"
+          color="error"
+          data-test="action-no-etag"
+        >
+          {{ $t('dcctl.action.dialog.noEtag') }}
+        </wt-message>
+
+        <wt-message
+          v-if="operationFinal"
+          color="error"
+          data-test="action-operation-changed"
+        >
+          {{ $t(`dcctl.action.dialog.operationFinal.${kind}`, { state: stateText }) }}
+        </wt-message>
+        <wt-message
+          v-else-if="operationChanged"
+          color="warn"
+          data-test="action-operation-changed"
+        >
+          {{ $t('dcctl.action.dialog.operationChanged') }}
+        </wt-message>
+
+        <wt-message
           v-if="refusal"
           color="error"
           data-test="action-refusal"
@@ -124,6 +147,13 @@
               :data-test="`violation-${violation.type}`"
             >
               <template v-if="violation.subject">{{ violation.subject }}: </template>{{ violation.text }}
+            </div>
+            <div
+              v-if="refusal.readError"
+              class="typo-body-2"
+              data-test="refusal-read-error"
+            >
+              {{ refusal.readError }}
             </div>
             <div
               v-if="refusal.api.detail && !violations.length"
@@ -524,7 +554,16 @@ const {
 	chosen,
 	recordMissing,
 	chooseRecord,
-} = useActionDialog(base, resourceId(props.operation?.target), recordNeed);
+	shown,
+	operationChanged,
+	operationFinal,
+	missingEtag,
+} = useActionDialog(
+	base,
+	resourceId(props.operation?.target),
+	recordNeed,
+	() => props.operation,
+);
 
 onMounted(() => {
 	if (props.kind !== 'resolve' && props.kind !== 'chooseRecord') void check();
@@ -546,10 +585,17 @@ const title = computed(() =>
 	}),
 );
 
+/** The state in the middle of a sentence. */
+const stateText = computed(() =>
+	enumLabel('operationState', shown.value?.state).toLocaleLowerCase(
+		locale.value,
+	),
+);
+
 const isAbandon = computed(() => props.kind === 'abandon' && !!props.operation);
 const isResume = computed(() => props.kind === 'resume');
 const abandonLevel = computed(() =>
-	abandonWarning(props.operation ?? {}, preview.value?.checks),
+	abandonWarning(shown.value ?? {}, preview.value?.checks),
 );
 
 const steps = computed(() => orderedSteps({ steps: preview.value?.steps }));

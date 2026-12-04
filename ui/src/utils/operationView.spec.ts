@@ -48,6 +48,20 @@ describe('isOlderOperation', () => {
 	});
 });
 
+describe('isOlderOperation by revision', () => {
+	it('orders by revision before the update time', () => {
+		const late = { revision: '5', update_time: '2026-11-23T10:15:09Z' };
+		const early = { revision: '6', update_time: '2026-11-23T10:15:01Z' };
+		expect(isOlderOperation(late, early)).toBe(true);
+		expect(isOlderOperation(early, late)).toBe(false);
+		expect(isOlderOperation(early, early)).toBe(false);
+	});
+
+	it('compares revisions as numbers', () => {
+		expect(isOlderOperation({ revision: '9' }, { revision: '10' })).toBe(true);
+	});
+});
+
 describe('isBehind', () => {
 	it('is true when the status shows a later change of the same operation', () => {
 		expect(

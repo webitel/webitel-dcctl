@@ -10,7 +10,12 @@ import type {
 	WebitelDcctlV1VoterRef as VoterRef,
 } from '@/api/gen/_models';
 import type { ActionKind } from '@/utils/actionAvailability';
-import { MOCK_OPERATION_IDS } from './operationVariants';
+import {
+	currentEtag,
+	resetMockOperationWrites,
+	writeMockOperation,
+} from './operationEtag';
+import { buildOperation, MOCK_OPERATION_IDS } from './operationVariants';
 
 /*
  * The action endpoints are mocked from the contract: the server answers a
@@ -36,6 +41,11 @@ export const ACTION_VARIANTS = [
 	'lost-voters',
 	'lost-voters-stretch',
 	'lost-voters-changed',
+	'etag-mismatch',
+	'etag-mismatch-stale',
+	'etag-mismatch-final',
+	'etag-mismatch-no-operation',
+	'etag-mismatch-same',
 ] as const;
 
 export type ActionVariant = (typeof ACTION_VARIANTS)[number];
@@ -48,6 +58,7 @@ let dryRuns = 0;
 export const setActionVariant = (variant: ActionVariant) => {
 	selected = variant;
 	dryRuns = 0;
+	resetMockOperationWrites();
 };
 
 export const isActionVariant = (value: unknown): value is ActionVariant =>
@@ -314,7 +325,12 @@ const succeeded = (
 	// A dry run has what `answer.DryRun` gives: checks, steps and mode, no name, type or state.
 	const preview: Operation = { mode, checks: [...passing], steps: [...PLAN] };
 	if (validateOnly) return HttpResponse.json(preview);
-	const base: Operation = { ...preview, type: 'SWITCH', state: 'RUNNING' };
+	const base: Operation = {
+		...preview,
+		type: 'SWITCH',
+		state: 'RUNNING',
+		etag: 'etag-3',
+	};
 	if (kind === 'abandon') {
 		return HttpResponse.json({
 			...base,
@@ -343,6 +359,21 @@ const confirmed = (
 	return true;
 };
 
+/**
+ * The server answers a call that carries another etag than the operation has
+ * with the operation as it is now, in the dry run too. The error has the
+ * operation and no state in its metadata.
+ */
+const etagMismatch = (operationId: string, withOperation = true) => {
+	const current = buildOperation(operationId);
+	return errorBody(409, 'Conflict', {
+		id: 'dcctl.etag.mismatch',
+		detail: 'the operation changed since it was read',
+		metadata: { operation: `operations/${operationId}` },
+		operation: withOperation ? current : undefined,
+	});
+};
+
 const answer = async (
 	kind: ActionKind,
 	request: Request,
@@ -351,11 +382,52 @@ const answer = async (
 	const body = (await request.json().catch(() => ({}))) as {
 		validate_only?: boolean;
 		confirmation?: Confirmation;
+		etag?: string;
 	};
 	const validateOnly = body.validate_only === true;
 	const operationId = params.operation ? String(params.operation) : undefined;
 
 	switch (selected) {
+		case 'etag-mismatch':
+		case 'etag-mismatch-stale':
+		case 'etag-mismatch-final':
+		case 'etag-mismatch-no-operation':
+		case 'etag-mismatch-same': {
+			const id = operationId ?? '';
+			// Someone else wrote the operation: before the real call, or already before the dry run (`-stale`).
+			if (selected === 'etag-mismatch-stale' || !validateOnly) {
+				writeMockOperation(
+					id,
+					selected === 'etag-mismatch-final' ? 'ABANDONED' : undefined,
+				);
+			}
+			if (selected === 'etag-mismatch-same' && !validateOnly) {
+				// A copy of the operation that still has the etag the caller sent.
+				return HttpResponse.json(
+					{
+						code: 409,
+						status: 'Conflict',
+						id: 'dcctl.etag.mismatch',
+						detail: 'the operation changed since it was read',
+						operation: { ...buildOperation(id), etag: body.etag },
+					},
+					{ status: 409 },
+				);
+			}
+			if (body.etag !== currentEtag(id)) {
+				return etagMismatch(id, selected !== 'etag-mismatch-no-operation');
+			}
+			if (!confirmed(kind, body.confirmation, MOCK_DISCARD_BYTES)) {
+				return confirmationRequired(kind, MOCK_DISCARD_BYTES);
+			}
+			return succeeded(
+				kind,
+				validateOnly,
+				operationId,
+				body.confirmation,
+				'FORCED',
+			);
+		}
 		// The gateway answers Unimplemented without an `Error` body: no `id`.
 		case 'not-implemented':
 			return HttpResponse.json(
