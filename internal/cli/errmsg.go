@@ -131,6 +131,12 @@ func describeStatus(b *strings.Builder, err error, st *status.Status) {
 		return
 	}
 
+	if reason == errinfo.ReasonEtagMismatch {
+		describeEtagMismatch(b, st)
+
+		return
+	}
+
 	b.WriteString(st.Message())
 
 	if reason != "" {
@@ -168,6 +174,28 @@ func describeStatus(b *strings.Builder, err error, st *status.Status) {
 	}
 }
 
+// describeEtagMismatch tells that the operation changed since the operator
+// read it, with its state now from the details. The command is not repeated
+// with the new etag: that is for the operator to decide on what they read.
+func describeEtagMismatch(b *strings.Builder, st *status.Status) {
+	var cur *dcctlv1.Operation
+
+	for _, d := range st.Details() {
+		if op, ok := d.(*dcctlv1.Operation); ok {
+			cur = op
+		}
+	}
+
+	if cur == nil {
+		fmt.Fprintf(b, "%s [%s]; review the operation and run the command again", st.Message(), errinfo.ReasonEtagMismatch)
+
+		return
+	}
+
+	fmt.Fprintf(b, "operation %s changed since it was read: now %s (revision %d); review it and run the command again",
+		shortName(cur.GetName()), cur.GetState(), cur.GetRevision())
+}
+
 func confirmationFlag(kind string) string {
 	switch kind {
 	case confIsolation:
@@ -198,11 +226,23 @@ func errorJSON(err error) string {
 		body["message"] = st.Message()
 		body["code"] = st.Code().String()
 
-		if info := errinfo.InfoOf(err); info != nil {
+		info := errinfo.InfoOf(err)
+		if info != nil {
 			body["reason"] = info.GetReason()
 
 			if len(info.GetMetadata()) > 0 {
 				body["metadata"] = info.GetMetadata()
+			}
+		}
+
+		for _, d := range st.Details() {
+			op, ok := d.(*dcctlv1.Operation)
+			if !ok || info == nil || info.GetReason() != string(errinfo.ReasonEtagMismatch) {
+				continue
+			}
+
+			if raw, mErr := (protojson.MarshalOptions{UseProtoNames: true}).Marshal(op); mErr == nil {
+				body["operation"] = json.RawMessage(raw)
 			}
 		}
 

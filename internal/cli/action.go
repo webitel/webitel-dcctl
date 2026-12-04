@@ -24,6 +24,7 @@ const (
 	flagDetach            = "detach"
 	flagRequestID         = "request-id"
 	flagDryRun            = "dry-run"
+	flagEtag              = "etag"
 	flagConfirmIsolation  = "confirm-isolation"
 	flagConfirmNotMaxLSN  = "confirm-not-max-lsn"
 	flagConfirmLostVoters = "confirm-lost-voters"
