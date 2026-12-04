@@ -238,7 +238,9 @@ func checkName(name string) error {
 // the call.
 func (c *Client) callError(ctx context.Context, name, op string, err error) error {
 	st := status.Convert(err)
-	callErr := fmt.Errorf("%s arbiter record %s: %w", op, name, err)
+	// The status stays out of the chain as text: an error of a step that
+	// carried it would read as an answer of this instance's own API.
+	callErr := fmt.Errorf("%s arbiter record %s: %s", op, name, err)
 
 	code, reason := st.Code(), errinfo.ReasonOf(err)
 	cause := c.lastConnErr.Load()
@@ -278,8 +280,6 @@ func (c *Client) mismatch(name string, st *status.Status, callErr error) error {
 		return &MismatchError{Current: cur}
 	}
 
-	// The status stays out of the chain: an error of a step that carried it
-	// would read as the ETAG_MISMATCH of this instance's own API.
 	return source.Classify(c.addr, fmt.Errorf("%s: %w: no current record", callErr.Error(), source.ErrInvalidResponse))
 }
 
