@@ -29,12 +29,8 @@ export interface ActionCall {
 	request_id?: string;
 }
 
-/** The server rejects an action on an operation without the etag; so does the client, before it sends one. */
-const requireEtag = (target: ActionTarget): string => {
-	if (!target.etag)
-		throw new Error(`${target.kind} needs the etag of the operation`);
-	return target.etag;
-};
+const missingEtag = (target: ActionTarget) =>
+	Promise.reject(new Error(`${target.kind} needs the etag of the operation`));
 
 const datacenterName = (id: string | undefined) => `datacenters/${id ?? ''}`;
 
@@ -76,15 +72,17 @@ export const callAction = (
 		case 'reseed':
 			return dc.reseedVoter(target.datacenter ?? '', body, options);
 		case 'resume':
+			if (!target.etag) return missingEtag(target);
 			return operations.resumeOperation(
 				target.operation ?? '',
-				{ validate_only, confirmation, etag: requireEtag(target) },
+				{ validate_only, confirmation, etag: target.etag },
 				options,
 			);
 		case 'abandon':
+			if (!target.etag) return missingEtag(target);
 			return operations.abandonOperation(
 				target.operation ?? '',
-				{ validate_only, confirmation, etag: requireEtag(target) },
+				{ validate_only, confirmation, etag: target.etag },
 				options,
 			);
 	}

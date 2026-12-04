@@ -98,11 +98,16 @@ const run = async (mounted: Mounted) => {
 	await flushPromises();
 };
 
+/** The etag the mocked server gives the operation, and the one it has after another writer. */
+const ETAG_1 = 'etag-switch-interrupted';
+const ETAG_2 = 'etag-switch-interrupted-2';
+
 const interrupted: Operation = {
 	name: 'operations/switch-interrupted',
 	type: 'SWITCH',
 	state: 'INTERRUPTED',
-	etag: 'etag-1',
+	etag: ETAG_1,
+	revision: '5',
 	target: 'datacenters/dc_b',
 	steps: [{ type: 'GENERATION', state: 'PENDING', point_of_no_return: true }],
 };
@@ -486,6 +491,58 @@ describe('resume and abandon', () => {
 
 describe('etag of the shown operation', () => {
 	const bodiesOf = () => posted.map((item) => item.body);
+	const dryRuns = () =>
+		posted.filter((item) => item.body.validate_only === true);
+	const checked = (mounted: Mounted, field: string) =>
+		(
+			mounted.wrapper.find(`[data-test="confirm-${field}"] input`)
+				.element as HTMLInputElement
+		).checked;
+	const typedValue = (mounted: Mounted) =>
+		(
+			mounted.wrapper.find('[data-test="action-typed"] input')
+				.element as HTMLInputElement
+		).value;
+	const mismatchText =
+		'The operation changed while you were looking at it. Reload the page.';
+	const gate = () => {
+		let release: () => void = () => {};
+		const opened = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		return { opened, release };
+	};
+	const answerOk = () => HttpResponse.json({ checks: [], steps: [] });
+	const abandonWith = (
+		answer: (
+			body: { validate_only?: boolean; etag?: string },
+			n: number,
+		) => Response | Promise<Response>,
+	) => {
+		let n = 0;
+		server.use(
+			http.post('*/v1/operations/:operation\\:abandon', async ({ request }) => {
+				n += 1;
+				return answer(
+					(await request.clone().json()) as {
+						validate_only?: boolean;
+						etag?: string;
+					},
+					n,
+				);
+			}),
+		);
+	};
+	const mismatchBody = (etag: string, revision: string) =>
+		HttpResponse.json(
+			{
+				code: 409,
+				id: 'dcctl.etag.mismatch',
+				detail: 'changed',
+				operation: { ...interrupted, etag, revision },
+			},
+			{ status: 409 },
+		);
 
 	it('sends it in the dry run and in the real call', async () => {
 		const mounted = await open('ok', {
@@ -496,12 +553,12 @@ describe('etag of the shown operation', () => {
 		await run(mounted);
 
 		expect(bodiesOf()).toMatchObject([
-			{ validate_only: true, etag: 'etag-1' },
-			{ validate_only: false, etag: 'etag-1' },
+			{ validate_only: true, etag: ETAG_1 },
+			{ validate_only: false, etag: ETAG_1 },
 		]);
 	});
 
-	it('starts over when the shown operation changes: new etag, new tick', async () => {
+	it('starts over when the shown operation changes: new etag, new tick, name cleared', async () => {
 		const mounted = await open('confirmation', {
 			kind: 'resume',
 			operation: interrupted,
@@ -509,10 +566,11 @@ describe('etag of the shown operation', () => {
 		await until(mounted, 'action-outcome-confirm');
 		await typeName(mounted, 'dc_b');
 		await accept(mounted, 'isolation');
+		expect(typedValue(mounted)).toBe('dc_b');
 		expect(runDisabled(mounted)).toBe(false);
 
 		await mounted.wrapper.setProps({
-			operation: { ...interrupted, etag: 'etag-9' },
+			operation: { ...interrupted, etag: 'etag-9', revision: '6' },
 		});
 		await waitForLazy(() => expect(posted).toHaveLength(2));
 
@@ -522,12 +580,8 @@ describe('etag of the shown operation', () => {
 		});
 		await until(mounted, 'action-operation-changed');
 		await until(mounted, 'action-outcome-confirm');
-		expect(
-			(
-				mounted.wrapper.find('[data-test="confirm-isolation"] input')
-					.element as HTMLInputElement
-			).checked,
-		).toBe(false);
+		expect(checked(mounted, 'isolation')).toBe(false);
+		expect(typedValue(mounted)).toBe('');
 		expect(runDisabled(mounted)).toBe(true);
 
 		await typeName(mounted, 'dc_b');
@@ -539,7 +593,7 @@ describe('etag of the shown operation', () => {
 		});
 	});
 
-	it('keeps the dialog when the same etag comes again', async () => {
+	it('does nothing when the same etag comes again', async () => {
 		const mounted = await open('ok', {
 			kind: 'abandon',
 			operation: interrupted,
@@ -551,6 +605,61 @@ describe('etag of the shown operation', () => {
 
 		expect(posted).toHaveLength(1);
 		expect(find(mounted, 'action-operation-changed').exists()).toBe(false);
+	});
+
+	it('does not go back to an older version', async () => {
+		const mounted = await open('ok', {
+			kind: 'abandon',
+			operation: interrupted,
+		});
+		await until(mounted, 'action-outcome-ok');
+
+		await mounted.wrapper.setProps({
+			operation: { ...interrupted, etag: 'etag-old', revision: '4' },
+		});
+		await flushPromises();
+
+		expect(posted).toHaveLength(1);
+		expect(find(mounted, 'action-operation-changed').exists()).toBe(false);
+		await run(mounted);
+		expect(bodiesOf()[1]).toMatchObject({ etag: ETAG_1 });
+	});
+
+	it('ignores a dry run that resolves after the operation changed', async () => {
+		const first = gate();
+		abandonWith(async (_body, n) => {
+			if (n === 1) {
+				await first.opened;
+				return HttpResponse.json({
+					checks: [
+						{
+							id: 'stale.check',
+							result: 'FAIL',
+							effect: 'BLOCK',
+							detail: 'from the old version',
+						},
+					],
+					steps: [],
+				});
+			}
+			return answerOk();
+		});
+		const mounted = await open('ok', {
+			kind: 'abandon',
+			operation: interrupted,
+		});
+		await waitForLazy(() => expect(posted).toHaveLength(1));
+
+		await mounted.wrapper.setProps({
+			operation: { ...interrupted, etag: 'etag-9', revision: '6' },
+		});
+		await until(mounted, 'action-outcome-ok');
+		first.release();
+		await flushPromises();
+
+		expect(find(mounted, 'check-stale.check').exists()).toBe(false);
+		expect(find(mounted, 'action-outcome-ok').exists()).toBe(true);
+		expect(bodiesOf()[1]).toMatchObject({ etag: 'etag-9' });
 	});
 
 	it('words a 409, takes the operation of the error, asks again and does not resend', async () => {
@@ -565,21 +674,16 @@ describe('etag of the shown operation', () => {
 		await until(mounted, 'action-operation-changed');
 		await waitForLazy(() => expect(posted).toHaveLength(3));
 		expect(find(mounted, 'action-operation-changed').text()).toBe(
-			'The operation changed while you were looking at it: now Interrupted. Read it and confirm again.',
+			'The operation changed after the dialog opened. It was checked again; confirm again.',
 		);
 		// Dry run, the real call that was refused, the dry run of the new version: no second real call.
 		expect(bodiesOf()).toMatchObject([
-			{ validate_only: true, etag: 'etag-1' },
-			{ validate_only: false, etag: 'etag-1' },
-			{ validate_only: true, etag: 'etag-2' },
+			{ validate_only: true, etag: ETAG_1 },
+			{ validate_only: false, etag: ETAG_1 },
+			{ validate_only: true, etag: ETAG_2 },
 		]);
 		await until(mounted, 'action-outcome-confirm');
-		expect(
-			(
-				mounted.wrapper.find('[data-test="confirm-isolation"] input')
-					.element as HTMLInputElement
-			).checked,
-		).toBe(false);
+		expect(checked(mounted, 'isolation')).toBe(false);
 		expect(runDisabled(mounted)).toBe(true);
 		expect(mounted.wrapper.emitted('done')).toBeUndefined();
 
@@ -590,26 +694,89 @@ describe('etag of the shown operation', () => {
 		);
 		expect(bodiesOf()[3]).toMatchObject({
 			validate_only: false,
-			etag: 'etag-2',
+			etag: ETAG_2,
 		});
 	});
 
+	it('follows a 409 of the dry run itself', async () => {
+		const mounted = await open('etag-mismatch-stale', {
+			kind: 'abandon',
+			operation: interrupted,
+		});
+
+		await waitForLazy(() => expect(posted).toHaveLength(2));
+		await until(mounted, 'action-operation-changed');
+		await until(mounted, 'action-outcome-confirm');
+		expect(bodiesOf()).toMatchObject([
+			{ validate_only: true, etag: ETAG_1 },
+			{ validate_only: true, etag: ETAG_2 },
+		]);
+		expect(find(mounted, 'action-refusal').exists()).toBe(false);
+	});
+
 	it('reads the operation when the 409 has none', async () => {
+		const mounted = await open('etag-mismatch-no-operation', {
+			kind: 'abandon',
+			operation: interrupted,
+		});
+		await until(mounted, 'action-outcome-confirm');
+		await accept(mounted, 'isolation');
+		await run(mounted);
+
+		await waitForLazy(() => expect(dryRuns()).toHaveLength(2));
+		expect(dryRuns()[1].body).toMatchObject({ etag: ETAG_2 });
+		await until(mounted, 'action-operation-changed');
+		expect(posted.filter((item) => !item.body.validate_only)).toHaveLength(1);
+		expect(checked(mounted, 'isolation')).toBe(false);
+	});
+
+	it('keeps the 409 text when the read fails, and drops what was ticked', async () => {
 		server.use(
-			http.post('*/v1/operations/:operation\\:abandon', async ({ request }) => {
-				const body = (await request.clone().json()) as {
-					validate_only?: boolean;
-				};
-				return body.validate_only
-					? HttpResponse.json({ checks: [], steps: [] })
-					: HttpResponse.json(
-							{ code: 409, id: 'dcctl.etag.mismatch', detail: 'changed' },
-							{ status: 409 },
-						);
-			}),
 			http.get('*/v1/operations/:operation', () =>
-				HttpResponse.json({ ...interrupted, etag: 'etag-5' }),
+				HttpResponse.json(
+					{ code: 503, id: 'dcctl.lock.unavailable', detail: 'no Consul' },
+					{ status: 503 },
+				),
 			),
+		);
+		const mounted = await open('etag-mismatch-no-operation', {
+			kind: 'abandon',
+			operation: interrupted,
+		});
+		await until(mounted, 'action-outcome-confirm');
+		await accept(mounted, 'isolation');
+		await run(mounted);
+
+		await until(mounted, 'action-refusal');
+		expect(find(mounted, 'action-refusal').text()).toContain(mismatchText);
+		expect(find(mounted, 'refusal-read-error').text()).toContain(
+			'dcctl.lock.unavailable',
+		);
+		// What was ticked is gone with the preview it was about.
+		expect(find(mounted, 'confirm-isolation').exists()).toBe(false);
+		expect(runDisabled(mounted)).toBe(true);
+		expect(posted).toHaveLength(2);
+	});
+
+	it('stops when the 409 brings the etag that was sent', async () => {
+		const mounted = await open('etag-mismatch-same', {
+			kind: 'abandon',
+			operation: interrupted,
+		});
+		await until(mounted, 'action-outcome-confirm');
+		await accept(mounted, 'isolation');
+		await run(mounted);
+
+		await until(mounted, 'action-refusal');
+		expect(find(mounted, 'action-refusal').text()).toContain(mismatchText);
+		await flushPromises();
+		expect(posted).toHaveLength(2);
+		expect(find(mounted, 'action-check-again').exists()).toBe(true);
+	});
+
+	it('makes one automatic dry run when two instances answer with different copies', async () => {
+		abandonWith((_body, n) =>
+			n === 1 ? answerOk() : mismatchBody(`etag-${n}`, String(4 + n)),
 		);
 		const mounted = await open('ok', {
 			kind: 'abandon',
@@ -618,15 +785,72 @@ describe('etag of the shown operation', () => {
 		await until(mounted, 'action-outcome-ok');
 		await run(mounted);
 
-		await waitForLazy(() =>
-			expect(
-				posted.filter((item) => item.body.validate_only === true),
-			).toHaveLength(2),
+		await until(mounted, 'action-refusal');
+		await flushPromises();
+		expect(find(mounted, 'action-refusal').text()).toContain(mismatchText);
+		// Dry run, the real call, one automatic dry run: then the operator decides.
+		expect(posted).toHaveLength(3);
+		expect(find(mounted, 'action-check-again').exists()).toBe(true);
+		expect(runDisabled(mounted)).toBe(true);
+	});
+
+	it('does not take an older copy from a 409', async () => {
+		abandonWith((_body, n) =>
+			n === 1 ? answerOk() : mismatchBody('etag-old', '3'),
 		);
-		expect(bodiesOf().at(-1)).toMatchObject({
-			validate_only: true,
-			etag: 'etag-5',
+		const mounted = await open('ok', {
+			kind: 'abandon',
+			operation: interrupted,
 		});
+		await until(mounted, 'action-outcome-ok');
+		await run(mounted);
+
+		await until(mounted, 'action-refusal');
+		expect(posted).toHaveLength(2);
+		expect(find(mounted, 'action-operation-changed').exists()).toBe(false);
+	});
+
+	it('follows the page after a refusal that is not a 409', async () => {
+		const call = gate();
+		abandonWith(async (body) => {
+			if (body.validate_only) return answerOk();
+			await call.opened;
+			return HttpResponse.json(
+				{ code: 503, id: 'dcctl.leader.unavailable', detail: 'no leader' },
+				{ status: 503 },
+			);
+		});
+		const mounted = await open('ok', {
+			kind: 'abandon',
+			operation: interrupted,
+		});
+		await until(mounted, 'action-outcome-ok');
+		await runButton(mounted).trigger('click');
+		await waitForLazy(() => expect(posted).toHaveLength(2));
+
+		// The page learns a new version while the call runs: the dialog keeps the one it sent.
+		await mounted.wrapper.setProps({
+			operation: { ...interrupted, etag: 'etag-9', revision: '6' },
+		});
+		await flushPromises();
+		expect(posted).toHaveLength(2);
+
+		call.release();
+		await waitForLazy(() => expect(dryRuns()).toHaveLength(2));
+		expect(dryRuns()[1].body).toMatchObject({ etag: 'etag-9' });
+		await until(mounted, 'action-operation-changed');
+	});
+
+	it('does not offer the action for an operation without its etag', async () => {
+		const mounted = await open('ok', {
+			kind: 'abandon',
+			operation: { ...interrupted, etag: undefined },
+		});
+		await until(mounted, 'action-no-etag');
+
+		expect(posted).toHaveLength(0);
+		expect(runDisabled(mounted)).toBe(true);
+		expect(find(mounted, 'action-refusal').exists()).toBe(false);
 	});
 
 	it('disables the action when the 409 says the operation is final', async () => {
@@ -634,17 +858,18 @@ describe('etag of the shown operation', () => {
 			kind: 'abandon',
 			operation: interrupted,
 		});
-		await until(mounted, 'action-outcome-ok');
+		await until(mounted, 'action-outcome-confirm');
+		await accept(mounted, 'isolation');
 		await run(mounted);
 
 		await until(mounted, 'action-operation-changed');
 		expect(find(mounted, 'action-operation-changed').text()).toBe(
-			'The operation changed while you were looking at it: now Abandoned. The action cannot run.',
+			'The operation is now abandoned; there is nothing to abandon.',
 		);
 		expect(runDisabled(mounted)).toBe(true);
 		// No dry run for a final operation, and no second real call.
 		expect(bodiesOf()).toHaveLength(2);
-		expect(find(mounted, 'action-outcome-ok').exists()).toBe(false);
+		expect(find(mounted, 'action-outcome-confirm').exists()).toBe(false);
 	});
 });
 

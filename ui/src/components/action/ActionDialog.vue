@@ -111,13 +111,26 @@
         </wt-message>
 
         <wt-message
-          v-if="operationChanged"
-          :color="operationFinal ? 'error' : 'warn'"
+          v-if="missingEtag && !operationFinal"
+          color="error"
+          data-test="action-no-etag"
+        >
+          {{ $t('dcctl.action.dialog.noEtag') }}
+        </wt-message>
+
+        <wt-message
+          v-if="operationFinal"
+          color="error"
           data-test="action-operation-changed"
         >
-          {{ $t(operationFinal ? 'dcctl.action.dialog.operationFinal' : 'dcctl.action.dialog.operationChanged', {
-            state: enumLabel('operationState', shown?.state),
-          }) }}
+          {{ $t(`dcctl.action.dialog.operationFinal.${kind}`, { state: stateText }) }}
+        </wt-message>
+        <wt-message
+          v-else-if="operationChanged"
+          color="warn"
+          data-test="action-operation-changed"
+        >
+          {{ $t('dcctl.action.dialog.operationChanged') }}
         </wt-message>
 
         <wt-message
@@ -134,6 +147,13 @@
               :data-test="`violation-${violation.type}`"
             >
               <template v-if="violation.subject">{{ violation.subject }}: </template>{{ violation.text }}
+            </div>
+            <div
+              v-if="refusal.readError"
+              class="typo-body-2"
+              data-test="refusal-read-error"
+            >
+              {{ refusal.readError }}
             </div>
             <div
               v-if="refusal.api.detail && !violations.length"
@@ -537,6 +557,7 @@ const {
 	shown,
 	operationChanged,
 	operationFinal,
+	missingEtag,
 } = useActionDialog(
 	base,
 	resourceId(props.operation?.target),
@@ -562,6 +583,13 @@ const title = computed(() =>
 	t(`dcctl.action.title.${props.kind}`, {
 		target: props.datacenter ?? resourceId(props.operation?.target),
 	}),
+);
+
+/** The state in the middle of a sentence. */
+const stateText = computed(() =>
+	enumLabel('operationState', shown.value?.state).toLocaleLowerCase(
+		locale.value,
+	),
 );
 
 const isAbandon = computed(() => props.kind === 'abandon' && !!props.operation);

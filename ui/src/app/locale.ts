@@ -351,9 +351,12 @@ const en = {
 			factsChanged:
 				'The facts changed since the check. Read them again and confirm again.',
 			operationChanged:
-				'The operation changed while you were looking at it: now {state}. Read it and confirm again.',
-			operationFinal:
-				'The operation changed while you were looking at it: now {state}. The action cannot run.',
+				'The operation changed after the dialog opened. It was checked again; confirm again.',
+			operationFinal: {
+				resume: 'The operation is now {state}; there is nothing to resume.',
+				abandon: 'The operation is now {state}; there is nothing to abandon.',
+			},
+			noEtag: 'The operation was read without its version; reload the page.',
 			typeName: 'Type {name} to confirm',
 			typePlaceholder: 'Name of the datacenter',
 			typeMismatch: 'The name does not match',
@@ -401,7 +404,7 @@ const en = {
 			requestIdMismatch:
 				'This request id was used with another request. Close the dialog and start again.',
 			etagMismatch:
-				'The operation changed while you were looking at it. Close the dialog and open it again.',
+				'The operation changed while you were looking at it. Reload the page.',
 			unknown: 'The server refused the action.',
 			notImplemented: 'The server does not support this action yet.',
 			meta: {
@@ -1064,9 +1067,12 @@ const uk: typeof en = {
 			factsChanged:
 				'Факти змінилися з часу перевірки. Прочитайте їх ще раз і підтвердьте знову.',
 			operationChanged:
-				'Операцію змінено, поки ви її переглядали: тепер {state}. Перегляньте й підтвердьте ще раз.',
-			operationFinal:
-				'Операцію змінено, поки ви її переглядали: тепер {state}. Дію виконати не можна.',
+				'Операцію змінено після відкриття діалогу. Її перевірено заново — підтвердьте ще раз.',
+			operationFinal: {
+				resume: 'Операція тепер {state} — відновлювати нічого.',
+				abandon: 'Операція тепер {state} — скасовувати нічого.',
+			},
+			noEtag: 'Операцію прочитано без її версії; перезавантажте сторінку.',
 			typeName: 'Введіть {name} для підтвердження',
 			typePlaceholder: 'Назва датацентру',
 			typeMismatch: 'Назва не збігається',
@@ -1112,7 +1118,7 @@ const uk: typeof en = {
 			requestIdMismatch:
 				'Цей ідентифікатор запиту вже використано з іншим запитом. Закрийте діалог і почніть знову.',
 			etagMismatch:
-				'Операцію змінено, поки ви її переглядали. Закрийте діалог і відкрийте знову.',
+				'Операцію змінено, поки ви її переглядали. Перезавантажте сторінку.',
 			unknown: 'Сервер відхилив дію.',
 			notImplemented: 'Сервер ще не підтримує цю дію.',
 			meta: {

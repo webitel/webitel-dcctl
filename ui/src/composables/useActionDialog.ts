@@ -4,6 +4,7 @@ import { computed, onScopeDispose, ref, watch } from 'vue';
 import { type ActionTarget, callAction } from '@/api/client/action';
 import {
 	type ApiError,
+	apiErrorMessage,
 	getApiError,
 	isUnauthorized,
 } from '@/api/client/apiError';
@@ -27,6 +28,7 @@ import {
 	requiredConfirmations,
 } from '@/utils/actionPreview';
 import { resourceId } from '@/utils/datacenterSummary';
+import { isOlderOperation } from '@/utils/operationView';
 
 /**
  * `choosing`: `resolve` waits for a winner, `chooseRecord` for a payload. `checking`: the dry run runs.
@@ -51,6 +53,8 @@ export interface Refusal {
 	error: unknown;
 	/** The API error body, `null` when the request failed without one (network). */
 	api: ApiError | null;
+	/** A read that failed while the dialog looked for the current operation; secondary to `error`. */
+	readError?: string;
 }
 
 const newRequestId = () => crypto.randomUUID();
@@ -99,6 +103,10 @@ export const useActionDialog = (
 	const shown = ref<Operation | undefined>(watched?.());
 	/** The operation changed while the dialog was open. */
 	const operationChanged = ref(false);
+	/** The operation came without its etag: the server would refuse every call. */
+	const missingEtag = computed(
+		() => isOperationKind && !!shown.value && !shown.value.etag,
+	);
 	/** The operation is no longer interrupted: nothing is left to resume or abandon. */
 	const operationFinal = computed(
 		() =>
@@ -184,6 +192,7 @@ export const useActionDialog = (
 		() =>
 			phase.value === 'ready' &&
 			!operationFinal.value &&
+			!missingEtag.value &&
 			(outcome.value === 'ok' || outcome.value === 'confirm') &&
 			blockers.value.length === 0 &&
 			!recordMissing.value &&
@@ -297,30 +306,53 @@ export const useActionDialog = (
 		);
 	};
 
+	/** What the operator ticked and typed was about another version. */
+	const dropConfirmations = () => {
+		accepted.value = [];
+		acceptedSignature.clear();
+		typed.value = '';
+	};
+
 	/** Another version of the operation: what the operator accepted was about the old one. */
 	const adopt = (next: Operation) => {
 		shown.value = next;
 		operationChanged.value = true;
-		accepted.value = [];
-		acceptedSignature.clear();
-		typed.value = '';
+		dropConfirmations();
 		preview.value = null;
 		outcome.value = null;
 		factsChanged.value = false;
 	};
 
+	/** `true` when `next` is a version the dialog does not have and that is not older than the shown one. */
+	const isNewer = (next: Operation | undefined): next is Operation =>
+		!!next?.etag &&
+		next.etag !== shown.value?.etag &&
+		!(shown.value && isOlderOperation(next, shown.value));
+
+	/**
+	 * Automatic dry runs left for one action of the operator. A 409 spends one;
+	 * two instances that answer with different copies would otherwise keep the
+	 * dialog asking.
+	 */
+	let recheckBudget = 1;
+
 	/**
 	 * The server holds another version of the operation. Shows it, from the
-	 * error or, without one, from a read, and checks again; the action is never
-	 * sent again on its own.
+	 * error or, without one, from a read, and checks again once; the action is
+	 * never sent again on its own.
 	 */
 	const etagMismatch = async (
 		error: unknown,
 		api: ApiError | null,
-		sentEtag: string | undefined,
 		id: number,
 		signal: AbortSignal,
 	) => {
+		const stop = (readError?: string) => {
+			dropConfirmations();
+			outcome.value = 'refused';
+			refuse(error);
+			if (readError && refusal.value) refusal.value.readError = readError;
+		};
 		let current = api?.operation;
 		if (!current) {
 			try {
@@ -331,24 +363,23 @@ export const useActionDialog = (
 			} catch (reread) {
 				if (id !== sequence || isCancel(reread)) return;
 				if (isUnauthorized(reread)) return;
-				outcome.value = 'refused';
-				refuse(reread);
+				stop(apiErrorMessage(reread));
 				return;
 			}
 			if (id !== sequence) return;
 		}
-		// The same version again: there is nothing new to show, and no end to asking.
-		if (!current.etag || current.etag === sentEtag) {
-			outcome.value = 'refused';
-			refuse(error);
+		// Nothing newer to show, or the one automatic dry run is spent: the operator decides.
+		if (!isNewer(current) || recheckBudget <= 0) {
+			stop();
 			return;
 		}
+		recheckBudget -= 1;
 		adopt(current);
-		await check();
+		await runCheck();
 	};
 
-	const check = async () => {
-		if (operationFinal.value) {
+	const runCheck = async () => {
+		if (operationFinal.value || missingEtag.value) {
 			begin('ready');
 			preview.value = null;
 			outcome.value = null;
@@ -356,7 +387,6 @@ export const useActionDialog = (
 		}
 		const { id, signal } = begin('checking');
 		factsChanged.value = false;
-		const { etag } = target();
 		try {
 			const operation = await callAction(
 				target(),
@@ -372,7 +402,7 @@ export const useActionDialog = (
 			// A 401 opens the login form; the dialog goes away with the page.
 			if (isUnauthorized(error)) return;
 			if (getApiError(error)?.id === 'dcctl.etag.mismatch') {
-				await etagMismatch(error, getApiError(error), etag, id, signal);
+				await etagMismatch(error, getApiError(error), id, signal);
 				return;
 			}
 			if (!isRefusedPreflight(error)) outcome.value = 'refused';
@@ -380,15 +410,30 @@ export const useActionDialog = (
 		}
 	};
 
+	/** The operator asks for a dry run: the automatic ones start over. */
+	const check = () => {
+		recheckBudget = 1;
+		return runCheck();
+	};
+
+	/** The page showed another version while the call ran, or the dialog could not follow it. */
+	const catchUp = () => {
+		const next = watched?.();
+		if (!isOperationKind || !isNewer(next)) return false;
+		adopt(next);
+		void runCheck();
+		return true;
+	};
+
 	const submit = async () => {
 		if (!canSubmit.value) return;
+		recheckBudget = 1;
 		const { id, signal } = begin('submitting');
 		const confirmation = buildConfirmation(
 			needs.value,
 			new Set(accepted.value),
 		);
 		const sent = new Set(Object.keys(confirmation ?? {}));
-		const { etag } = target();
 		try {
 			const operation = await callAction(
 				target(),
@@ -406,10 +451,11 @@ export const useActionDialog = (
 			if (id !== sequence || isCancel(error)) return;
 			if (isUnauthorized(error)) return;
 			if (getApiError(error)?.id === 'dcctl.etag.mismatch') {
-				await etagMismatch(error, getApiError(error), etag, id, signal);
+				await etagMismatch(error, getApiError(error), id, signal);
 				return;
 			}
 			refuse(error, sent);
+			catchUp();
 		}
 	};
 
@@ -422,7 +468,7 @@ export const useActionDialog = (
 		preview.value = null;
 		factsChanged.value = false;
 		requestId = newRequestId();
-		return check();
+		return runCheck();
 	};
 
 	/** `chooseRecord`: the payload is part of the request, so the dry run starts over for it. */
@@ -434,7 +480,7 @@ export const useActionDialog = (
 		preview.value = null;
 		factsChanged.value = false;
 		requestId = newRequestId();
-		return check();
+		return runCheck();
 	};
 
 	// The status is polled: what was accepted holds only while the records are the same.
@@ -455,10 +501,10 @@ export const useActionDialog = (
 	watch(
 		() => watched?.(),
 		(next) => {
-			if (!isOperationKind || !next || next.etag === shown.value?.etag) return;
+			if (!isNewer(next)) return;
 			if (phase.value === 'submitting' || phase.value === 'done') return;
 			adopt(next);
-			void check();
+			void runCheck();
 		},
 	);
 
@@ -488,6 +534,7 @@ export const useActionDialog = (
 		shown,
 		operationChanged,
 		operationFinal,
+		missingEtag,
 		result,
 		canSubmit,
 		check,
