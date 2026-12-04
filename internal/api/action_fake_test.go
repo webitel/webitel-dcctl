@@ -43,13 +43,15 @@ var selfA = operation.Instance{Node: "node-a", Datacenter: "dc_a", Address: "10.
 type fakePreflight struct {
 	mu     sync.Mutex
 	checks map[preflight.Action][]check.Check
-	// status is the state the checks are decided on.
+	// status is the state the checks are decided on, and ops the copies of
+	// dcctl/op they read; without ops they read none.
 	status dcstatus.Status
+	ops    *memOperations
 	err    error
 	runs   []preflight.Request
 }
 
-func (f *fakePreflight) Evaluate(_ context.Context, req preflight.Request) (preflight.Result, error) {
+func (f *fakePreflight) Evaluate(ctx context.Context, req preflight.Request) (preflight.Result, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -58,7 +60,18 @@ func (f *fakePreflight) Evaluate(_ context.Context, req preflight.Request) (pref
 		return preflight.Result{}, f.err
 	}
 
-	return preflight.Result{Verdict: check.Decide(f.checks[req.Action], req.Confirmations), Status: f.status}, nil
+	res := preflight.Result{Verdict: check.Decide(f.checks[req.Action], req.Confirmations), Status: f.status}
+
+	if f.ops != nil {
+		view, err := f.ops.Read(ctx)
+		if err != nil {
+			return preflight.Result{}, err
+		}
+
+		res.Operations = view
+	}
+
+	return res, nil
 }
 
 func (f *fakePreflight) refuse(a preflight.Action, cs ...check.Check) {
@@ -224,7 +237,7 @@ func newActionEnv() *actionEnv {
 	st.Effective.ActiveDatacenter = "dc_a"
 
 	return &actionEnv{
-		ops: ops, preflight: &fakePreflight{}, engine: &fakeEngine{ops: ops},
+		ops: ops, preflight: &fakePreflight{ops: ops}, engine: &fakeEngine{ops: ops},
 		catalog: &fakeCatalog{}, forwarder: &fakeForwarder{resp: &dcctlv1.Operation{Name: "operations/remote"}},
 		status: fakeStatusSource{st: st, ok: true}, planners: testPlanners(),
 	}

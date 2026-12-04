@@ -122,8 +122,8 @@ func TestWithReasonGoKitValues(t *testing.T) {
 	assert.Equal(t, codes.Aborted, errors.Code(err))
 	assert.Equal(t, "dcctl.lock.busy", errors.ID(err))
 
-	err = errors.New("etag does not match", errinfo.WithReason(errinfo.ReasonEtagMismatch))
-	assert.Equal(t, codes.Aborted, errors.Code(err))
+	err = errors.New("record not found", errinfo.WithReason(errinfo.ReasonRecordNotFound))
+	assert.Equal(t, codes.NotFound, errors.Code(err))
 	assert.Empty(t, errors.ID(err), "an arbiter reason has no id")
 }
 

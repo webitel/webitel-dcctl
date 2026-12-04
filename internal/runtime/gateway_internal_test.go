@@ -60,6 +60,7 @@ func TestErrorBodyDetails(t *testing.T) {
 		Checks: []*dcctlv1.Check{{Id: "coord.lock_free", Result: dcctlv1.Check_FAIL}},
 		Mode:   dcctlv1.Operation_QUORUM,
 	}
+	current := &dcctlv1.Operation{Name: "operations/op1", State: dcctlv1.Operation_RUNNING, Revision: 7, Etag: "Yt3mQ0bX9kLw2fRa"}
 
 	tests := []struct {
 		name string
@@ -96,6 +97,17 @@ func TestErrorBodyDetails(t *testing.T) {
 					{Type: "confirmation", Subject: "isolation", Description: "confirm isolation"},
 				},
 				Preflight: preflight,
+			},
+		},
+		{
+			name: "etag_mismatch",
+			st: withDetails(t, codes.Aborted, "operations/op1 changed since it was read",
+				errorInfo(errinfo.ReasonEtagMismatch, map[string]string{"operation": "operations/op1"}),
+				protoadapt.MessageV1Of(current),
+			),
+			want: &dcctlv1.Error{
+				Id: "dcctl.etag.mismatch", Code: 409, Status: "Conflict", Detail: "operations/op1 changed since it was read",
+				Metadata: map[string]string{"operation": "operations/op1"}, Operation: current,
 			},
 		},
 		{

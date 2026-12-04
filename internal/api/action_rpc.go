@@ -115,9 +115,11 @@ func (s *DatacenterServer) planners() Planners {
 	return s.actions.cfg.Planners
 }
 
-// ResumeOperation resumes an interrupted operation. The instance that led it
-// resumes it, or one of its target when that one does not pass in Consul. The
-// isolation confirmation resumes it writing the generation forced.
+// ResumeOperation resumes an interrupted operation that has the etag of the
+// request. The instance that led it resumes it, or one of its target when that
+// one does not pass in Consul; the request goes there with its etag, and that
+// instance checks it. The isolation confirmation resumes it writing the
+// generation forced.
 func (s *OperationServer) ResumeOperation(ctx context.Context, req *dcctlv1.ResumeOperationRequest) (*dcctlv1.Operation, error) {
 	a := s.actions
 	if a == nil {
@@ -148,20 +150,21 @@ func (s *OperationServer) ResumeOperation(ctx context.Context, req *dcctlv1.Resu
 
 		return a.dryRunOf(ctx, preflight.Request{
 			Action: preflight.Resume, Params: preflight.Params{Operation: id, ToForced: toForced}, Confirmations: conf,
-		}, mode)
+		}, mode, req.GetEtag())
 	}
 
 	op, err := a.cfg.Engine.Resume(ctx, operation.ResumeRequest{
-		Operation: id, Confirmations: conf, ToForced: toForced, Initiator: ini,
+		Operation: id, Etag: req.GetEtag(), Confirmations: conf, ToForced: toForced, Initiator: ini,
 	})
 	if err != nil {
 		return nil, rpcError(ctx, a.log, "operation cannot be resumed", err)
 	}
 
-	return op, nil
+	return withEtag(op), nil
 }
 
-// AbandonOperation abandons an interrupted operation; any instance does.
+// AbandonOperation abandons an interrupted operation that has the etag of the
+// request; any instance does.
 func (s *OperationServer) AbandonOperation(ctx context.Context, req *dcctlv1.AbandonOperationRequest) (*dcctlv1.Operation, error) {
 	a := s.actions
 	if a == nil {
@@ -179,23 +182,34 @@ func (s *OperationServer) AbandonOperation(ctx context.Context, req *dcctlv1.Aba
 	if req.GetValidateOnly() {
 		return a.dryRunOf(ctx, preflight.Request{
 			Action: preflight.Abandon, Params: preflight.Params{Operation: id}, Confirmations: conf,
-		}, dcctlv1.Operation_MODE_UNSPECIFIED)
+		}, dcctlv1.Operation_MODE_UNSPECIFIED, req.GetEtag())
 	}
 
-	op, err := a.cfg.Engine.Abandon(ctx, operation.AbandonRequest{Operation: id, Confirmations: conf, Initiator: ini})
+	op, err := a.cfg.Engine.Abandon(ctx, operation.AbandonRequest{
+		Operation: id, Etag: req.GetEtag(), Confirmations: conf, Initiator: ini,
+	})
 	if err != nil {
 		return nil, rpcError(ctx, a.log, "operation cannot be abandoned", err)
 	}
 
-	return op, nil
+	return withEtag(op), nil
 }
 
-// dryRunOf answers validate_only of an action that has no plan of its own:
-// the checks of pre and mode, or the refusal the engine would give.
-func (s *actionServer) dryRunOf(ctx context.Context, pre preflight.Request, mode dcctlv1.Operation_Mode) (*dcctlv1.Operation, error) {
+// dryRunOf answers validate_only of a resume or an abandon, which have no plan
+// of their own: [*operation.EtagMismatchError] when the operation the checks
+// read does not have etag, else the checks of pre and mode, or the refusal the
+// engine would give. The operation is picked from the copies the checks read
+// as the engine picks it, see [operation.Current].
+func (s *actionServer) dryRunOf(ctx context.Context, pre preflight.Request, mode dcctlv1.Operation_Mode, etag string) (*dcctlv1.Operation, error) {
 	res, err := s.cfg.Preflight.Evaluate(ctx, pre)
 	if err != nil {
 		return nil, rpcError(ctx, s.log, "preflight cannot run", err)
+	}
+
+	if op := operation.Current(res.Operations, "operations/"+pre.Params.Operation); op != nil {
+		if err := operation.CheckEtag(op, etag); err != nil {
+			return nil, rpcError(ctx, s.log, "operation cannot be checked", err)
+		}
 	}
 
 	op, err := answer.DryRun(res.Verdict, nil, mode)

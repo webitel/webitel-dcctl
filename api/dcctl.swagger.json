@@ -1700,6 +1700,7 @@
                 "request_id": "6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40",
                 "create_time": "2026-11-23T10:15:01Z",
                 "update_time": "2026-11-23T10:15:04Z",
+                "etag": "HTlAa0MdTGq9-zqa",
                 "switch_datacenter": {
                   "name": "datacenters/dc_b",
                   "request_id": "6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40"
@@ -2845,6 +2846,7 @@
                     "request_id": "6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40",
                     "create_time": "2026-11-23T10:15:01Z",
                     "update_time": "2026-11-23T10:15:04Z",
+                    "etag": "HTlAa0MdTGq9-zqa",
                     "switch_datacenter": {
                       "name": "datacenters/dc_b",
                       "request_id": "6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40"
@@ -2884,6 +2886,7 @@
                     "create_time": "2026-11-22T08:01:09Z",
                     "update_time": "2026-11-22T08:01:40Z",
                     "end_time": "2026-11-22T08:01:40Z",
+                    "etag": "lX-CkFdI7jr0FKCn",
                     "demote_datacenter": {
                       "name": "datacenters/dc_a"
                     }
@@ -3096,6 +3099,7 @@
                 "request_id": "6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40",
                 "create_time": "2026-11-23T10:15:01Z",
                 "update_time": "2026-11-23T10:15:04Z",
+                "etag": "HTlAa0MdTGq9-zqa",
                 "switch_datacenter": {
                   "name": "datacenters/dc_b",
                   "request_id": "6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40"
@@ -3639,6 +3643,7 @@
                   "request_id": "6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40",
                   "create_time": "2026-11-23T10:15:01Z",
                   "update_time": "2026-11-23T10:15:04Z",
+                  "etag": "HTlAa0MdTGq9-zqa",
                   "switch_datacenter": {
                     "name": "datacenters/dc_b",
                     "request_id": "6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40"

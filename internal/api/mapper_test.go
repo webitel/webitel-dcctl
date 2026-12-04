@@ -16,6 +16,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/jobstate"
 	"github.com/webitel/webitel-dcctl/internal/kv"
+	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/source"
 	"github.com/webitel/webitel-dcctl/internal/status"
 )
@@ -28,6 +29,18 @@ func TestMapStatusExample(t *testing.T) {
 	require.NoError(t, m.err)
 
 	assertExample(t, swaggerExample(t, "/v1/status", "get", "200"), gatewayJSON(t, got), statusExampleSkips())
+}
+
+func TestMapStatusOperationEtag(t *testing.T) {
+	st := exampleStatus()
+	st.Operation = &dcctlv1.Operation{Name: "operations/op7", State: dcctlv1.Operation_RUNNING, Revision: 3}
+
+	m := newMapper(&st, observerAddress)
+
+	got := m.status()
+	require.NoError(t, m.err)
+	assert.Equal(t, operation.Etag(st.Operation), got.GetOperation().GetEtag())
+	assert.Empty(t, st.Operation.GetEtag(), "the operation of the status is not changed")
 }
 
 func TestMapDatacenterExample(t *testing.T) {

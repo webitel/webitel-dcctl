@@ -251,7 +251,7 @@ func runLocal[R actionRequest](ctx context.Context, s *actionServer, a action[R]
 		return nil, rpcError(ctx, s.log, "operation cannot be started", err)
 	}
 
-	return op, nil
+	return withEtag(op), nil
 }
 
 // completePlan sets what the API owns in plan: the action type, the request

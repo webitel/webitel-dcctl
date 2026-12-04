@@ -221,7 +221,7 @@ func TestChooseStateRecord_abandonAndResume(t *testing.T) {
 
 			held := w.voterStates()
 
-			_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+			_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
 			require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
 
 			view, err := w.coord.Read(t.Context())
@@ -252,7 +252,7 @@ func TestChooseStateRecord_abandonAndResume(t *testing.T) {
 
 			id := w.interruptChoice(e, w.choosePlan(payloadX, payloadY), 0, 1, 2)
 
-			op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+			op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
 			require.NoError(t, err)
 			assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
 			assert.Equal(t, before, w.voterStates())
@@ -286,7 +286,7 @@ func TestChooseStateRecord_abandonWaitsForHolder(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, view.Effective.Settled, "dc_b and the arbiter look settled on payloadY")
 
-		_, err = e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+		_, err = e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
 		require.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err), "%v", err)
 		assert.Contains(t, preflight.GenerationDetermined(w.op(), view).Detail, "abandon once every voter answers")
 		assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op().GetState())
@@ -353,7 +353,7 @@ func TestChooseStateRecord_abandonWithLostVoters(t *testing.T) {
 		held := w.voterStates()
 
 		op, err := e.Abandon(t.Context(), operation.AbandonRequest{
-			Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}}},
+			Operation: id, Etag: w.etag(id), Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}}},
 		})
 		require.NoError(t, err)
 		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
@@ -417,7 +417,7 @@ func TestChooseStateRecord_afterAbandonOfInterruptedWrite(t *testing.T) {
 		_, err = e.Start(t.Context(), p)
 		require.Equal(t, errinfo.ReasonOperationRunning, errinfo.ReasonOf(err), "%v", err)
 
-		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
 		require.NoError(t, err)
 		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
 		assert.Equal(t, []kv.State{payloadX, needingRecovery, payloadY}, withoutTimes(w.voterStates()), "the abandon writes nothing")
@@ -489,7 +489,7 @@ func TestChooseStateRecord_afterAbandonOfSplitSwitch(t *testing.T) {
 		require.Equal(t, coord.KeyOf(x), coord.KeyOf(view.Effective.State), "generation 6 is committed")
 		require.Equal(t, []kv.State{x, y}, splitStates(view))
 
-		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: operationID(first), Initiator: initiator})
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: operationID(first), Etag: w.etag(operationID(first)), Initiator: initiator})
 		require.NoError(t, err)
 		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
 		assert.True(t, w.journal.revertedCommitted(op.GetName()), "the revert finds generation 6 committed and keeps it")
@@ -602,7 +602,7 @@ func TestChooseStateRecord_resumeOnceUncommitted(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, view.Uncommitted, 1, "dc_b answers without the key")
 
-		_, err = e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+		_, err = e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
 		require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "dc_a holds the choice: %v", err)
 
 		op := w.resume(e, id, operation.ResumeRequest{})

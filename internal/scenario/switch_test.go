@@ -615,7 +615,7 @@ func (w *world) crashAndResume(key string) *dcctlv1.Operation {
 	require.Equal(w.t, dcctlv1.Operation_INTERRUPTED, op.GetState())
 	assert.Contains(w.t, op.GetError().GetDetail(), "restarted")
 
-	_, err = e.Resume(w.t.Context(), operation.ResumeRequest{Operation: operationID(first), Initiator: initiator})
+	_, err = e.Resume(w.t.Context(), operation.ResumeRequest{Operation: operationID(first), Etag: w.etag(operationID(first)), Initiator: initiator})
 	require.NoError(w.t, err)
 
 	synctest.Wait()
@@ -692,7 +692,7 @@ func TestSwitch_resumeFinishesUndeterminedGeneration(t *testing.T) {
 		w.voters[1].set(func(v *fakeVoter) { v.casErr = nil })
 		w.voters[2].set(func(v *fakeVoter) { v.getErr = nil })
 
-		_, err = e.Resume(t.Context(), operation.ResumeRequest{Operation: operationID(first), Initiator: initiator})
+		_, err = e.Resume(t.Context(), operation.ResumeRequest{Operation: operationID(first), Etag: w.etag(operationID(first)), Initiator: initiator})
 		require.NoError(t, err)
 
 		synctest.Wait()
@@ -777,7 +777,7 @@ func (w *world) interruptAtGeneration(e *operation.Engine, lost bool) string {
 func (w *world) resume(e *operation.Engine, id string, req operation.ResumeRequest) *dcctlv1.Operation {
 	w.t.Helper()
 
-	req.Operation, req.Initiator = id, initiator
+	req.Operation, req.Etag, req.Initiator = id, w.etag(id), initiator
 
 	_, err := e.Resume(w.t.Context(), req)
 	require.NoError(w.t, err)

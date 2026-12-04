@@ -286,10 +286,10 @@ func (s *actionServer) forward(ctx context.Context, l leader, method string, req
 
 		err = s.cfg.Forwarder.Forward(fctx, node.HostPort(), method, req, resp)
 		if err != nil {
-			return nil, true, s.leaderAnswer(ctx, err, dc, node.Node)
+			return nil, true, s.leaderAnswer(ctx, err, method, dc, node.Node)
 		}
 
-		return resp, true, nil
+		return withEtag(resp), true, nil
 	}
 
 	return nil, true, leaderUnavailable(tried)
@@ -320,11 +320,12 @@ func (s *actionServer) instance(ctx context.Context, dc, node string) (consul.Se
 // went through its error guard, and is returned as it is. Without a reason:
 // Unavailable, DeadlineExceeded, PermissionDenied, Unauthenticated, Unknown
 // and an error that is not a status mean the instance was not reached or did
-// not answer, LEADER_UNAVAILABLE; Internal, ResourceExhausted and DataLoss
-// keep their code with a fixed text, as this client may have made them and
-// their text may name addresses; any other code is returned as it is. A call
+// not answer, LEADER_UNAVAILABLE, which after DeadlineExceeded tells how to
+// repeat method; Internal, ResourceExhausted and DataLoss keep their code with
+// a fixed text, as this client may have made them and their text may name
+// addresses; any other code is returned as it is. A call
 // whose own context ended answers with its context error.
-func (s *actionServer) leaderAnswer(ctx context.Context, err error, dc, node string) error {
+func (s *actionServer) leaderAnswer(ctx context.Context, err error, method, dc, node string) error {
 	if ctx.Err() != nil {
 		return rpcError(ctx, s.log, "forwarded call canceled", ctx.Err())
 	}
@@ -339,9 +340,13 @@ func (s *actionServer) leaderAnswer(ctx context.Context, err error, dc, node str
 		s.log.WarnCtx(ctx, "leading instance did not answer in time", logging.Str("datacenter", dc),
 			logging.Str("node", node), logging.Err(err))
 
+		repeat := "repeat the request with the same request_id"
+		if method == dcctlv1.OperationService_ResumeOperation_FullMethodName {
+			repeat = "repeat the request with the same etag, which is refused once the operation changed"
+		}
+
 		return kiterrors.New(
-			"the instance that leads the action did not answer in time: the outcome is unknown, "+
-				"repeat the request with the same request_id",
+			"the instance that leads the action did not answer in time: the outcome is unknown, "+repeat,
 			errinfo.WithReason(errinfo.ReasonLeaderUnavailable), errinfo.WithMetadata(map[string]string{"datacenters": dc}),
 		)
 	case codes.Unavailable, codes.PermissionDenied, codes.Unauthenticated, codes.Unknown:

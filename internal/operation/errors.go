@@ -104,6 +104,26 @@ func (e *NotInterruptedError) As(target any) bool {
 		errinfo.WithMetadata(map[string]string{"operation": e.Name, "state": e.State.String()})), target)
 }
 
+// EtagMismatchError is returned by [Engine.Resume] and [Engine.Abandon] when
+// the operation changed since the caller read it: the etag of the request is
+// not its etag. It is the dcctl error ETAG_MISMATCH with metadata operation
+// and the current operation in the details.
+type EtagMismatchError struct {
+	// Current is the operation as it is now, with its etag.
+	Current *dcctlv1.Operation
+}
+
+func (e *EtagMismatchError) Error() string {
+	return e.Current.GetName() + " changed since it was read"
+}
+
+// As matches target against the dcctl error of e, like
+// [coord.LockBusyError.As].
+func (e *EtagMismatchError) As(target any) bool {
+	return errors.As(kiterrors.New(e.Error(), errinfo.WithReason(errinfo.ReasonEtagMismatch),
+		errinfo.WithMetadata(map[string]string{"operation": e.Current.GetName()}), errinfo.WithDetails(e.Current)), target)
+}
+
 // NotFoundError is returned by [Engine.Resume] and [Engine.Abandon] when no
 // copy of dcctl/op holds the operation. It is the dcctl error
 // OPERATION_NOT_FOUND when every copy was read, and KV_UNAVAILABLE otherwise,

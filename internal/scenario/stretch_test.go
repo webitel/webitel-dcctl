@@ -286,7 +286,7 @@ func TestStretchFailover_lossGrowsBeforeTheStep(t *testing.T) {
 		id := operationID(first)
 
 		_, err = e.Resume(t.Context(), operation.ResumeRequest{
-			Operation: id, Initiator: initiator, Confirmations: check.Confirmations{Isolation: true, MaxDiscardBytes: 300},
+			Operation: id, Etag: w.etag(id), Initiator: initiator, Confirmations: check.Confirmations{Isolation: true, MaxDiscardBytes: 300},
 		})
 		assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err), "the resume measures 400 bytes")
 

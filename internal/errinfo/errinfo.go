@@ -17,8 +17,8 @@ const Domain = "dcctl.webitel.com"
 // Reason is the google.rpc.ErrorInfo reason of a dcctl error.
 type Reason string
 
-// Reasons of dcctl errors. The arbiter reasons have no HTTP id because the
-// arbiter API is gRPC only.
+// Reasons of dcctl errors. ARBITER_UNINITIALIZED and RECORD_NOT_FOUND have no
+// HTTP id because only the arbiter API, which is gRPC only, answers them.
 const (
 	ReasonRequestInvalid          Reason = "REQUEST_INVALID"
 	ReasonAuthenticationRequired  Reason = "AUTHENTICATION_REQUIRED"
@@ -61,7 +61,7 @@ var contract = []entry{
 	{ReasonLockUnavailable, "dcctl.lock.unavailable", codes.Unavailable},
 	{ReasonStatusNotReady, "dcctl.status.not_ready", codes.Unavailable},
 	{ReasonKVUnavailable, "dcctl.kv.unavailable", codes.Unavailable},
-	{ReasonEtagMismatch, "", codes.Aborted},
+	{ReasonEtagMismatch, "dcctl.etag.mismatch", codes.Aborted},
 	{ReasonArbiterUninitialized, "", codes.FailedPrecondition},
 	{ReasonRecordNotFound, "", codes.NotFound},
 }

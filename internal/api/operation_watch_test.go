@@ -16,12 +16,14 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 
 	kiterrors "github.com/webitel/webitel-go-kit/pkg/errors"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/errinfo"
+	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/source"
 )
 
@@ -614,10 +616,14 @@ func TestWatchGatewayJSONLines(t *testing.T) {
 	assert.NotContains(t, line, "10.0.0.1")
 }
 
+// marshalWatched returns op as the gateway streams it, with its etag.
 func marshalWatched(t *testing.T, op *dcctlv1.Operation) string {
 	t.Helper()
 
-	b, err := protojson.MarshalOptions{UseProtoNames: true}.Marshal(op)
+	sent := proto.CloneOf(op)
+	sent.Etag = operation.Etag(op)
+
+	b, err := protojson.MarshalOptions{UseProtoNames: true}.Marshal(sent)
 	require.NoError(t, err)
 
 	return string(b)

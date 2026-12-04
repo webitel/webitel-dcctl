@@ -183,13 +183,36 @@ func (w *world) useVoters(voters ...coord.Voter) {
 }
 
 // engine returns an engine of this instance on w that resumes switches and failovers.
-func (w *world) engine() *operation.Engine {
-	w.t.Helper()
-
+func (w *world) coordKVs() []coord.KV {
 	kvs := make([]coord.KV, 0, len(w.kvs))
 	for _, name := range w.kvs {
 		kvs = append(kvs, coord.KV{Name: name, Client: w.consuls[name]})
 	}
+
+	return kvs
+}
+
+// etag returns the etag of the operation id as resume and abandon read it
+// from the copies.
+func (w *world) etag(id string) string {
+	w.t.Helper()
+
+	ops, err := coord.NewOpStore(w.coordKVs(), 3*time.Second, quietLog())
+	require.NoError(w.t, err)
+
+	view, err := ops.Read(w.t.Context())
+	require.NoError(w.t, err)
+
+	op := operation.Current(view, "operations/"+id)
+	require.NotNil(w.t, op, "operation %s", id)
+
+	return operation.Etag(op)
+}
+
+func (w *world) engine() *operation.Engine {
+	w.t.Helper()
+
+	kvs := w.coordKVs()
 
 	resumers := map[dcctlv1.Operation_Type]operation.Resumer{
 		dcctlv1.Operation_SWITCH: w.sw, dcctlv1.Operation_FAILOVER: w.fo,

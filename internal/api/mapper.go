@@ -94,7 +94,7 @@ func (m *mapper) status() *dcctlv1.Status {
 			RequiredCount:  m.i32("quorum.required_count", st.Quorum.RequiredCount),
 			TotalCount:     m.i32("quorum.total_count", st.Quorum.TotalCount),
 		},
-		Operation: st.Operation,
+		Operation: withEtag(st.Operation),
 	}
 
 	if e := st.Effective; e != nil {

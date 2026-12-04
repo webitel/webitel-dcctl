@@ -49,11 +49,13 @@ func interrupted(node, dc, target string) *dcctlv1.Operation {
 
 func TestResumeValidateOnly(t *testing.T) {
 	env := newActionEnv()
-	env.ops.put(interrupted("node-a", "dc_a", "dc_b"))
+	op7 := interrupted("node-a", "dc_a", "dc_b")
+	env.ops.put(op7)
 	_, ops := env.servers(t)
 
 	op, err := ops.ResumeOperation(aliceCtx(t), &dcctlv1.ResumeOperationRequest{
 		Name: "operations/op7", ValidateOnly: true, Confirmation: &dcctlv1.Confirmation{Isolation: true},
+		Etag: operation.Etag(op7),
 	})
 	require.NoError(t, err)
 	assert.Empty(t, op.GetName())
@@ -76,7 +78,9 @@ func TestResumeValidateOnlyRefused(t *testing.T) {
 	})
 	_, ops := env.servers(t)
 
-	_, err := ops.ResumeOperation(aliceCtx(t), &dcctlv1.ResumeOperationRequest{Name: "operations/op7", ValidateOnly: true})
+	_, err := ops.ResumeOperation(aliceCtx(t), &dcctlv1.ResumeOperationRequest{
+		Name: "operations/op7", ValidateOnly: true, Etag: "Yt3mQ0bX9kLw2fRa",
+	})
 	st := assertCode(t, codes.NotFound, err)
 	assert.Equal(t, errinfo.ReasonOperationNotFound, reasonOf(st))
 	assert.Equal(t, map[string]string{"operation": "operations/op7"}, metadataOf(st))
@@ -84,17 +88,21 @@ func TestResumeValidateOnlyRefused(t *testing.T) {
 
 func TestResumeStarts(t *testing.T) {
 	env := newActionEnv()
-	env.ops.put(interrupted("node-a", "dc_a", "dc_b"))
+	op7 := interrupted("node-a", "dc_a", "dc_b")
+	env.ops.put(op7)
 	_, ops := env.servers(t)
 
-	op, err := ops.ResumeOperation(aliceCtx(t), &dcctlv1.ResumeOperationRequest{Name: "operations/op7"})
+	op, err := ops.ResumeOperation(aliceCtx(t), &dcctlv1.ResumeOperationRequest{Name: "operations/op7", Etag: operation.Etag(op7)})
 	require.NoError(t, err)
 	assert.Equal(t, "operations/op7", op.GetName())
+	assert.NotEmpty(t, op.GetEtag())
+	assert.Equal(t, operation.Etag(op), op.GetEtag(), "the answer has its etag")
 
 	require.Len(t, env.engine.resumes, 1)
 
 	got := env.engine.resumes[0]
 	assert.Equal(t, "op7", got.Operation)
+	assert.Equal(t, operation.Etag(op7), got.Etag, "the engine checks the etag under the lock")
 	assert.False(t, got.ToForced)
 	assert.Equal(t, aliceUser, got.Initiator.GetUser())
 	assert.Empty(t, env.preflight.requests(), "the engine runs the preflight")
@@ -103,28 +111,82 @@ func TestResumeStarts(t *testing.T) {
 
 func TestAbandonValidateOnlyAndStart(t *testing.T) {
 	env := newActionEnv()
-	env.ops.put(interrupted("node-b", "dc_b", "dc_b"))
+	op7 := interrupted("node-b", "dc_b", "dc_b")
+	env.ops.put(op7)
 	_, ops := env.servers(t)
 
-	op, err := ops.AbandonOperation(aliceCtx(t), &dcctlv1.AbandonOperationRequest{Name: "operations/op7", ValidateOnly: true})
+	etag := operation.Etag(op7)
+
+	op, err := ops.AbandonOperation(aliceCtx(t), &dcctlv1.AbandonOperationRequest{Name: "operations/op7", ValidateOnly: true, Etag: etag})
 	require.NoError(t, err)
 	assert.Empty(t, op.GetName())
+	assert.Empty(t, op.GetEtag(), "a validate_only answer is not stored")
 	require.Len(t, env.preflight.requests(), 1)
 	assert.Equal(t, preflight.Abandon, env.preflight.requests()[0].Action)
 	assert.Empty(t, env.engine.abandons)
 
 	op, err = ops.AbandonOperation(aliceCtx(t), &dcctlv1.AbandonOperationRequest{
-		Name: "operations/op7", Confirmation: &dcctlv1.Confirmation{Isolation: true},
+		Name: "operations/op7", Confirmation: &dcctlv1.Confirmation{Isolation: true}, Etag: etag,
 	})
 	require.NoError(t, err)
 	assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+	assert.Equal(t, operation.Etag(op), op.GetEtag(), "the answer has its etag")
 
 	require.Len(t, env.engine.abandons, 1)
 	assert.Equal(t, operation.AbandonRequest{
-		Operation: "op7", Confirmations: check.Confirmations{Isolation: true}, Initiator: env.engine.abandons[0].Initiator,
+		Operation: "op7", Etag: etag, Confirmations: check.Confirmations{Isolation: true}, Initiator: env.engine.abandons[0].Initiator,
 	}, env.engine.abandons[0])
 	assert.Equal(t, aliceUser, env.engine.abandons[0].Initiator.GetUser())
 	assert.Empty(t, env.forwarder.forwarded(), "any instance abandons")
+}
+
+// requireEtagMismatch checks that err refuses an action on an operation that
+// changed since it was read, and returns the operation of its details.
+func requireEtagMismatch(t *testing.T, err error) *dcctlv1.Operation {
+	t.Helper()
+
+	st := assertCode(t, codes.Aborted, err)
+	require.Equal(t, errinfo.ReasonEtagMismatch, reasonOf(st))
+
+	for _, d := range st.Details() {
+		if op, ok := d.(*dcctlv1.Operation); ok {
+			return op
+		}
+	}
+
+	require.FailNow(t, "no operation in the details", "status %v", st)
+
+	return nil
+}
+
+// A validate_only with the etag of an operation that changed since is refused
+// as the action is: the dry run judges the operation the caller read.
+func TestResumeAbandonValidateOnlyStaleEtag(t *testing.T) {
+	read := interrupted("node-a", "dc_a", "dc_a")
+
+	now := proto.CloneOf(read)
+	now.Revision = 2
+
+	env := newActionEnv()
+	env.ops.put(now)
+	_, ops := env.servers(t)
+
+	_, err := ops.ResumeOperation(aliceCtx(t), &dcctlv1.ResumeOperationRequest{
+		Name: "operations/op7", ValidateOnly: true, Etag: operation.Etag(read),
+	})
+	current := requireEtagMismatch(t, err)
+	assert.Equal(t, int64(2), current.GetRevision())
+	assert.Equal(t, operation.Etag(now), current.GetEtag())
+
+	_, err = ops.AbandonOperation(aliceCtx(t), &dcctlv1.AbandonOperationRequest{
+		Name: "operations/op7", ValidateOnly: true, Etag: operation.Etag(read),
+	})
+	current = requireEtagMismatch(t, err)
+	assert.Equal(t, operation.Etag(now), current.GetEtag())
+
+	assert.Len(t, env.preflight.requests(), 2)
+	assert.Empty(t, env.engine.resumes)
+	assert.Empty(t, env.engine.abandons)
 }
 
 func TestResumeAbandonEngineErrors(t *testing.T) {
@@ -143,6 +205,7 @@ func TestResumeAbandonEngineErrors(t *testing.T) {
 		{"no_resumer", operation.ErrNoResumer, codes.Unimplemented, ""},
 		{"lock_busy", &coord.LockBusyError{Name: "dc_a", Holder: kv.Lock{Instance: "node-b"}}, codes.Aborted, errinfo.ReasonLockBusy},
 		{"not_running", operation.ErrNotRunning, codes.Unavailable, ""},
+		{"etag_mismatch", &operation.EtagMismatchError{Current: interrupted("node-a", "dc_a", "dc_b")}, codes.Aborted, errinfo.ReasonEtagMismatch},
 	}
 
 	for _, tt := range tests {
@@ -169,7 +232,9 @@ func TestResumeForwardsToItsLeader(t *testing.T) {
 	env.catalog.set("dc_b", "node-b", "10.1.0.1:10023")
 	_, ops := env.servers(t)
 
-	req := &dcctlv1.ResumeOperationRequest{Name: "operations/op7", Confirmation: &dcctlv1.Confirmation{Isolation: true}}
+	req := &dcctlv1.ResumeOperationRequest{
+		Name: "operations/op7", Confirmation: &dcctlv1.Confirmation{Isolation: true}, Etag: "Yt3mQ0bX9kLw2fRa",
+	}
 
 	op, err := ops.ResumeOperation(aliceCtx(t), req)
 	require.NoError(t, err)
@@ -179,6 +244,7 @@ func TestResumeForwardsToItsLeader(t *testing.T) {
 	require.Len(t, calls, 1)
 	assert.Equal(t, "10.1.0.1:10023", calls[0].address, "the instance that led it")
 	assert.Equal(t, dcctlv1.OperationService_ResumeOperation_FullMethodName, calls[0].method)
+	assertProto(t, req, calls[0].req)
 	assert.Empty(t, env.engine.resumes)
 }
 
@@ -374,7 +440,8 @@ func decodeError(t *testing.T, res httpResult) gatewayError {
 
 func TestActionGateway(t *testing.T) {
 	env := newActionEnv()
-	env.ops.put(interrupted("node-a", "dc_a", "dc_b"))
+	op7 := interrupted("node-a", "dc_a", "dc_b")
+	env.ops.put(op7)
 	a := startInstance(t, testpki.New(t, "test ca"), nodeA, env, &peerSet{})
 
 	tests := []struct {
@@ -393,7 +460,10 @@ func TestActionGateway(t *testing.T) {
 			dcctlv1.Operation_CHOOSE_STATE_RECORD,
 		},
 		{"reseed_verb", "/api/v1/datacenters/dc_b:reseedVoter", `{"validate_only": true}`, dcctlv1.Operation_RESEED_VOTER},
-		{"operation_verb", "/api/v1/operations/op7:resume", `{"validate_only": true, "etag": "Yt3mQ0bX9kLw2fRa"}`, dcctlv1.Operation_TYPE_UNSPECIFIED},
+		{
+			"operation_verb", "/api/v1/operations/op7:resume",
+			`{"validate_only": true, "etag": "` + operation.Etag(op7) + `"}`, dcctlv1.Operation_TYPE_UNSPECIFIED,
+		},
 	}
 
 	for _, tt := range tests {
@@ -503,6 +573,7 @@ func pair(t *testing.T) (a, b *instance) {
 	envA, envB := newActionEnv(), newActionEnv()
 	envB.ops = envA.ops
 	envB.engine.ops = envA.ops
+	envB.preflight.ops = envA.ops
 
 	a = startInstance(t, ca, nodeA, envA, peers)
 	b = startInstance(t, ca, nodeB, envB, peers)
@@ -539,6 +610,57 @@ func TestForwardBetweenInstances(t *testing.T) {
 	assert.Equal(t, op.GetName(), again.GetName())
 	assert.Equal(t, 1, a.forwards.count(), "a replay is answered from dcctl/op")
 	assert.Len(t, b.env.engine.started(), 1)
+}
+
+// The instance that led the operation gets the resume with its etag and
+// checks it: an operation that changed since it was read is not resumed there.
+func TestForwardResumeKeepsEtag(t *testing.T) {
+	a, b := pair(t)
+	op7 := interrupted("node-b", "dc_b", "dc_b")
+	a.env.ops.put(op7)
+
+	etag := operation.Etag(op7)
+
+	op, err := a.operations().ResumeOperation(aliceCall(t), &dcctlv1.ResumeOperationRequest{Name: "operations/op7", Etag: etag})
+	require.NoError(t, err)
+	assert.Equal(t, operation.Etag(op), op.GetEtag(), "the answer has its etag")
+	assert.Equal(t, 1, a.forwards.count())
+	assert.Empty(t, a.env.engine.resumes)
+	require.Len(t, b.env.engine.resumes, 1)
+	assert.Equal(t, etag, b.env.engine.resumes[0].Etag)
+
+	now := proto.CloneOf(op7)
+	now.Revision = 2
+
+	b.env.engine.mu.Lock()
+	b.env.engine.err = &operation.EtagMismatchError{Current: withEtag(now)}
+	b.env.engine.mu.Unlock()
+
+	_, err = a.operations().ResumeOperation(aliceCall(t), &dcctlv1.ResumeOperationRequest{Name: "operations/op7", Etag: etag})
+	current := requireEtagMismatch(t, err)
+	assert.Equal(t, operation.Etag(now), current.GetEtag())
+
+	res := a.post(t, "/api/v1/operations/op7:resume", `{"etag": "`+etag+`"}`)
+	assert.Equal(t, http.StatusConflict, res.code, res.body)
+
+	var body struct {
+		ID        string `json:"id"`
+		Operation struct {
+			Revision string `json:"revision"`
+			Etag     string `json:"etag"`
+		} `json:"operation"`
+	}
+
+	require.NoError(t, json.Unmarshal([]byte(res.body), &body))
+	assert.Equal(t, "dcctl.etag.mismatch", body.ID)
+	assert.Equal(t, "2", body.Operation.Revision)
+	assert.Equal(t, operation.Etag(now), body.Operation.Etag)
+
+	require.Len(t, b.env.engine.resumes, 3)
+
+	for _, r := range b.env.engine.resumes {
+		assert.Equal(t, etag, r.Etag)
+	}
 }
 
 func TestForwardValidateOnly(t *testing.T) {
@@ -774,6 +896,10 @@ func startInstance(t *testing.T, ca *testpki.CA, self operation.Instance, env *a
 
 func (i *instance) datacenters() dcctlv1.DatacenterServiceClient {
 	return dcctlv1.NewDatacenterServiceClient(i.conn)
+}
+
+func (i *instance) operations() dcctlv1.OperationServiceClient {
+	return dcctlv1.NewOperationServiceClient(i.conn)
 }
 
 // aliceCall returns the context of a gRPC call of alice.

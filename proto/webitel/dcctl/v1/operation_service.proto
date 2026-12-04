@@ -44,7 +44,8 @@ service OperationService {
               '"type":"PATRONI_DEMOTE","datacenter":"datacenters/dc_a","state":"PENDING"},{"index":3,'
               '"type":"GENERATION","state":"PENDING","point_of_no_return":true}],'
               '"request_id":"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40","create_time":"2026-11-23T10:15:01Z",'
-              '"update_time":"2026-11-23T10:15:04Z","switch_datacenter":{"name":"datacenters/dc_b",'
+              '"update_time":"2026-11-23T10:15:04Z","etag":"HTlAa0MdTGq9-zqa",'
+              '"switch_datacenter":{"name":"datacenters/dc_b",'
               '"request_id":"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40"}},'
               '{"name":"operations/4e2a7d10-93c6-4b8f-a1d2-7c5e9f0b3a61","type":"DEMOTE","state":"SUCCEEDED",'
               '"target":"datacenters/dc_a","initiator":{"user":"support","address":"10.2.0.15",'
@@ -54,7 +55,7 @@ service OperationService {
               '"steps":[{"type":"PATRONI_DEMOTE","datacenter":"datacenters/dc_a","state":"SUCCEEDED",'
               '"start_time":"2026-11-22T08:01:10Z","end_time":"2026-11-22T08:01:40Z"}],'
               '"create_time":"2026-11-22T08:01:09Z","update_time":"2026-11-22T08:01:40Z",'
-              '"end_time":"2026-11-22T08:01:40Z","demote_datacenter":{"name":"datacenters/dc_a"}}]}'
+              '"end_time":"2026-11-22T08:01:40Z","etag":"lX-CkFdI7jr0FKCn","demote_datacenter":{"name":"datacenters/dc_a"}}]}'
           }
         }
       }
@@ -119,7 +120,8 @@ service OperationService {
               '"type":"PATRONI_DEMOTE","datacenter":"datacenters/dc_a","state":"PENDING"},{"index":3,'
               '"type":"GENERATION","state":"PENDING","point_of_no_return":true}],'
               '"request_id":"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40","create_time":"2026-11-23T10:15:01Z",'
-              '"update_time":"2026-11-23T10:15:04Z","switch_datacenter":{"name":"datacenters/dc_b",'
+              '"update_time":"2026-11-23T10:15:04Z","etag":"HTlAa0MdTGq9-zqa",'
+              '"switch_datacenter":{"name":"datacenters/dc_b",'
               '"request_id":"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40"}}'
           }
         }
@@ -205,7 +207,8 @@ service OperationService {
               '"type":"PATRONI_DEMOTE","datacenter":"datacenters/dc_a","state":"PENDING"},{"index":3,'
               '"type":"GENERATION","state":"PENDING","point_of_no_return":true}],'
               '"request_id":"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40","create_time":"2026-11-23T10:15:01Z",'
-              '"update_time":"2026-11-23T10:15:04Z","switch_datacenter":{"name":"datacenters/dc_b",'
+              '"update_time":"2026-11-23T10:15:04Z","etag":"HTlAa0MdTGq9-zqa",'
+              '"switch_datacenter":{"name":"datacenters/dc_b",'
               '"request_id":"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40"}}}'
           }
         }

@@ -558,11 +558,15 @@ func quietLog() *logging.Logger {
 	return logging.New(logging.WithProvider(logtest.NewRecorder()))
 }
 
+func (w *world) kvs() []coord.KV {
+	return []coord.KV{{Name: "dc_a", Client: w.consuls["dc_a"]}, {Name: "dc_b", Client: w.consuls["dc_b"]}}
+}
+
 // engine returns an engine of instance s on w.
 func (w *world) engine(s operation.Instance) *operation.Engine {
 	w.t.Helper()
 
-	kvs := []coord.KV{{Name: "dc_a", Client: w.consuls["dc_a"]}, {Name: "dc_b", Client: w.consuls["dc_b"]}}
+	kvs := w.kvs()
 
 	locker, err := coord.NewLocker(kvs, coord.LockOptions{TTL: 15 * time.Second, LockDelay: 15 * time.Second, Timeout: 3 * time.Second}, quietLog())
 	require.NoError(w.t, err)
@@ -626,6 +630,30 @@ func (w *world) op(dc string) *dcctlv1.Operation {
 	w.t.Helper()
 
 	return w.consuls[dc].op(w.t)
+}
+
+// current returns the operation id as resume and abandon read it from the
+// copies.
+func (w *world) current(id string) *dcctlv1.Operation {
+	w.t.Helper()
+
+	ops, err := coord.NewOpStore(w.kvs(), 3*time.Second, quietLog())
+	require.NoError(w.t, err)
+
+	view, err := ops.Read(w.t.Context())
+	require.NoError(w.t, err)
+
+	return operation.Current(view, "operations/"+id)
+}
+
+// etag returns the etag of the operation id as resume and abandon read it.
+func (w *world) etag(id string) string {
+	w.t.Helper()
+
+	op := w.current(id)
+	require.NotNil(w.t, op, "operation %s", id)
+
+	return operation.Etag(op)
 }
 
 // setOp writes op to the KV of every datacenter.
