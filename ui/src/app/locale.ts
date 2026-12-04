@@ -323,6 +323,10 @@ const en = {
 				warning:
 					'A lost voter that comes back with its copy may bring the abandoned write back over the record.',
 			},
+			copies: {
+				warning:
+					'The operation copies in the Consul KV of these datacenters were not read: {datacenters}. A change that only they hold is lost; if the operation is finished there, that state wins once the datacenter answers again.',
+			},
 			chooseWinner:
 				'Choose the datacenter whose record wins. The other record is dropped.',
 			winnerNone: 'No datacenter record is known',
@@ -388,6 +392,8 @@ const en = {
 				'I confirm that every voter that holds a state record holds exactly this one.',
 			lost_voters:
 				'I confirm that the voters below are lost, and accept that the abandoned write may come back.',
+			unread_operation_copies:
+				'I confirm that the operation copies below were not read, and accept losing the changes only they hold.',
 		},
 		refusal: {
 			preflightFailed: 'A check of the action fails.',
@@ -1039,6 +1045,10 @@ const uk: typeof en = {
 				warning:
 					'Втрачений voter, що повернеться зі своєю копією, може повернути зміну залишеної операції поверх запису стану.',
 			},
+			copies: {
+				warning:
+					'Копії операції в KV цих ДЦ не прочитано: {datacenters}. Зміни, які є лише в них, буде втрачено; якщо там операція завершена, після повернення ДЦ переможе вона.',
+			},
 			chooseWinner:
 				'Оберіть датацентр, чий запис перемагає. Інший запис буде відкинуто.',
 			winnerNone: 'Записів датацентрів не відомо',
@@ -1102,6 +1112,8 @@ const uk: typeof en = {
 				'Підтверджую: кожен voter, що має запис стану, тримає саме цей запис.',
 			lost_voters:
 				'Підтверджую, що voter-и нижче втрачені, і погоджуюся, що зміна залишеної операції може повернутися.',
+			unread_operation_copies:
+				'Підтверджую, що копії операції нижче не прочитано, і погоджуюся втратити зміни, які є лише в них.',
 		},
 		refusal: {
 			preflightFailed: 'Перевірка дії не пройдена.',

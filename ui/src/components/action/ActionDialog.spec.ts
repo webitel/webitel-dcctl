@@ -988,6 +988,157 @@ describe('lost voters of an abandon', () => {
 	});
 });
 
+describe('unread operation copies', () => {
+	const openAbandon = (variant: ActionVariant) =>
+		open(variant, { kind: 'abandon', operation: interrupted });
+	const openResume = (variant: ActionVariant) =>
+		open(variant, { kind: 'resume', operation: interrupted });
+	const copyTexts = (mounted: Mounted) =>
+		mounted.wrapper
+			.findAll('[data-test="unread-copy"]')
+			.map((item) => item.text());
+	const ticked = (mounted: Mounted, field: string) =>
+		(
+			mounted.wrapper.find(`[data-test="confirm-${field}"] input`)
+				.element as HTMLInputElement
+		).checked;
+
+	it('shows the datacenters, the explanation and the checkbox', async () => {
+		const mounted = await openAbandon('unread-copies');
+		await until(mounted, 'confirm-unread_operation_copies');
+
+		expect(copyTexts(mounted)).toEqual(['dc_c']);
+		expect(find(mounted, 'unread-copies-warning').text()).toBe(
+			'The operation copies in the Consul KV of these datacenters were not read: dc_c. A change that only they hold is lost; if the operation is finished there, that state wins once the datacenter answers again.',
+		);
+		expect(runDisabled(mounted)).toBe(true);
+	});
+
+	it.each(['abandon', 'resume'] as const)(
+		'sends exactly the set with the etag on %s',
+		async (kind) => {
+			const mounted = await open('unread-copies', {
+				kind,
+				operation: interrupted,
+			});
+			await until(mounted, 'action-outcome-confirm');
+			expect(posted[0].body).not.toHaveProperty('confirmation');
+			await accept(mounted, 'unread_operation_copies');
+			expect(runDisabled(mounted)).toBe(false);
+
+			await run(mounted);
+			await waitForLazy(() =>
+				expect(mounted.wrapper.emitted('done')).toHaveLength(1),
+			);
+			expect(posted).toHaveLength(2);
+			expect(posted[1].body).toMatchObject({
+				validate_only: false,
+				etag: ETAG_1,
+				confirmation: { unread_operation_copies: ['datacenters/dc_c'] },
+			});
+		},
+	);
+
+	it('resets the tick when the real call finds another set, and sends the new one once ticked', async () => {
+		const mounted = await openAbandon('unread-copies-changed');
+		await until(mounted, 'confirm-unread_operation_copies');
+		await accept(mounted, 'unread_operation_copies');
+
+		await run(mounted);
+		await waitForLazy(() =>
+			expect(find(mounted, 'action-facts-changed').exists()).toBe(true),
+		);
+		expect(ticked(mounted, 'unread_operation_copies')).toBe(false);
+		expect(runDisabled(mounted)).toBe(true);
+		expect(copyTexts(mounted)).toEqual(['dc_b', 'dc_c']);
+
+		await accept(mounted, 'unread_operation_copies');
+		await run(mounted);
+		await waitForLazy(() =>
+			expect(mounted.wrapper.emitted('done')).toHaveLength(1),
+		);
+		expect(posted[posted.length - 1].body).toMatchObject({
+			confirmation: {
+				unread_operation_copies: ['datacenters/dc_b', 'datacenters/dc_c'],
+			},
+		});
+	});
+
+	it('blocks when the checks carry different sets', async () => {
+		const check = (copies: string[]) => ({
+			id: 'op.copies_read',
+			result: 'FAIL',
+			effect: 'CONFIRM',
+			confirmation: 'unread_operation_copies',
+			unread_operation_copies: copies,
+		});
+		server.use(
+			http.post('*/v1/operations/:operation\\:abandon', () =>
+				HttpResponse.json(
+					{
+						code: 400,
+						id: 'dcctl.confirmation.required',
+						preflight: {
+							checks: [
+								check(['datacenters/dc_b']),
+								check(['datacenters/dc_c']),
+							],
+							steps: [],
+							mode: 'QUORUM',
+						},
+					},
+					{ status: 400 },
+				),
+			),
+		);
+		const mounted = await openAbandon('unread-copies');
+		await until(mounted, 'action-cannot-confirm');
+
+		expect(find(mounted, 'confirm-unread_operation_copies').exists()).toBe(
+			false,
+		);
+		expect(runDisabled(mounted)).toBe(true);
+	});
+
+	it('asks both confirmations and sends both', async () => {
+		const mounted = await openAbandon('unread-copies-and-voters');
+		await until(mounted, 'confirm-unread_operation_copies');
+		await until(mounted, 'confirm-lost_voters');
+		expect(copyTexts(mounted)).toEqual(['dc_c']);
+
+		await accept(mounted, 'lost_voters');
+		expect(runDisabled(mounted)).toBe(true);
+		await accept(mounted, 'unread_operation_copies');
+		expect(runDisabled(mounted)).toBe(false);
+
+		await run(mounted);
+		await waitForLazy(() =>
+			expect(mounted.wrapper.emitted('done')).toHaveLength(1),
+		);
+		expect(posted[1].body.confirmation).toEqual({
+			lost_voters: [
+				{ type: 'DATACENTER', datacenter: 'datacenters/dc_b' },
+				{ type: 'ARBITER' },
+			],
+			unread_operation_copies: ['datacenters/dc_c'],
+		});
+	});
+
+	it('shows the refusal of a resume with an undecodable copy, with no confirmation', async () => {
+		const mounted = await openResume('copy-undecodable');
+		await until(mounted, 'action-refusal');
+
+		expect(find(mounted, 'action-refusal').text()).toContain(
+			'Another operation is running or interrupted.',
+		);
+		expect(find(mounted, 'action-confirmations').exists()).toBe(false);
+		expect(find(mounted, 'confirm-unread_operation_copies').exists()).toBe(
+			false,
+		);
+		expect(runDisabled(mounted)).toBe(true);
+	});
+});
+
 describe('facts that changed after a confirmation was given', () => {
 	const discardBodies = () =>
 		posted

@@ -36,6 +36,11 @@ export interface ConfirmationNeed {
 	 * exactly what is sent.
 	 */
 	voters?: VoterRef[];
+	/**
+	 * `unread_operation_copies`: the datacenters of `Check.unread_operation_copies`,
+	 * each once. This is exactly what is sent.
+	 */
+	copies?: string[];
 }
 
 const KNOWN_FIELDS: readonly ConfirmationField[] = [
@@ -45,6 +50,7 @@ const KNOWN_FIELDS: readonly ConfirmationField[] = [
 	'discarded_records',
 	'reseed_record',
 	'lost_voters',
+	'unread_operation_copies',
 ];
 
 /** Confirmations about records: not raised by a check, the dialog asks for them from the status. */
@@ -131,6 +137,28 @@ const lostVotersAgree = (checks: readonly Check[]): boolean =>
 			!!check.lost_voters?.length && voterSet(check) === voterSet(checks[0]),
 	);
 
+const copySet = (check: Check): string =>
+	JSON.stringify([...new Set(check.unread_operation_copies ?? [])].sort());
+
+/** The datacenters of an `unread_operation_copies` check, each once, in the order the check lists them. */
+export const unreadCopies = (check: Check): string[] => [
+	...new Set(check.unread_operation_copies ?? []),
+];
+
+/** As for `lost_voters`: one confirmation covers the checks only when they all carry the same non-empty set. */
+const unreadCopiesAgree = (checks: readonly Check[]): boolean =>
+	checks.every(
+		(check) =>
+			!!check.unread_operation_copies?.length &&
+			copySet(check) === copySet(checks[0]),
+	);
+
+const unreadCopyChecks = (checks: readonly Check[]): Check[] =>
+	checks.filter(
+		(check) =>
+			isConfirmCheck(check) && check.confirmation === 'unread_operation_copies',
+	);
+
 const lostVoterChecks = (checks: readonly Check[]): Check[] =>
 	checks.filter(
 		(check) => isConfirmCheck(check) && check.confirmation === 'lost_voters',
@@ -156,7 +184,8 @@ export const requiredConfirmations = (
 		if (RECORD_FIELDS.includes(field)) continue;
 		const bytes = field === 'max_discard_bytes' ? discardBytes(check) : null;
 		if (field === 'max_discard_bytes' && bytes === null) continue;
-		if (field === 'lost_voters') continue;
+		if (field === 'lost_voters' || field === 'unread_operation_copies')
+			continue;
 		const need = needs.get(field) ?? { field, checks: [] };
 		need.checks.push(check);
 		if (bytes !== null) {
@@ -176,6 +205,14 @@ export const requiredConfirmations = (
 			voters: lostVoters(lost[0]),
 		});
 	}
+	const unread = unreadCopyChecks(checks);
+	if (unread.length && unreadCopiesAgree(unread)) {
+		needs.set('unread_operation_copies', {
+			field: 'unread_operation_copies',
+			checks: unread,
+			copies: unreadCopies(unread[0]),
+		});
+	}
 	return [...needs.values()];
 };
 
@@ -190,6 +227,7 @@ export const needSignature = (need: ConfirmationNeed): string =>
 		// Display-only fields of a record (update time, voters) are not what the operator accepts.
 		need.records?.map(payloadText).sort() ?? null,
 		need.voters?.map(voterKey).sort() ?? null,
+		need.copies ? [...need.copies].sort() : null,
 		need.checks.map((check) => [check.id, check.detail, check.facts ?? null]),
 	]);
 
@@ -207,7 +245,9 @@ export const blockingChecks = (checks: readonly Check[]): Check[] =>
 						(check.confirmation === 'max_discard_bytes' &&
 							discardBytes(check) === null) ||
 						(check.confirmation === 'lost_voters' &&
-							!lostVotersAgree(lostVoterChecks(checks)))))),
+							!lostVotersAgree(lostVoterChecks(checks))) ||
+						(check.confirmation === 'unread_operation_copies' &&
+							!unreadCopiesAgree(unreadCopyChecks(checks)))))),
 	);
 
 /** The `confirmation` of the request: the accepted fields, with the bound for the amount. */
@@ -226,6 +266,10 @@ export const buildConfirmation = (
 		} else if (need.field === 'not_max_lsn') confirmation.not_max_lsn = true;
 		else if (need.field === 'lost_voters') {
 			if (need.voters?.length) confirmation.lost_voters = need.voters;
+		} else if (need.field === 'unread_operation_copies') {
+			if (need.copies?.length) {
+				confirmation.unread_operation_copies = need.copies;
+			}
 		} else if (need.field === 'max_discard_bytes' && need.bytes !== undefined) {
 			confirmation.max_discard_bytes = need.bytes;
 		}

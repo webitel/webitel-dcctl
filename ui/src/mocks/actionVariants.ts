@@ -41,6 +41,10 @@ export const ACTION_VARIANTS = [
 	'lost-voters',
 	'lost-voters-stretch',
 	'lost-voters-changed',
+	'unread-copies',
+	'unread-copies-changed',
+	'unread-copies-and-voters',
+	'copy-undecodable',
 	'etag-mismatch',
 	'etag-mismatch-stale',
 	'etag-mismatch-final',
@@ -286,6 +290,68 @@ const lostVotersRequired = (voters: VoterRef[]) => {
 	});
 };
 
+/** Datacenters whose copy of the operation is not read: the stories; the set `unread-copies-changed` finds later. */
+const UNREAD_COPIES = ['datacenters/dc_c'];
+const UNREAD_COPIES_OTHER = ['datacenters/dc_b', 'datacenters/dc_c'];
+
+/** The server compares the sets, in any order, with no duplicates. */
+const sameCopies = (given: string[] | undefined, wanted: string[]) =>
+	(given ?? []).length === wanted.length &&
+	new Set(given).size === wanted.length &&
+	wanted.every((copy) => given?.includes(copy));
+
+const unreadCopiesCheck = (copies: string[]): Check => ({
+	id: 'op.copies_read',
+	result: 'FAIL',
+	effect: 'CONFIRM',
+	confirmation: 'unread_operation_copies',
+	unread_operation_copies: copies,
+	detail: 'the copy of the operation in some Consul KV was not read',
+	facts: { unread: copies.map((copy) => copy.replace('datacenters/', '')) },
+});
+
+const lostVotersCheck = (voters: VoterRef[]): Check => ({
+	id: 'op.generation_determined',
+	result: 'FAIL',
+	effect: 'CONFIRM',
+	confirmation: 'lost_voters',
+	lost_voters: voters,
+	detail: 'a voter that does not answer may hold the write',
+});
+
+/** The refusal lists every confirmation that is missing or does not equal the set, as the server does. */
+const copiesRequired = (copies: string[], voters?: VoterRef[]) => {
+	const failing = [
+		...(voters ? [lostVotersCheck(voters)] : []),
+		unreadCopiesCheck(copies),
+	];
+	return errorBody(400, 'Bad Request', {
+		id: 'dcctl.confirmation.required',
+		detail: 'the action needs confirmations',
+		preflight: preflight([...passing, ...failing], 'QUORUM'),
+		violations: failing.map((check) => ({
+			type: 'confirmation',
+			subject: check.confirmation,
+			description: check.detail,
+		})),
+	});
+};
+
+/** A resume with a copy that cannot be decoded: it may hold another operation, nothing to confirm. */
+const copyUndecodable = (kind: ActionKind) =>
+	errorBody(400, 'Bad Request', {
+		id: 'dcctl.operation.running',
+		detail: 'a copy of the operation cannot be decoded',
+		metadata: { operation: NEW_OPERATION },
+		preflight: withPreflight(kind, MOCK_DISCARD_BYTES, {
+			id: 'op.copies_read',
+			result: 'FAIL',
+			effect: 'BLOCK',
+			detail: 'the copy in dc_c cannot be decoded',
+			facts: { unread: ['dc_c'] },
+		}),
+	});
+
 const preflightFailed = (kind: ActionKind) => {
 	const blocker: Check = {
 		id: 'patroni.target_lag',
@@ -467,6 +533,31 @@ const answer = async (
 				'QUORUM',
 			);
 		}
+		case 'unread-copies':
+		case 'unread-copies-changed':
+		case 'unread-copies-and-voters': {
+			const copies =
+				selected === 'unread-copies-changed' && !validateOnly
+					? UNREAD_COPIES_OTHER
+					: UNREAD_COPIES;
+			const voters =
+				selected === 'unread-copies-and-voters' ? LOST_DATACENTER : undefined;
+			if (
+				!sameCopies(body.confirmation?.unread_operation_copies, copies) ||
+				(voters && !sameVoters(body.confirmation?.lost_voters, voters))
+			) {
+				return copiesRequired(copies, voters);
+			}
+			return succeeded(
+				kind,
+				validateOnly,
+				operationId,
+				body.confirmation,
+				'QUORUM',
+			);
+		}
+		case 'copy-undecodable':
+			return copyUndecodable(kind);
 		case 'preflight-failed':
 			return preflightFailed(kind);
 		case 'preflight-failed-real':

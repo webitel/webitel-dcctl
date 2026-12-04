@@ -293,6 +293,31 @@
                   show-all
                 />
               </div>
+              <div
+                v-else-if="need.copies"
+                class="action-dialog__lost"
+                data-test="copies-unread_operation_copies"
+              >
+                <wt-message
+                  color="warn"
+                  data-test="unread-copies-warning"
+                >
+                  {{ $t('dcctl.action.dialog.copies.warning', { datacenters: need.copies.map(copyText).join(', ') }) }}
+                </wt-message>
+                <ul class="action-dialog__plain typo-body-1">
+                  <li
+                    v-for="copy in need.copies"
+                    :key="copy"
+                    data-test="unread-copy"
+                  >
+                    {{ copyText(copy) }}
+                  </li>
+                </ul>
+                <action-checks
+                  :checks="need.checks"
+                  show-all
+                />
+              </div>
               <action-checks
                 v-else
                 :checks="need.checks"
@@ -500,6 +525,7 @@ const { t, te, locale } = useI18n();
 const router = useRouter();
 const enumLabel = useEnumLabel();
 const voterText = useVoterText();
+const copyText = (copy: string): string => resourceId(copy);
 
 const store = useStatusStore();
 
