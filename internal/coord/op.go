@@ -97,73 +97,32 @@ type OpView struct {
 	Copies []OpCopy
 }
 
-// Latest returns the copy with the newest operation, by create_time, and
-// of it the latest update, by update_time; nil when no copy is present.
-func (v OpView) Latest() *OpCopy {
-	var latest *OpCopy
-
-	for i := range v.Copies {
-		c := &v.Copies[i]
-		if c.Status == StatusPresent && (latest == nil || newer(c.Operation, latest.Operation)) {
-			latest = c
-		}
-	}
-
-	return latest
-}
-
-func newer(a, b *dcctlv1.Operation) bool {
-	if c := a.GetCreateTime().AsTime().Compare(b.GetCreateTime().AsTime()); c != 0 {
-		return c > 0
-	}
-
-	return a.GetUpdateTime().AsTime().After(b.GetUpdateTime().AsTime())
-}
-
-// Primary returns the copy of the latest operation in the KV of its leader's
-// datacenter, or the only copy in stretch; nil when that KV has no copy of
-// the operation.
-func (v OpView) Primary() *OpCopy {
-	latest := v.Latest()
-	if latest == nil || len(v.Copies) == 1 {
-		return latest
-	}
-
-	leader := datacenterID(latest.Operation.GetLeader().GetDatacenter())
-
-	for i := range v.Copies {
-		c := &v.Copies[i]
-		if c.Name == leader && c.Status == StatusPresent && c.Operation.GetName() == latest.Operation.GetName() {
-			return c
-		}
-	}
-
-	return nil
-}
-
-// Of returns the copy that answers for the operation name: the latest
-// updated copy that holds it finished, since an unfinished copy of a
-// finished operation is stale; else the copy in the KV of its leader's
-// datacenter; else its latest update. It returns nil when no copy holds the
-// operation.
+// Of returns the copy that answers for the operation name, nil when no copy
+// holds it: the latest updated copy that holds it finished, since a finished
+// operation never changes and an unfinished copy of it is stale; else the copy
+// whose change supersedes the others, see [Supersedes]. Revisions grow under
+// the compare-and-swap of every write, while the update times come from clocks
+// that are not in sync. Every reader of an operation picks its copy by Of, so
+// the API, the status, the preflight and the engine see the same change.
 func (v OpView) Of(name string) *OpCopy {
 	if c := v.final(name); c != nil {
 		return c
 	}
 
-	var of OpView
+	var out *OpCopy
 
-	for _, c := range v.Copies {
-		if c.Status == StatusPresent && c.Operation.GetName() == name {
-			of.Copies = append(of.Copies, c)
+	for i := range v.Copies {
+		c := &v.Copies[i]
+		if c.Status != StatusPresent || c.Operation.GetName() != name {
+			continue
+		}
+
+		if out == nil || Supersedes(c.Operation, out.Operation) {
+			out = c
 		}
 	}
 
-	if c := of.Primary(); c != nil {
-		return c
-	}
-
-	return of.Latest()
+	return out
 }
 
 // Blocking returns the first copy that keeps a new operation from starting:

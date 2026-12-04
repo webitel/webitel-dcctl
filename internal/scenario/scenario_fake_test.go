@@ -203,10 +203,10 @@ func (w *world) etag(id string) string {
 	view, err := ops.Read(w.t.Context())
 	require.NoError(w.t, err)
 
-	op := operation.Current(view, "operations/"+id)
-	require.NotNil(w.t, op, "operation %s", id)
+	c := view.Of("operations/" + id)
+	require.NotNil(w.t, c, "operation %s", id)
 
-	return operation.Etag(op)
+	return operation.Etag(c.Operation)
 }
 
 func (w *world) engine() *operation.Engine {

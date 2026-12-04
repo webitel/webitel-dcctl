@@ -18,24 +18,14 @@ import (
 // passing is the Consul check status of a healthy instance.
 const passing = "passing"
 
-// operation returns the operation of [Params.Operation] as the latest updated copy
-// shows it; nil when no copy that answered holds it.
+// operation returns the operation of [Params.Operation] as [coord.OpView.Of]
+// picks it, as the engine does; nil when no copy that answered holds it.
 func (in *Input) operation() *dcctlv1.Operation {
-	name := "operations/" + in.Params.Operation
-
-	var out *dcctlv1.Operation
-
-	for _, c := range status.Operations(in.Snapshot).Copies {
-		if c.Status != coord.StatusPresent || c.Operation.GetName() != name {
-			continue
-		}
-
-		if out == nil || c.Operation.GetUpdateTime().AsTime().After(out.GetUpdateTime().AsTime()) {
-			out = c.Operation
-		}
+	if c := status.Operations(in.Snapshot).Of("operations/" + in.Params.Operation); c != nil {
+		return c.Operation
 	}
 
-	return out
+	return nil
 }
 
 // failoverRoute is the route of a failover as its steps record it.

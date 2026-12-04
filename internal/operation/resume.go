@@ -213,8 +213,8 @@ func (e *Engine) resumable(ctx context.Context, name string, lk *coord.Lock, req
 	return &run{e: e, rec: e.newRecord(op), lock: lk, steps: steps, given: given, resumed: resumed}, from, nil
 }
 
-// interrupted returns the operation name as [Current] picks it from the copies,
-// and the copies it read. The operation must have etag, else
+// interrupted returns the operation name as [coord.OpView.Of] picks it from
+// the copies, and the copies it read. The operation must have etag, else
 // [*EtagMismatchError], and be INTERRUPTED. Call it under the lock: what it
 // returns is what the action decides on.
 func (e *Engine) interrupted(ctx context.Context, name, etag string) (*dcctlv1.Operation, coord.OpView, error) {
@@ -223,7 +223,7 @@ func (e *Engine) interrupted(ctx context.Context, name, etag string) (*dcctlv1.O
 		return nil, view, err
 	}
 
-	op := Current(view, name)
+	op := current(view, name)
 	if op == nil {
 		var unread []string
 

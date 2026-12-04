@@ -3,10 +3,12 @@ package preflight
 import (
 	"cmp"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
@@ -15,6 +17,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 	"github.com/webitel/webitel-dcctl/internal/source/patroni"
+	"github.com/webitel/webitel-dcctl/internal/status"
 )
 
 func opWithSteps(st dcctlv1.Operation_State, steps ...*dcctlv1.Operation_Step) *dcctlv1.Operation {
@@ -26,6 +29,32 @@ func opWithSteps(st dcctlv1.Operation_State, steps ...*dcctlv1.Operation_Step) *
 
 func step(t dcctlv1.Operation_Step_Type, st dcctlv1.Operation_Step_State, pointOfNoReturn bool) *dcctlv1.Operation_Step {
 	return &dcctlv1.Operation_Step{Type: t, State: st, PointOfNoReturn: pointOfNoReturn}
+}
+
+// The checks of a resume judge the copy every reader picks, see
+// [coord.OpView.Of]: the higher revision, not the copy in the KV of the
+// leader's datacenter, which missed the last changes.
+func TestOperationOfCopies(t *testing.T) {
+	behind := operation("op-2", dcctlv1.Operation_INTERRUPTED, dcA, dcB)
+	behind.Revision, behind.UpdateTime = 6, timestamppb.New(lost.Add(time.Hour))
+
+	ahead := operation("op-2", dcctlv1.Operation_INTERRUPTED, dcA, dcB)
+	ahead.Revision = 8
+
+	s := warm()
+	setOp(t, s, ahead)
+
+	b, err := kv.EncodeProto(behind)
+	require.NoError(t, err)
+
+	s.Voters[0].KV.Data.Op.Value = b
+
+	in := &Input{Action: Resume, Params: Params{Operation: "op-2"}, Snapshot: s}
+
+	got := in.operation()
+	require.NotNil(t, got)
+	assert.Equal(t, int64(8), got.GetRevision())
+	assert.True(t, proto.Equal(status.Operations(s).Of("operations/op-2").Operation, got))
 }
 
 func TestOpInterrupted(t *testing.T) {

@@ -154,29 +154,16 @@ func writeErrors(writes []coord.OpWrite) error {
 	return errors.Join(errs...)
 }
 
-// latest returns the copy of the operation name with the highest revision and
-// that revision; nil when no copy holds it. An instance that takes an
-// operation over continues from it. Of copies with different changes at that
-// revision, as a late write of a leader that lost the lock leaves, a finished
-// one wins, then one that is not RUNNING: the leader had stopped.
-func latest(view coord.OpView, name string) (*dcctlv1.Operation, int64) {
-	var out *dcctlv1.Operation
-
-	for _, c := range view.Copies {
-		if c.Status != coord.StatusPresent || c.Operation.GetName() != name {
-			continue
-		}
-
-		if out == nil || coord.Supersedes(c.Operation, out) {
-			out = c.Operation
-		}
+// current returns a copy of the operation name as [coord.OpView.Of] picks it
+// from view, nil when no copy holds it. An instance that takes an operation
+// over continues from it.
+func current(view coord.OpView, name string) *dcctlv1.Operation {
+	c := view.Of(name)
+	if c == nil {
+		return nil
 	}
 
-	if out == nil {
-		return nil, 0
-	}
-
-	return proto.CloneOf(out), out.GetRevision()
+	return proto.CloneOf(c.Operation)
 }
 
 // operationName returns the resource name of the operation id.

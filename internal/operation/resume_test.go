@@ -7,10 +7,12 @@ import (
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
@@ -912,5 +914,48 @@ func TestAbandonRepeatRefused(t *testing.T) {
 		assert.Equal(t, []string{"abandon"}, w.journal.events(dcctlv1.JournalEntry_OPERATION))
 		assert.Equal(t, abandoned.GetRevision(), w.op("dc_a").GetRevision())
 		assert.True(t, w.lockFree())
+	})
+}
+
+// The KV of the leader's datacenter missed the last changes: the resume acts
+// on the copy with the higher revision, the one every reader picks, so the
+// etag a client read from any of them is the one the engine checks.
+func TestResumeChecksTheCopyEveryReaderPicks(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+
+		behind := interruptedOp("op1", 6)
+		behind.UpdateTime = timestamppb.New(behind.GetUpdateTime().AsTime().Add(time.Hour))
+		w.consuls["dc_a"].setOp(t, behind)
+
+		ahead := interruptedOp("op1", 8)
+		w.consuls["dc_b"].setOp(t, ahead)
+
+		var tr trace
+
+		w.resumers[dcctlv1.Operation_SWITCH] = resumerFunc(func(context.Context, *dcctlv1.Operation) ([]operation.Step, error) {
+			return switchSteps(&tr, map[string]bool{}), nil
+		})
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		require.Equal(t, operation.Etag(ahead), w.etag("op1"))
+
+		_, err := e.Resume(t.Context(), operation.ResumeRequest{
+			Operation: "op1", Etag: operation.Etag(behind), Initiator: &dcctlv1.Initiator{User: "admin"},
+		})
+		current := requireEtagMismatch(t, err)
+		assert.Equal(t, int64(8), current.GetRevision())
+
+		first, err := e.Resume(t.Context(), operation.ResumeRequest{
+			Operation: "op1", Etag: operation.Etag(ahead), Initiator: &dcctlv1.Initiator{User: "admin"},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, int64(9), first.GetRevision())
 	})
 }

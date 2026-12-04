@@ -199,15 +199,15 @@ func (s *OperationServer) AbandonOperation(ctx context.Context, req *dcctlv1.Aba
 // of their own: [*operation.EtagMismatchError] when the operation the checks
 // read does not have etag, else the checks of pre and mode, or the refusal the
 // engine would give. The operation is picked from the copies the checks read
-// as the engine picks it, see [operation.Current].
+// as the engine picks it, see [coord.OpView.Of].
 func (s *actionServer) dryRunOf(ctx context.Context, pre preflight.Request, mode dcctlv1.Operation_Mode, etag string) (*dcctlv1.Operation, error) {
 	res, err := s.cfg.Preflight.Evaluate(ctx, pre)
 	if err != nil {
 		return nil, rpcError(ctx, s.log, "preflight cannot run", err)
 	}
 
-	if op := operation.Current(res.Operations, "operations/"+pre.Params.Operation); op != nil {
-		if err := operation.CheckEtag(op, etag); err != nil {
+	if c := res.Operations.Of("operations/" + pre.Params.Operation); c != nil {
+		if err := operation.CheckEtag(c.Operation, etag); err != nil {
 			return nil, rpcError(ctx, s.log, "operation cannot be checked", err)
 		}
 	}

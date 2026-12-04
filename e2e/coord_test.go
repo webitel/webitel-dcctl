@@ -226,9 +226,11 @@ func TestIntegrationOpRecord(t *testing.T) {
 
 	v, err := store.Read(ctx)
 	require.NoError(t, err)
-	require.NotNil(t, v.Primary())
-	assert.Equal(t, dcctlv1.Operation_INTERRUPTED, v.Primary().Operation.GetState())
-	assert.Contains(t, string(v.Primary().Raw), `"future":"kept"`)
+
+	c := v.Of("operations/1")
+	require.NotNil(t, c)
+	assert.Equal(t, dcctlv1.Operation_INTERRUPTED, c.Operation.GetState())
+	assert.Contains(t, string(c.Raw), `"future":"kept"`)
 
 	var running *coord.OperationRunningError
 	require.ErrorAs(t, v.CheckIdle(), &running)

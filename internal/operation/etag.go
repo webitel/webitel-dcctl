@@ -7,7 +7,6 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 )
 
@@ -45,20 +44,6 @@ func Etag(op *dcctlv1.Operation) string {
 	sum := sha256.Sum256(b)
 
 	return base64.RawURLEncoding.EncodeToString(sum[:etagBytes])
-}
-
-// Current returns the operation name as resume and abandon decide on it from
-// view: the copy that holds it finished, see [coord.OpView.Of], else the copy
-// an instance that takes it over continues from, see [latest]. It returns nil
-// when no copy holds the operation.
-func Current(view coord.OpView, name string) *dcctlv1.Operation {
-	if c := view.Of(name); c != nil && coord.Finished(c.Operation.GetState()) {
-		return proto.CloneOf(c.Operation)
-	}
-
-	op, _ := latest(view, name)
-
-	return op
 }
 
 // CheckEtag returns [*EtagMismatchError] when etag is not the etag of op.

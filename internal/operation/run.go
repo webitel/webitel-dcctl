@@ -89,12 +89,13 @@ func (r *run) save(ctx context.Context, fn func(op *dcctlv1.Operation)) (*dcctlv
 		return cur, nil, err
 	}
 
-	if op, rev := latest(view, cur.GetName()); op != nil && (rev > cur.GetRevision() || !r.e.cfg.Self.leads(op)) {
+	if op := current(view, cur.GetName()); op != nil && (op.GetRevision() > cur.GetRevision() || !r.e.cfg.Self.leads(op)) {
 		if fn != nil {
 			r.rec.change(fn)
 		}
 
-		return r.rec.snapshot(), nil, fmt.Errorf("%s revision %d after revision %d: %w", cur.GetName(), rev, cur.GetRevision(), errSuperseded)
+		return r.rec.snapshot(), nil, fmt.Errorf("%s revision %d after revision %d: %w",
+			cur.GetName(), op.GetRevision(), cur.GetRevision(), errSuperseded)
 	}
 
 	op, writes, err := r.rec.save(ctx, fn)

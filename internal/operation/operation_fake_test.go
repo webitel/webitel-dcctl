@@ -643,7 +643,12 @@ func (w *world) current(id string) *dcctlv1.Operation {
 	view, err := ops.Read(w.t.Context())
 	require.NoError(w.t, err)
 
-	return operation.Current(view, "operations/"+id)
+	c := view.Of("operations/" + id)
+	if c == nil {
+		return nil
+	}
+
+	return c.Operation
 }
 
 // etag returns the etag of the operation id as resume and abandon read it.

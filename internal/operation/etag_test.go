@@ -155,52 +155,6 @@ func TestEtagOfCopies(t *testing.T) {
 	assert.Equal(t, operation.Etag(op), operation.Etag(a.Operation))
 }
 
-func TestCurrent(t *testing.T) {
-	present := func(name string, op *dcctlv1.Operation) coord.OpCopy {
-		return coord.OpCopy{Name: name, Status: coord.StatusPresent, Operation: op}
-	}
-
-	abandoned := interruptedOp("op1", 4)
-	abandoned.State = dcctlv1.Operation_ABANDONED
-
-	tests := []struct {
-		name   string
-		copies []coord.OpCopy
-		want   *dcctlv1.Operation
-	}{
-		{
-			name:   "highest_revision",
-			copies: []coord.OpCopy{present("dc_a", interruptedOp("op1", 3)), present("dc_b", interruptedOp("op1", 9))},
-			want:   interruptedOp("op1", 9),
-		},
-		{
-			name:   "finished",
-			copies: []coord.OpCopy{present("dc_a", interruptedOp("op1", 5)), present("dc_b", abandoned)},
-			want:   abandoned,
-		},
-		{
-			name:   "other_operation",
-			copies: []coord.OpCopy{present("dc_a", interruptedOp("op2", 5)), {Name: "dc_b", Status: coord.StatusUnreachable}},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := operation.Current(coord.OpView{Copies: tt.copies}, "operations/op1")
-
-			if tt.want == nil {
-				assert.Nil(t, got)
-
-				return
-			}
-
-			require.NotNil(t, got)
-			assert.Equal(t, tt.want.GetRevision(), got.GetRevision())
-			assert.Equal(t, tt.want.GetState(), got.GetState())
-		})
-	}
-}
-
 func TestCheckEtag(t *testing.T) {
 	op := storedOp(t)
 	etag := operation.Etag(op)

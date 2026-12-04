@@ -189,6 +189,40 @@ func TestResumeAbandonValidateOnlyStaleEtag(t *testing.T) {
 	assert.Empty(t, env.engine.abandons)
 }
 
+// Get, the status and the dry run pick the same copy: the etag Get gives is
+// the one the dry run checks, also when the KV of the leader's datacenter,
+// kv0 here, missed the last changes.
+func TestResumeValidateOnlyEtagOfGet(t *testing.T) {
+	behind := interrupted("node-a", "kv0", "dc_b")
+	behind.Revision = 6
+
+	ahead := proto.CloneOf(behind)
+	ahead.Revision = 8
+
+	env := newActionEnv()
+	env.ops.put(behind)
+	env.ops.put(ahead)
+	_, ops := env.servers(t)
+
+	got, err := ops.GetOperation(aliceCtx(t), &dcctlv1.GetOperationRequest{Name: "operations/op7"})
+	require.NoError(t, err)
+	assert.Equal(t, int64(8), got.GetRevision())
+	assert.Equal(t, operation.Etag(ahead), got.GetEtag())
+
+	// As forwarded to it, this instance answers for the leader.
+	leader := forwardedCtx(t, aliceFrom("node-b", "dc_b"))
+
+	_, err = ops.ResumeOperation(leader, &dcctlv1.ResumeOperationRequest{
+		Name: "operations/op7", ValidateOnly: true, Etag: got.GetEtag(),
+	})
+	require.NoError(t, err)
+
+	_, err = ops.ResumeOperation(leader, &dcctlv1.ResumeOperationRequest{
+		Name: "operations/op7", ValidateOnly: true, Etag: operation.Etag(behind),
+	})
+	requireEtagMismatch(t, err)
+}
+
 func TestResumeAbandonEngineErrors(t *testing.T) {
 	tests := []struct {
 		name   string
