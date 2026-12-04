@@ -300,6 +300,11 @@ export const buildOperation = (
 	id: string,
 	now = Date.now(),
 ): Operation | undefined => {
+	const operation = buildUnversioned(id, now);
+	return operation && { etag: `etag-${id}`, ...operation };
+};
+
+const buildUnversioned = (id: string, now: number): Operation | undefined => {
 	if (isLive(id)) return liveFrame(id, liveDone(id, now));
 	switch (id) {
 		case MOCK_OPERATION_IDS.running:

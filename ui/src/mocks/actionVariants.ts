@@ -36,6 +36,8 @@ export const ACTION_VARIANTS = [
 	'lost-voters',
 	'lost-voters-stretch',
 	'lost-voters-changed',
+	'etag-mismatch',
+	'etag-mismatch-final',
 ] as const;
 
 export type ActionVariant = (typeof ACTION_VARIANTS)[number];
@@ -58,6 +60,9 @@ export const selectActionVariantFromUrl = (search: string) => {
 	const value = new URLSearchParams(search).get('action');
 	if (isActionVariant(value)) selected = value;
 };
+
+/** `etag-mismatch`: the etag the operation has after someone else wrote it; a call that carries it goes through. */
+export const MOCK_NEW_ETAG = 'etag-2';
 
 /** Amount the divergence check shows in a dry run, and the amount the real call finds when `confirmation-grew`. */
 export const MOCK_DISCARD_BYTES = 1024;
@@ -314,7 +319,12 @@ const succeeded = (
 	// A dry run has what `answer.DryRun` gives: checks, steps and mode, no name, type or state.
 	const preview: Operation = { mode, checks: [...passing], steps: [...PLAN] };
 	if (validateOnly) return HttpResponse.json(preview);
-	const base: Operation = { ...preview, type: 'SWITCH', state: 'RUNNING' };
+	const base: Operation = {
+		...preview,
+		type: 'SWITCH',
+		state: 'RUNNING',
+		etag: 'etag-3',
+	};
 	if (kind === 'abandon') {
 		return HttpResponse.json({
 			...base,
@@ -343,6 +353,25 @@ const confirmed = (
 	return true;
 };
 
+/** The operation as it is now, for a call that carried an older etag. */
+const etagMismatch = (
+	operationId: string | undefined,
+	state: Operation['state'],
+) =>
+	errorBody(409, 'Conflict', {
+		id: 'dcctl.etag.mismatch',
+		detail: 'the operation changed since it was read',
+		metadata: { operation: `operations/${operationId}`, state: state ?? '' },
+		operation: {
+			name: `operations/${operationId}`,
+			type: 'SWITCH',
+			state,
+			target: 'datacenters/dc_b',
+			etag: MOCK_NEW_ETAG,
+			steps: [...PLAN],
+		},
+	});
+
 const answer = async (
 	kind: ActionKind,
 	request: Request,
@@ -351,11 +380,32 @@ const answer = async (
 	const body = (await request.json().catch(() => ({}))) as {
 		validate_only?: boolean;
 		confirmation?: Confirmation;
+		etag?: string;
 	};
 	const validateOnly = body.validate_only === true;
 	const operationId = params.operation ? String(params.operation) : undefined;
 
 	switch (selected) {
+		case 'etag-mismatch':
+			// Someone else wrote the operation (it is still interrupted): the real call carries a stale etag.
+			if (!validateOnly && body.etag !== MOCK_NEW_ETAG) {
+				return etagMismatch(operationId, 'INTERRUPTED');
+			}
+			if (!confirmed(kind, body.confirmation, MOCK_DISCARD_BYTES)) {
+				return confirmationRequired(kind, MOCK_DISCARD_BYTES);
+			}
+			return succeeded(
+				kind,
+				validateOnly,
+				operationId,
+				body.confirmation,
+				'FORCED',
+			);
+		case 'etag-mismatch-final':
+			// Someone else abandoned it.
+			return validateOnly
+				? succeeded(kind, true, operationId, undefined, 'QUORUM')
+				: etagMismatch(operationId, 'ABANDONED');
 		// The gateway answers Unimplemented without an `Error` body: no `id`.
 		case 'not-implemented':
 			return HttpResponse.json(
