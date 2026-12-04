@@ -62,4 +62,10 @@ export interface WebitelDcctlV1Check {
 	readonly lost_voters?: readonly WebitelDcctlV1VoterRef[];
 	/** Check result. */
 	readonly result?: WebitelDcctlV1CheckResult;
+	/**
+	 * Datacenters to send in Confirmation.unread_operation_copies, set when
+	 * `confirmation` is `unread_operation_copies`: exactly those whose copy of
+	 * `dcctl/op` was not read.
+	 */
+	readonly unread_operation_copies?: readonly string[];
 }

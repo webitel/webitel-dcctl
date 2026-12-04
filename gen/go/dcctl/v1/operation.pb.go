@@ -501,10 +501,13 @@ type Operation struct {
 	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	// When the operation finished.
 	EndTime *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`
-	// Revision of the operation: 1 when it is created and one more on every
-	// change. Every copy of the same change carries the same revision, also
-	// one that alignment writes to another Consul KV; an instance that takes
-	// the operation over continues from the highest revision of the copies.
+	// Revision of the operation: 1 when it is created, and higher on every
+	// change, usually by one. A resume or an abandon that goes on with copies
+	// of the operation not read, Confirmation.unread_operation_copies, jumps
+	// it far ahead, over any revision such a copy may hold. Every copy of the
+	// same change carries the same revision, also one that alignment writes to
+	// another Consul KV; an instance that takes the operation over continues
+	// from the highest revision of the copies.
 	// A state resent as a WatchOperation keepalive keeps its revision. Order
 	// the updates of an operation by revision, not by update_time: instances
 	// that run it in turn do not share a clock.

@@ -326,6 +326,12 @@ export const GetStatusResponse = zod
 												getStatusResponseDatacentersItemInfoChecksItemResultDefault,
 											)
 											.describe('Check result.'),
+										unread_operation_copies: zod
+											.array(zod.string())
+											.optional()
+											.describe(
+												'Datacenters to send in Confirmation.unread_operation_copies, set when\n`confirmation` is `unread_operation_copies`: exactly those whose copy of\n`dcctl/op` was not read.',
+											),
 									})
 									.describe(
 										'Result of one preflight, verify or informational check.',
@@ -1080,6 +1086,12 @@ export const GetStatusResponse = zod
 									.enum(['RESULT_UNSPECIFIED', 'PASS', 'FAIL', 'WARN', 'SKIP'])
 									.default(getStatusResponseOperationChecksItemResultDefault)
 									.describe('Check result.'),
+								unread_operation_copies: zod
+									.array(zod.string())
+									.optional()
+									.describe(
+										'Datacenters to send in Confirmation.unread_operation_copies, set when\n`confirmation` is `unread_operation_copies`: exactly those whose copy of\n`dcctl/op` was not read.',
+									),
 							})
 							.describe(
 								'Result of one preflight, verify or informational check.',
@@ -1288,7 +1300,7 @@ export const GetStatusResponse = zod
 									.array(zod.string())
 									.optional()
 									.describe(
-										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Copy them from Check.unread_operation_copies of the\nfailing check; its facts `unread` show them without `datacenters/`. A\nresume is refused with OPERATION_RUNNING instead while a copy cannot be\ndecoded, as it may hold another operation.\n\nThe action goes on the copies that were read, and a change that only an\nunread copy holds is lost to it: the revision it writes jumps over any\nthat copy may hold, so its record wins and overwrites the copy once it\nanswers. A copy that holds the operation finished still wins when it\nanswers, as a finished operation never changes: a resumed run stops\nthen.',
 									),
 							})
 							.optional()
@@ -1554,7 +1566,7 @@ export const GetStatusResponse = zod
 							.array(zod.string())
 							.optional()
 							.describe(
-								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Copy them from Check.unread_operation_copies of the\nfailing check; its facts `unread` show them without `datacenters/`. A\nresume is refused with OPERATION_RUNNING instead while a copy cannot be\ndecoded, as it may hold another operation.\n\nThe action goes on the copies that were read, and a change that only an\nunread copy holds is lost to it: the revision it writes jumps over any\nthat copy may hold, so its record wins and overwrites the copy once it\nanswers. A copy that holds the operation finished still wins when it\nanswers, as a finished operation never changes: a resumed run stops\nthen.',
 							),
 					})
 					.optional()
@@ -1764,7 +1776,7 @@ export const GetStatusResponse = zod
 									.array(zod.string())
 									.optional()
 									.describe(
-										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Copy them from Check.unread_operation_copies of the\nfailing check; its facts `unread` show them without `datacenters/`. A\nresume is refused with OPERATION_RUNNING instead while a copy cannot be\ndecoded, as it may hold another operation.\n\nThe action goes on the copies that were read, and a change that only an\nunread copy holds is lost to it: the revision it writes jumps over any\nthat copy may hold, so its record wins and overwrites the copy once it\nanswers. A copy that holds the operation finished still wins when it\nanswers, as a finished operation never changes: a resumed run stops\nthen.',
 									),
 							})
 							.optional()
@@ -2019,7 +2031,7 @@ export const GetStatusResponse = zod
 									.array(zod.string())
 									.optional()
 									.describe(
-										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Copy them from Check.unread_operation_copies of the\nfailing check; its facts `unread` show them without `datacenters/`. A\nresume is refused with OPERATION_RUNNING instead while a copy cannot be\ndecoded, as it may hold another operation.\n\nThe action goes on the copies that were read, and a change that only an\nunread copy holds is lost to it: the revision it writes jumps over any\nthat copy may hold, so its record wins and overwrites the copy once it\nanswers. A copy that holds the operation finished still wins when it\nanswers, as a finished operation never changes: a resumed run stops\nthen.',
 									),
 							})
 							.optional()
@@ -2243,7 +2255,7 @@ export const GetStatusResponse = zod
 									.array(zod.string())
 									.optional()
 									.describe(
-										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Copy them from Check.unread_operation_copies of the\nfailing check; its facts `unread` show them without `datacenters/`. A\nresume is refused with OPERATION_RUNNING instead while a copy cannot be\ndecoded, as it may hold another operation.\n\nThe action goes on the copies that were read, and a change that only an\nunread copy holds is lost to it: the revision it writes jumps over any\nthat copy may hold, so its record wins and overwrites the copy once it\nanswers. A copy that holds the operation finished still wins when it\nanswers, as a finished operation never changes: a resumed run stops\nthen.',
 									),
 							})
 							.optional()
@@ -2465,7 +2477,7 @@ export const GetStatusResponse = zod
 									.array(zod.string())
 									.optional()
 									.describe(
-										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Copy them from Check.unread_operation_copies of the\nfailing check; its facts `unread` show them without `datacenters/`. A\nresume is refused with OPERATION_RUNNING instead while a copy cannot be\ndecoded, as it may hold another operation.\n\nThe action goes on the copies that were read, and a change that only an\nunread copy holds is lost to it: the revision it writes jumps over any\nthat copy may hold, so its record wins and overwrites the copy once it\nanswers. A copy that holds the operation finished still wins when it\nanswers, as a finished operation never changes: a resumed run stops\nthen.',
 									),
 							})
 							.optional()
@@ -2739,7 +2751,7 @@ export const GetStatusResponse = zod
 									.array(zod.string())
 									.optional()
 									.describe(
-										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Copy them from Check.unread_operation_copies of the\nfailing check; its facts `unread` show them without `datacenters/`. A\nresume is refused with OPERATION_RUNNING instead while a copy cannot be\ndecoded, as it may hold another operation.\n\nThe action goes on the copies that were read, and a change that only an\nunread copy holds is lost to it: the revision it writes jumps over any\nthat copy may hold, so its record wins and overwrites the copy once it\nanswers. A copy that holds the operation finished still wins when it\nanswers, as a finished operation never changes: a resumed run stops\nthen.',
 									),
 							})
 							.optional()
@@ -2977,7 +2989,7 @@ export const GetStatusResponse = zod
 									.array(zod.string())
 									.optional()
 									.describe(
-										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Copy them from Check.unread_operation_copies of the\nfailing check; its facts `unread` show them without `datacenters/`. A\nresume is refused with OPERATION_RUNNING instead while a copy cannot be\ndecoded, as it may hold another operation.\n\nThe action goes on the copies that were read, and a change that only an\nunread copy holds is lost to it: the revision it writes jumps over any\nthat copy may hold, so its record wins and overwrites the copy once it\nanswers. A copy that holds the operation finished still wins when it\nanswers, as a finished operation never changes: a resumed run stops\nthen.',
 									),
 							})
 							.optional()
@@ -3207,7 +3219,7 @@ export const GetStatusResponse = zod
 									.array(zod.string())
 									.optional()
 									.describe(
-										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Copy them from Check.unread_operation_copies of the\nfailing check; its facts `unread` show them without `datacenters/`. A\nresume is refused with OPERATION_RUNNING instead while a copy cannot be\ndecoded, as it may hold another operation.\n\nThe action goes on the copies that were read, and a change that only an\nunread copy holds is lost to it: the revision it writes jumps over any\nthat copy may hold, so its record wins and overwrites the copy once it\nanswers. A copy that holds the operation finished still wins when it\nanswers, as a finished operation never changes: a resumed run stops\nthen.',
 									),
 							})
 							.optional()
@@ -3429,7 +3441,7 @@ export const GetStatusResponse = zod
 									.array(zod.string())
 									.optional()
 									.describe(
-										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Copy them from Check.unread_operation_copies of the\nfailing check; its facts `unread` show them without `datacenters/`. A\nresume is refused with OPERATION_RUNNING instead while a copy cannot be\ndecoded, as it may hold another operation.\n\nThe action goes on the copies that were read, and a change that only an\nunread copy holds is lost to it: the revision it writes jumps over any\nthat copy may hold, so its record wins and overwrites the copy once it\nanswers. A copy that holds the operation finished still wins when it\nanswers, as a finished operation never changes: a resumed run stops\nthen.',
 									),
 							})
 							.optional()
@@ -3456,7 +3468,7 @@ export const GetStatusResponse = zod
 					.string()
 					.optional()
 					.describe(
-						'Revision of the operation: 1 when it is created and one more on every\nchange. Every copy of the same change carries the same revision, also\none that alignment writes to another Consul KV; an instance that takes\nthe operation over continues from the highest revision of the copies.\nA state resent as a WatchOperation keepalive keeps its revision. Order\nthe updates of an operation by revision, not by update_time: instances\nthat run it in turn do not share a clock.',
+						'Revision of the operation: 1 when it is created, and higher on every\nchange, usually by one. A resume or an abandon that goes on with copies\nof the operation not read, Confirmation.unread_operation_copies, jumps\nit far ahead, over any revision such a copy may hold. Every copy of the\nsame change carries the same revision, also one that alignment writes to\nanother Consul KV; an instance that takes the operation over continues\nfrom the highest revision of the copies.\nA state resent as a WatchOperation keepalive keeps its revision. Order\nthe updates of an operation by revision, not by update_time: instances\nthat run it in turn do not share a clock.',
 					),
 				state: zod
 					.enum([
@@ -3753,7 +3765,7 @@ export const GetStatusResponse = zod
 									.array(zod.string())
 									.optional()
 									.describe(
-										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Copy them from Check.unread_operation_copies of the\nfailing check; its facts `unread` show them without `datacenters/`. A\nresume is refused with OPERATION_RUNNING instead while a copy cannot be\ndecoded, as it may hold another operation.\n\nThe action goes on the copies that were read, and a change that only an\nunread copy holds is lost to it: the revision it writes jumps over any\nthat copy may hold, so its record wins and overwrites the copy once it\nanswers. A copy that holds the operation finished still wins when it\nanswers, as a finished operation never changes: a resumed run stops\nthen.',
 									),
 							})
 							.optional()
@@ -3973,7 +3985,7 @@ export const GetStatusResponse = zod
 									.array(zod.string())
 									.optional()
 									.describe(
-										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Copy them from Check.unread_operation_copies of the\nfailing check; its facts `unread` show them without `datacenters/`. A\nresume is refused with OPERATION_RUNNING instead while a copy cannot be\ndecoded, as it may hold another operation.\n\nThe action goes on the copies that were read, and a change that only an\nunread copy holds is lost to it: the revision it writes jumps over any\nthat copy may hold, so its record wins and overwrites the copy once it\nanswers. A copy that holds the operation finished still wins when it\nanswers, as a finished operation never changes: a resumed run stops\nthen.',
 									),
 							})
 							.optional()
@@ -4335,6 +4347,12 @@ export const VerifyStatusResponse = zod
 							.enum(['RESULT_UNSPECIFIED', 'PASS', 'FAIL', 'WARN', 'SKIP'])
 							.default(verifyStatusResponseChecksItemResultDefault)
 							.describe('Check result.'),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'Datacenters to send in Confirmation.unread_operation_copies, set when\n`confirmation` is `unread_operation_copies`: exactly those whose copy of\n`dcctl/op` was not read.',
+							),
 					})
 					.describe('Result of one preflight, verify or informational check.'),
 			)

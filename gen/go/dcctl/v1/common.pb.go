@@ -268,9 +268,17 @@ type Confirmation struct {
 	// has one Consul. The action is then rejected with CONFIRMATION_REQUIRED
 	// unless these are exactly the datacenters whose copy the server did not
 	// read, each once, in any order, and no other; the server checks it again
-	// under the lock. Take them from the facts `unread` of the failing check,
-	// which name them without `datacenters/`. The action goes on the copies
-	// that were read: a change that only an unread copy holds is lost to it.
+	// under the lock. Copy them from Check.unread_operation_copies of the
+	// failing check; its facts `unread` show them without `datacenters/`. A
+	// resume is refused with OPERATION_RUNNING instead while a copy cannot be
+	// decoded, as it may hold another operation.
+	//
+	// The action goes on the copies that were read, and a change that only an
+	// unread copy holds is lost to it: the revision it writes jumps over any
+	// that copy may hold, so its record wins and overwrites the copy once it
+	// answers. A copy that holds the operation finished still wins when it
+	// answers, as a finished operation never changes: a resumed run stops
+	// then.
 	UnreadOperationCopies []string `protobuf:"bytes,7,rep,name=unread_operation_copies,json=unreadOperationCopies,proto3" json:"unread_operation_copies,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache

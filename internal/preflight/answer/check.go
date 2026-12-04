@@ -24,6 +24,10 @@ func Check(c check.Check) (*dcctlv1.Check, error) {
 		LostVoters:   voterRefs(c.LostVoters),
 	}
 
+	for _, dc := range c.UnreadCopies {
+		out.UnreadOperationCopies = append(out.UnreadOperationCopies, datacenterName(dc))
+	}
+
 	if c.Facts != nil {
 		facts, err := structpb.NewStruct(c.Facts)
 		if err != nil {

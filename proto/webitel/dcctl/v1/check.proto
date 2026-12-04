@@ -92,4 +92,12 @@ message Check {
   // `lost_voters`: exactly the voters that may hold the write where the
   // server cannot see whether they do.
   repeated VoterRef lost_voters = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Datacenters to send in Confirmation.unread_operation_copies, set when
+  // `confirmation` is `unread_operation_copies`: exactly those whose copy of
+  // `dcctl/op` was not read.
+  repeated string unread_operation_copies = 10 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "dcctl.webitel.com/Datacenter"
+  ];
 }
