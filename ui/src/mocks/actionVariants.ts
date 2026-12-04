@@ -45,6 +45,8 @@ export const ACTION_VARIANTS = [
 	'unread-copies-changed',
 	'unread-copies-and-voters',
 	'copy-undecodable',
+	'unread-copies-narrow',
+	'unread-copies-status',
 	'etag-mismatch',
 	'etag-mismatch-stale',
 	'etag-mismatch-final',
@@ -62,6 +64,8 @@ let dryRuns = 0;
 export const setActionVariant = (variant: ActionVariant) => {
 	selected = variant;
 	dryRuns = 0;
+	unreadStatus = 'unreachable';
+	narrowRefused = false;
 	resetMockOperationWrites();
 };
 
@@ -300,14 +304,28 @@ const sameCopies = (given: string[] | undefined, wanted: string[]) =>
 	new Set(given).size === wanted.length &&
 	wanted.every((copy) => given?.includes(copy));
 
+const names = (copies: string[]) =>
+	copies.map((copy) => copy.replace('datacenters/', ''));
+
+/** How the unread copies are not read: `unread-copies-status` changes it with the same set. */
+let unreadStatus = 'unreachable';
+
+/** `unread-copies-narrow`: the real call was refused once under the lock; later dry runs find the other set. */
+let narrowRefused = false;
+
 const unreadCopiesCheck = (copies: string[]): Check => ({
 	id: 'op.copies_read',
 	result: 'FAIL',
 	effect: 'CONFIRM',
 	confirmation: 'unread_operation_copies',
 	unread_operation_copies: copies,
-	detail: 'the copy of the operation in some Consul KV was not read',
-	facts: { unread: copies.map((copy) => copy.replace('datacenters/', '')) },
+	detail: `dcctl/op copy of ${names(copies)} is not read and may hold a newer change of the operation, which the etag cannot see: retry once they answer, or confirm exactly them in unread_operation_copies`,
+	facts: {
+		unread: names(copies),
+		statuses: Object.fromEntries(
+			names(copies).map((name) => [name, unreadStatus]),
+		),
+	},
 });
 
 const lostVotersCheck = (voters: VoterRef[]): Check => ({
@@ -337,19 +355,48 @@ const copiesRequired = (copies: string[], voters?: VoterRef[]) => {
 	});
 };
 
-/** A resume with a copy that cannot be decoded: it may hold another operation, nothing to confirm. */
-const copyUndecodable = (kind: ActionKind) =>
-	errorBody(400, 'Bad Request', {
+/**
+ * A resume with a copy that cannot be decoded: it may hold another operation, so the
+ * resume is refused as running, with no operation to open and nothing to confirm.
+ */
+const copyUndecodable = (kind: ActionKind) => {
+	if (kind !== 'resume') return copiesRequired(UNREAD_COPIES);
+	const blocker: Check = {
+		id: 'coord.no_other_operation',
+		result: 'FAIL',
+		effect: 'BLOCK',
+		detail:
+			'dcctl/op in dc_c cannot be read and may hold another operation: invalid',
+		facts: { kv: 'dc_c', reason: 'invalid' },
+	};
+	const skipped: Check = {
+		id: 'op.copies_read',
+		result: 'SKIP',
+		effect: 'CONFIRM',
+		confirmation: 'unread_operation_copies',
+		detail:
+			'another operation may be in a copy of dcctl/op, which refuses the resume first',
+	};
+	return errorBody(400, 'Bad Request', {
 		id: 'dcctl.operation.running',
-		detail: 'a copy of the operation cannot be decoded',
-		metadata: { operation: NEW_OPERATION },
-		preflight: withPreflight(kind, MOCK_DISCARD_BYTES, {
-			id: 'op.copies_read',
-			result: 'FAIL',
-			effect: 'BLOCK',
-			detail: 'the copy in dc_c cannot be decoded',
-			facts: { unread: ['dc_c'] },
-		}),
+		detail: 'a copy of dcctl/op may hold another operation',
+		preflight: preflight([...passing, blocker, skipped], 'QUORUM'),
+	});
+};
+
+/** The refusal of the check under the lock: only `op.copies_read`, no plan, no mode. */
+const narrowCopiesRefusal = (copies: string[]) =>
+	errorBody(400, 'Bad Request', {
+		id: 'dcctl.confirmation.required',
+		detail: 'the action needs confirmations',
+		preflight: { checks: [unreadCopiesCheck(copies)], steps: [] },
+		violations: [
+			{
+				type: 'confirmation',
+				subject: 'unread_operation_copies',
+				description: 'the unread copies are not the ones confirmed',
+			},
+		],
 	});
 
 const preflightFailed = (kind: ActionKind) => {
@@ -555,6 +602,36 @@ const answer = async (
 				body.confirmation,
 				'QUORUM',
 			);
+		}
+		case 'unread-copies-narrow': {
+			// Both confirmations are asked; the lock finds another set of copies than the dry run did.
+			const copies = narrowRefused ? UNREAD_COPIES_OTHER : UNREAD_COPIES;
+			if (validateOnly) return copiesRequired(copies, LOST_DATACENTER);
+			if (!narrowRefused) {
+				narrowRefused = true;
+				return narrowCopiesRefusal(UNREAD_COPIES_OTHER);
+			}
+			if (
+				!sameCopies(body.confirmation?.unread_operation_copies, copies) ||
+				!sameVoters(body.confirmation?.lost_voters, LOST_DATACENTER)
+			) {
+				return copiesRequired(copies, LOST_DATACENTER);
+			}
+			return succeeded(kind, false, operationId, body.confirmation, 'QUORUM');
+		}
+		case 'unread-copies-status': {
+			// The same set, but the copies are not read for another reason when the real call comes.
+			if (!validateOnly && unreadStatus === 'unreachable') {
+				unreadStatus = 'invalid';
+				return copiesRequired(UNREAD_COPIES);
+			}
+			if (
+				validateOnly ||
+				!sameCopies(body.confirmation?.unread_operation_copies, UNREAD_COPIES)
+			) {
+				return copiesRequired(UNREAD_COPIES);
+			}
+			return succeeded(kind, false, operationId, body.confirmation, 'QUORUM');
 		}
 		case 'copy-undecodable':
 			return copyUndecodable(kind);

@@ -324,8 +324,10 @@ const en = {
 					'A lost voter that comes back with its copy may bring the abandoned write back over the record.',
 			},
 			copies: {
+				unread:
+					'The copy of the operation in the Consul KV of these datacenters was not read:',
 				warning:
-					'The operation copies in the Consul KV of these datacenters were not read: {datacenters}. A change that only they hold is lost; if the operation is finished there, that state wins once the datacenter answers again.',
+					'The action goes on the copies that were read; a change only an unread copy holds is lost. If an unread copy holds the operation finished, it wins once its datacenter answers again, and a resumed run stops.',
 			},
 			chooseWinner:
 				'Choose the datacenter whose record wins. The other record is dropped.',
@@ -1046,8 +1048,9 @@ const uk: typeof en = {
 					'Втрачений voter, що повернеться зі своєю копією, може повернути зміну залишеної операції поверх запису стану.',
 			},
 			copies: {
+				unread: 'Копію операції в Consul KV цих ДЦ не прочитано:',
 				warning:
-					'Копії операції в KV цих ДЦ не прочитано: {datacenters}. Зміни, які є лише в них, буде втрачено; якщо там операція завершена, після повернення ДЦ переможе вона.',
+					'Дія піде за прочитаними копіями; зміну, яка є лише в непрочитаній копії, буде втрачено. Якщо непрочитана копія тримає операцію завершеною, після повернення її ДЦ переможе завершена операція, а відновлена операція зупиниться.',
 			},
 			chooseWinner:
 				'Оберіть датацентр, чий запис перемагає. Інший запис буде відкинуто.',

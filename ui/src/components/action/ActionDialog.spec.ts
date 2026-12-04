@@ -1008,8 +1008,11 @@ describe('unread operation copies', () => {
 		await until(mounted, 'confirm-unread_operation_copies');
 
 		expect(copyTexts(mounted)).toEqual(['dc_c']);
+		expect(find(mounted, 'copies-unread_operation_copies').text()).toContain(
+			'The copy of the operation in the Consul KV of these datacenters was not read:',
+		);
 		expect(find(mounted, 'unread-copies-warning').text()).toBe(
-			'The operation copies in the Consul KV of these datacenters were not read: dc_c. A change that only they hold is lost; if the operation is finished there, that state wins once the datacenter answers again.',
+			'The action goes on the copies that were read; a change only an unread copy holds is lost. If an unread copy holds the operation finished, it wins once its datacenter answers again, and a resumed run stops.',
 		);
 		expect(runDisabled(mounted)).toBe(true);
 	});
@@ -1135,6 +1138,67 @@ describe('unread operation copies', () => {
 		expect(find(mounted, 'confirm-unread_operation_copies').exists()).toBe(
 			false,
 		);
+		// An unrelated operation is not linked: the server names none.
+		expect(find(mounted, 'refusal-operation').exists()).toBe(false);
+		expect(find(mounted, 'check-coord.no_other_operation').exists()).toBe(true);
+		expect(runDisabled(mounted)).toBe(true);
+	});
+
+	it('asks for the copies on an abandon with an undecodable copy', async () => {
+		const mounted = await openAbandon('copy-undecodable');
+		await until(mounted, 'confirm-unread_operation_copies');
+		expect(find(mounted, 'action-refusal').exists()).toBe(false);
+	});
+
+	it('looks again once when the lock finds other copies, and keeps the other ticks and the plan', async () => {
+		const mounted = await openAbandon('unread-copies-narrow');
+		await until(mounted, 'confirm-unread_operation_copies');
+		await accept(mounted, 'lost_voters');
+		await accept(mounted, 'unread_operation_copies');
+		expect(
+			mounted.wrapper.findAll('[data-test="action-plan-step"]').length,
+		).toBe(6);
+
+		await run(mounted);
+		await waitForLazy(() =>
+			expect(find(mounted, 'action-facts-changed').exists()).toBe(true),
+		);
+		// dry run, real call, one automatic dry run; nothing is sent on its own.
+		expect(posted.map((entry) => entry.body.validate_only)).toEqual([
+			true,
+			false,
+			true,
+		]);
+		expect(posted[2].body).not.toHaveProperty('confirmation');
+		expect(copyTexts(mounted)).toEqual(['dc_b', 'dc_c']);
+		expect(ticked(mounted, 'unread_operation_copies')).toBe(false);
+		expect(ticked(mounted, 'lost_voters')).toBe(true);
+		expect(
+			mounted.wrapper.findAll('[data-test="action-plan-step"]').length,
+		).toBe(6);
+		expect(runDisabled(mounted)).toBe(true);
+
+		await accept(mounted, 'unread_operation_copies');
+		await run(mounted);
+		await waitForLazy(() =>
+			expect(mounted.wrapper.emitted('done')).toHaveLength(1),
+		);
+		expect(posted[3].body.confirmation).toMatchObject({
+			unread_operation_copies: ['datacenters/dc_b', 'datacenters/dc_c'],
+		});
+	});
+
+	it('resets the tick when only the statuses of the same set change', async () => {
+		const mounted = await openAbandon('unread-copies-status');
+		await until(mounted, 'confirm-unread_operation_copies');
+		await accept(mounted, 'unread_operation_copies');
+
+		await run(mounted);
+		await waitForLazy(() =>
+			expect(find(mounted, 'action-facts-changed').exists()).toBe(true),
+		);
+		expect(copyTexts(mounted)).toEqual(['dc_c']);
+		expect(ticked(mounted, 'unread_operation_copies')).toBe(false);
 		expect(runDisabled(mounted)).toBe(true);
 	});
 });

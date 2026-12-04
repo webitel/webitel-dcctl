@@ -60,6 +60,25 @@ export interface Refusal {
 const newRequestId = () => crypto.randomUUID();
 
 /**
+ * The real call was refused for the unread copies by the check under the lock:
+ * its preflight holds that check alone, without the plan. Replacing the preview
+ * with it would drop the plan and the other confirmations.
+ */
+const isNarrowCopiesRefusal = (error: unknown): boolean => {
+	const api = getApiError(error);
+	return (
+		api?.id === 'dcctl.confirmation.required' &&
+		!!api.preflight &&
+		!api.preflight.steps?.length &&
+		(api.preflight.checks ?? []).some(
+			(check) =>
+				check.result === 'FAIL' &&
+				check.confirmation === 'unread_operation_copies',
+		)
+	);
+};
+
+/**
  * The flow of the action dialog: a dry run first, then, once the operator has
  * given the confirmations and typed the name, the real call. `targetName` is the
  * name to type for `resume`: the datacenter the operation targets.
@@ -452,6 +471,12 @@ export const useActionDialog = (
 			if (isUnauthorized(error)) return;
 			if (getApiError(error)?.id === 'dcctl.etag.mismatch') {
 				await etagMismatch(error, getApiError(error), id, signal);
+				return;
+			}
+			// The re-check under the lock answers with its one check and no plan: look again in full, once.
+			if (isNarrowCopiesRefusal(error) && recheckBudget > 0) {
+				recheckBudget -= 1;
+				await runCheck();
 				return;
 			}
 			refuse(error, sent);

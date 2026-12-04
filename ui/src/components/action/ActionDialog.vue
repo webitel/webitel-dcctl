@@ -298,12 +298,7 @@
                 class="action-dialog__lost"
                 data-test="copies-unread_operation_copies"
               >
-                <wt-message
-                  color="warn"
-                  data-test="unread-copies-warning"
-                >
-                  {{ $t('dcctl.action.dialog.copies.warning', { datacenters: need.copies.map(copyText).join(', ') }) }}
-                </wt-message>
+                <strong class="typo-body-2">{{ $t('dcctl.action.dialog.copies.unread') }}</strong>
                 <ul class="action-dialog__plain typo-body-1">
                   <li
                     v-for="copy in need.copies"
@@ -313,6 +308,12 @@
                     {{ copyText(copy) }}
                   </li>
                 </ul>
+                <wt-message
+                  color="warn"
+                  data-test="unread-copies-warning"
+                >
+                  {{ $t('dcctl.action.dialog.copies.warning') }}
+                </wt-message>
                 <action-checks
                   :checks="need.checks"
                   show-all

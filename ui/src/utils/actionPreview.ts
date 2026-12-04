@@ -173,7 +173,8 @@ const isConfirmCheck = (check: Check): boolean =>
  * Confirmations the operator can give: failed checks with `effect=confirm`,
  * grouped by the confirmation field. A `max_discard_bytes` check without a
  * known amount cannot be confirmed (the server blocks on it) and is left out;
- * so are `lost_voters` checks without voters or with different sets.
+ * so are `lost_voters` and `unread_operation_copies` checks without voters or
+ * datacenters, or with different sets.
  */
 export const requiredConfirmations = (
 	checks: readonly Check[],
