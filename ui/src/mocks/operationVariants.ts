@@ -1,10 +1,10 @@
 import { HttpResponse } from 'msw';
-
 import type {
 	WebitelDcctlV1Operation as Operation,
 	WebitelDcctlV1OperationState as State,
 	WebitelDcctlV1OperationStep as Step,
 } from '@/api/gen/_models';
+import { versioned } from './operationEtag';
 
 /*
  * The gateway omits zero values: no `index: 0`, no `stage: 0`, no generation 0.
@@ -301,7 +301,7 @@ export const buildOperation = (
 	now = Date.now(),
 ): Operation | undefined => {
 	const operation = buildUnversioned(id, now);
-	return operation && { etag: `etag-${id}`, ...operation };
+	return operation && versioned(id, operation);
 };
 
 const buildUnversioned = (id: string, now: number): Operation | undefined => {

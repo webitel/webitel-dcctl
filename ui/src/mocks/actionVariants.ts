@@ -10,7 +10,12 @@ import type {
 	WebitelDcctlV1VoterRef as VoterRef,
 } from '@/api/gen/_models';
 import type { ActionKind } from '@/utils/actionAvailability';
-import { MOCK_OPERATION_IDS } from './operationVariants';
+import {
+	currentEtag,
+	resetMockOperationWrites,
+	writeMockOperation,
+} from './operationEtag';
+import { buildOperation, MOCK_OPERATION_IDS } from './operationVariants';
 
 /*
  * The action endpoints are mocked from the contract: the server answers a
@@ -37,7 +42,10 @@ export const ACTION_VARIANTS = [
 	'lost-voters-stretch',
 	'lost-voters-changed',
 	'etag-mismatch',
+	'etag-mismatch-stale',
 	'etag-mismatch-final',
+	'etag-mismatch-no-operation',
+	'etag-mismatch-same',
 ] as const;
 
 export type ActionVariant = (typeof ACTION_VARIANTS)[number];
@@ -50,6 +58,7 @@ let dryRuns = 0;
 export const setActionVariant = (variant: ActionVariant) => {
 	selected = variant;
 	dryRuns = 0;
+	resetMockOperationWrites();
 };
 
 export const isActionVariant = (value: unknown): value is ActionVariant =>
@@ -60,9 +69,6 @@ export const selectActionVariantFromUrl = (search: string) => {
 	const value = new URLSearchParams(search).get('action');
 	if (isActionVariant(value)) selected = value;
 };
-
-/** `etag-mismatch`: the etag the operation has after someone else wrote it; a call that carries it goes through. */
-export const MOCK_NEW_ETAG = 'etag-2';
 
 /** Amount the divergence check shows in a dry run, and the amount the real call finds when `confirmation-grew`. */
 export const MOCK_DISCARD_BYTES = 1024;
@@ -353,24 +359,20 @@ const confirmed = (
 	return true;
 };
 
-/** The operation as it is now, for a call that carried an older etag. */
-const etagMismatch = (
-	operationId: string | undefined,
-	state: Operation['state'],
-) =>
-	errorBody(409, 'Conflict', {
+/**
+ * The server answers a call that carries another etag than the operation has
+ * with the operation as it is now, in the dry run too. The error has the
+ * operation and no state in its metadata.
+ */
+const etagMismatch = (operationId: string, withOperation = true) => {
+	const current = buildOperation(operationId);
+	return errorBody(409, 'Conflict', {
 		id: 'dcctl.etag.mismatch',
 		detail: 'the operation changed since it was read',
-		metadata: { operation: `operations/${operationId}`, state: state ?? '' },
-		operation: {
-			name: `operations/${operationId}`,
-			type: 'SWITCH',
-			state,
-			target: 'datacenters/dc_b',
-			etag: MOCK_NEW_ETAG,
-			steps: [...PLAN],
-		},
+		metadata: { operation: `operations/${operationId}` },
+		operation: withOperation ? current : undefined,
 	});
+};
 
 const answer = async (
 	kind: ActionKind,
@@ -387,9 +389,33 @@ const answer = async (
 
 	switch (selected) {
 		case 'etag-mismatch':
-			// Someone else wrote the operation (it is still interrupted): the real call carries a stale etag.
-			if (!validateOnly && body.etag !== MOCK_NEW_ETAG) {
-				return etagMismatch(operationId, 'INTERRUPTED');
+		case 'etag-mismatch-stale':
+		case 'etag-mismatch-final':
+		case 'etag-mismatch-no-operation':
+		case 'etag-mismatch-same': {
+			const id = operationId ?? '';
+			// Someone else wrote the operation: before the real call, or already before the dry run (`-stale`).
+			if (selected === 'etag-mismatch-stale' || !validateOnly) {
+				writeMockOperation(
+					id,
+					selected === 'etag-mismatch-final' ? 'ABANDONED' : undefined,
+				);
+			}
+			if (selected === 'etag-mismatch-same' && !validateOnly) {
+				// A copy of the operation that still has the etag the caller sent.
+				return HttpResponse.json(
+					{
+						code: 409,
+						status: 'Conflict',
+						id: 'dcctl.etag.mismatch',
+						detail: 'the operation changed since it was read',
+						operation: { ...buildOperation(id), etag: body.etag },
+					},
+					{ status: 409 },
+				);
+			}
+			if (body.etag !== currentEtag(id)) {
+				return etagMismatch(id, selected !== 'etag-mismatch-no-operation');
 			}
 			if (!confirmed(kind, body.confirmation, MOCK_DISCARD_BYTES)) {
 				return confirmationRequired(kind, MOCK_DISCARD_BYTES);
@@ -401,11 +427,7 @@ const answer = async (
 				body.confirmation,
 				'FORCED',
 			);
-		case 'etag-mismatch-final':
-			// Someone else abandoned it.
-			return validateOnly
-				? succeeded(kind, true, operationId, undefined, 'QUORUM')
-				: etagMismatch(operationId, 'ABANDONED');
+		}
 		// The gateway answers Unimplemented without an `Error` body: no `id`.
 		case 'not-implemented':
 			return HttpResponse.json(
