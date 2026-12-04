@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -217,14 +218,34 @@ func TestAbandonUnreadCopies(t *testing.T) {
 	})
 
 	t.Run("json", func(t *testing.T) {
-		e := setup(t, "", refused(asks()), answer(done))
+		e := setup(t, "", refused(asks()), answer(planOf(asks())))
 
-		res := e.run("abandon", "op7", "--yes", "--confirm-unread-copies", "--etag", "r", "-o", "json")
+		res := e.run("abandon", "op7", "--dry-run", "--confirm-unread-copies", "-o", "json")
 
 		require.Equal(t, ExitOK, res.code, res.stderr)
-		assert.JSONEq(t, res.stdout, res.stdout)
-		assert.Contains(t, res.stderr, "Confirming copies of the operation as not read")
-		assert.Contains(t, res.stdout, `"state"`)
+
+		var out struct {
+			Checks []struct {
+				ID                    string   `json:"id"`
+				UnreadOperationCopies []string `json:"unread_operation_copies"`
+			} `json:"checks"`
+		}
+
+		require.NoError(t, json.Unmarshal([]byte(res.stdout), &out), res.stdout)
+
+		var got []string
+
+		for _, c := range out.Checks {
+			if c.ID == "op.copies_read" {
+				got = c.UnreadOperationCopies
+			}
+		}
+
+		assert.Equal(t, copies, got, "the check carries the unread copies")
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		require.Len(t, reqs, 2)
+		assert.Equal(t, copies, reqs[1].GetConfirmation().GetUnreadOperationCopies())
 	})
 
 	t.Run("dry_run_without_the_flag_lists_it", func(t *testing.T) {
