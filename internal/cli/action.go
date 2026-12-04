@@ -250,6 +250,7 @@ func (s *session) act(ctx context.Context, c *cli.Context, p plan) error {
 	}
 
 	off.base = p.confirmation
+	off.etagGiven = c.IsSet(flagEtag)
 
 	dryRun := c.Bool(flagDryRun)
 
@@ -336,6 +337,10 @@ func (s *session) startYes(ctx context.Context, p plan, off offer, reqID string)
 	}
 
 	if len(missing) > 0 {
+		if ic >= 0 && !off.etagGiven && slices.Contains(missing, confirmationFlag(confUnreadCopies)) {
+			return nil, withHint(err, "pass %s with --%s", strings.Join(missing, ", "), flagEtag)
+		}
+
 		return nil, withHint(err, "pass %s", strings.Join(missing, ", "))
 	}
 
@@ -352,7 +357,7 @@ func (s *session) startYes(ctx context.Context, p plan, off offer, reqID string)
 	if ic >= 0 {
 		conf.UnreadOperationCopies = needs[ic].copies
 
-		_, _ = fmt.Fprintf(s.errOut, "Confirming as not read: %s.\n%s\n", copyLabels(conf.GetUnreadOperationCopies()), unreadCopiesWarning)
+		_, _ = fmt.Fprintf(s.errOut, "Confirming copies of the operation as not read: %s.\n%s\n", copyLabels(conf.GetUnreadOperationCopies()), unreadCopiesWarning)
 	}
 
 	return s.start(ctx, p, conf, reqID)
@@ -512,7 +517,7 @@ func (s *session) ask(ctx context.Context, n need) (decision, error) {
 
 		question = "Confirm these voters as lost"
 	case confUnreadCopies:
-		_, _ = fmt.Fprintf(w, "dcctl/op copies not read: %s.\n%s\n", copyLabels(n.copies), unreadCopiesWarning)
+		_, _ = fmt.Fprintf(w, "Copies of the operation not read: %s.\n%s\n", copyLabels(n.copies), unreadCopiesWarning)
 
 		question = "Go on without these copies"
 	case confDiscardedRecords, confReseedRecord:
@@ -754,11 +759,31 @@ func (s *session) showIsolationFacts(ctx context.Context, p plan, dec decisions,
 		conf.NotMaxLsn, conf.MaxDiscardBytes = c.GetNotMaxLsn(), c.GetMaxDiscardBytes()
 	}
 
+	// The unread copies go with it: without them the server refuses for those
+	// first and does not show the isolation facts.
+	if j := slices.IndexFunc(unmet, func(n need) bool { return n.kind == confUnreadCopies }); j >= 0 {
+		conf.UnreadOperationCopies = slices.Clone(unmet[j].copies)
+	} else if d, ok := dec[confUnreadCopies]; ok {
+		conf.UnreadOperationCopies = slices.Clone(d.copies)
+	}
+
 	op, err := call(ctx, s, func(ctx context.Context) (*dcctlv1.Operation, error) {
 		return p.invoke(ctx, true, conf, reqID)
 	})
 	if err != nil {
-		return unmet
+		if errinfo.ReasonOf(err) != errinfo.ReasonConfirmationRequired {
+			return unmet
+		}
+
+		// A refusal carries the checks that show the facts.
+		st, _ := statusOf(err)
+
+		pf, _ := detailsOf(st)
+		if pf == nil {
+			return unmet
+		}
+
+		op = &dcctlv1.Operation{Checks: pf.GetChecks()}
 	}
 
 	needs, err := needsOf(op.GetChecks(), true)

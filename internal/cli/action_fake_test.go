@@ -99,7 +99,12 @@ func lostVotersCheck(id string, voters ...*dcctlv1.VoterRef) *dcctlv1.Check {
 // unreadCopiesCheck is the check that asks to confirm operation copies as not
 // read.
 func unreadCopiesCheck(dcs ...string) *dcctlv1.Check {
-	c := confirmCheck("op.copies_read", confUnreadCopies, map[string]any{"unread": []any{"dc_a"}})
+	unread := make([]any, len(dcs))
+	for i, dc := range dcs {
+		unread[i] = shortName(dc)
+	}
+
+	c := confirmCheck("op.copies_read", confUnreadCopies, map[string]any{"unread": unread})
 	c.UnreadOperationCopies = dcs
 
 	return c

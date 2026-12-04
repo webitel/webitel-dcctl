@@ -246,7 +246,7 @@ func sameCopies(a, b []string) bool {
 
 // unreadCopiesWarning is what the operator accepts by going on without the
 // copies.
-const unreadCopiesWarning = "A change only they hold is lost; a finished one wins when they answer."
+const unreadCopiesWarning = "A change only they hold is lost. If one of them holds the operation finished, that wins once it answers, and a resumed run stops."
 
 // copyLabels names the datacenters in one line.
 func copyLabels(dcs []string) string {
@@ -436,6 +436,8 @@ type offer struct {
 	// unreadCopies is set by --confirm-unread-copies: the copies are those of
 	// the check, so the flag gives the answer only where the checks are known.
 	unreadCopies bool
+	// etagGiven is set when the command has --etag.
+	etagGiven bool
 	// discard is the bound of --max-discard-bytes, nil without the flag.
 	discard *int64
 	// base is the confirmation the command built from the status: the records

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -57,7 +58,7 @@ func TestAbandonUnreadCopies(t *testing.T) {
 		res := e.run("abandon", "op7")
 
 		require.Equal(t, ExitOK, res.code, res.stderr)
-		assert.Contains(t, res.stderr, "dcctl/op copies not read: dc_a, dc_c.")
+		assert.Contains(t, res.stderr, "Copies of the operation not read: dc_a, dc_c.")
 		assert.Contains(t, res.stderr, "A change only they hold is lost")
 		assert.Contains(t, res.stderr, "Go on without these copies? [y/N]")
 
@@ -84,7 +85,7 @@ func TestAbandonUnreadCopies(t *testing.T) {
 		res := e.run("abandon", "op7", "--yes", "--confirm-unread-copies", "--etag", "reviewed")
 
 		require.Equal(t, ExitOK, res.code, res.stderr)
-		assert.Contains(t, res.stderr, "Confirming as not read: dc_a, dc_c.")
+		assert.Contains(t, res.stderr, "Confirming copies of the operation as not read: dc_a, dc_c.")
 
 		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
 		require.Len(t, reqs, 2)
@@ -101,6 +102,7 @@ func TestAbandonUnreadCopies(t *testing.T) {
 
 		assert.Equal(t, ExitFailed, res.code)
 		assert.Contains(t, res.stderr, "needs --confirm-unread-copies: op.copies_read")
+		assert.Contains(t, res.stderr, "pass --confirm-unread-copies with --etag")
 		assert.Len(t, e.api.requests(rpcAbandon), 1)
 	})
 
@@ -141,6 +143,90 @@ func TestAbandonUnreadCopies(t *testing.T) {
 		assert.Equal(t, "datacenters/dc_b", reqs[1].GetConfirmation().GetLostVoters()[0].GetDatacenter())
 	})
 
+	t.Run("dry_run_with_the_flag_sends_the_set", func(t *testing.T) {
+		e := setup(t, "", refused(asks()), answer(planOf(asks())))
+
+		res := e.run("abandon", "op7", "--dry-run", "--confirm-unread-copies")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		require.Len(t, reqs, 2)
+		assert.True(t, reqs[1].GetValidateOnly())
+		assert.Equal(t, copies, reqs[1].GetConfirmation().GetUnreadOperationCopies())
+		assertNoStart(t, e, rpcAbandon)
+	})
+
+	t.Run("yes_with_differing_sets_does_not_retry", func(t *testing.T) {
+		e := setup(t, "", refused(asks(), unreadCopiesCheck("datacenters/dc_b")))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-unread-copies", "--etag", "r")
+
+		assert.Equal(t, ExitFailed, res.code)
+		assert.Contains(t, res.stderr, "different sets of unread operation copies")
+		assert.Len(t, e.api.requests(rpcAbandon), 1)
+	})
+
+	t.Run("yes_with_the_flag_and_no_need_sends_none", func(t *testing.T) {
+		e := setup(t, "", answer(done))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-unread-copies", "--etag", "r")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		require.Len(t, reqs, 1)
+		assert.Empty(t, reqs[0].GetConfirmation().GetUnreadOperationCopies())
+	})
+
+	t.Run("yes_refused_again_with_a_changed_set_stops", func(t *testing.T) {
+		e := setup(t, "", refused(asks()), refused(unreadCopiesCheck("datacenters/dc_b")))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-unread-copies", "--etag", "r")
+
+		assert.Equal(t, ExitFailed, res.code)
+		assert.Len(t, e.api.requests(rpcAbandon), 2)
+	})
+
+	t.Run("changed_set_between_dry_runs_is_asked_again", func(t *testing.T) {
+		changed := unreadCopiesCheck("datacenters/dc_b")
+		e := setup(t, "y\ny\ndc_b\n", refused(asks()), answer(planOf(changed)), answer(planOf(changed)), answer(done))
+
+		res := e.run("abandon", "op7")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+		assert.Equal(t, 2, strings.Count(res.stderr, "Go on without these copies?"))
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		assert.Equal(t, []string{"datacenters/dc_b"}, reqs[len(reqs)-1].GetConfirmation().GetUnreadOperationCopies())
+	})
+
+	t.Run("changed_set_after_a_refused_start_is_asked_again", func(t *testing.T) {
+		changed := unreadCopiesCheck("datacenters/dc_b")
+		e := setup(t, "y\ndc_b\ny\ndc_b\n",
+			refused(asks()), answer(planOf(asks())), // first round
+			refused(changed), answer(planOf(changed)), answer(planOf(changed)), answer(done)) // the start is refused, again
+
+		res := e.run("abandon", "op7")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+		assert.Equal(t, 2, strings.Count(res.stderr, "Go on without these copies?"))
+
+		reqs := requestsOf[*dcctlv1.AbandonOperationRequest](t, e, rpcAbandon)
+		assert.Equal(t, []string{"datacenters/dc_b"}, reqs[len(reqs)-1].GetConfirmation().GetUnreadOperationCopies())
+	})
+
+	t.Run("json", func(t *testing.T) {
+		e := setup(t, "", refused(asks()), answer(done))
+
+		res := e.run("abandon", "op7", "--yes", "--confirm-unread-copies", "--etag", "r", "-o", "json")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+		assert.JSONEq(t, res.stdout, res.stdout)
+		assert.Contains(t, res.stderr, "Confirming copies of the operation as not read")
+		assert.Contains(t, res.stdout, `"state"`)
+	})
+
 	t.Run("dry_run_without_the_flag_lists_it", func(t *testing.T) {
 		e := setup(t, "", refused(asks()))
 
@@ -169,6 +255,7 @@ func TestResumeUnreadCopies(t *testing.T) {
 		res := e.run("resume", "op7", "--confirm-unread-copies")
 
 		require.Equal(t, ExitOK, res.code, res.stderr)
+		assert.NotContains(t, res.stderr, "[y/N]")
 
 		reqs := requestsOf[*dcctlv1.ResumeOperationRequest](t, e, rpcResume)
 		assert.Equal(t, copies, reqs[len(reqs)-1].GetConfirmation().GetUnreadOperationCopies())
@@ -187,5 +274,53 @@ func TestResumeUnreadCopies(t *testing.T) {
 		assert.Equal(t, ExitFailed, res.code)
 		assert.NotContains(t, res.stderr, "[y/N]")
 		assertNoStart(t, e, rpcResume)
+	})
+}
+
+func TestResumeUnreadCopiesWithIsolation(t *testing.T) {
+	copies := []string{"datacenters/dc_a"}
+	noQuorum := testCheck(checkQuorum, dcctlv1.Check_WARN, dcctlv1.Check_WARN_ONLY, "1 of 3 voters answer")
+	iso := isolationCheck(map[string]any{"mode": "forced_only"})
+	cp := func() *dcctlv1.Check { return unreadCopiesCheck(copies...) }
+	refused := func(checks ...*dcctlv1.Check) step {
+		return failWith(refusal(errinfo.ReasonConfirmationRequired, "confirmation required", checks...))
+	}
+
+	t.Run("one_isolation_prompt_with_the_facts", func(t *testing.T) {
+		e := newEnv(t)
+		e.stdin = "y\ny\ndc_b\n"
+		succeedingWatch(e)
+		e.api.getOperation = func(*dcctlv1.GetOperationRequest) (*dcctlv1.Operation, error) { return interrupted(), nil }
+		e.script(
+			refused(noQuorum, cp()),      // the first dry-run
+			refused(noQuorum, cp(), iso), // the dry-run that fetches the isolation facts, with the copies
+			answer(planOf(noQuorum, iso, cp())),
+			answer(testOperation("op7", dcctlv1.Operation_RUNNING)),
+		)
+
+		res := e.run("resume", "op7")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+		assert.Equal(t, 1, strings.Count(res.stderr, "Confirm that the old primary is isolated?"))
+		assert.Contains(t, res.stderr, "forced_only")
+
+		reqs := requestsOf[*dcctlv1.ResumeOperationRequest](t, e, rpcResume)
+		assert.Equal(t, copies, reqs[1].GetConfirmation().GetUnreadOperationCopies(), "the facts dry-run carries the copies")
+	})
+
+	t.Run("yes_with_both_flags_and_etag", func(t *testing.T) {
+		e := newEnv(t)
+		succeedingWatch(e)
+		e.script(refused(cp(), iso), answer(testOperation("op7", dcctlv1.Operation_RUNNING)))
+
+		res := e.run("resume", "op7", "--yes", "--confirm-isolation", "--confirm-unread-copies", "--etag", "r")
+
+		require.Equal(t, ExitOK, res.code, res.stderr)
+
+		reqs := requestsOf[*dcctlv1.ResumeOperationRequest](t, e, rpcResume)
+		require.Len(t, reqs, 2)
+		assert.True(t, reqs[1].GetConfirmation().GetIsolation())
+		assert.Equal(t, copies, reqs[1].GetConfirmation().GetUnreadOperationCopies())
+		assert.Equal(t, "r", reqs[1].GetEtag())
 	})
 }

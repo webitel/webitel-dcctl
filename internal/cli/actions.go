@@ -251,7 +251,7 @@ func (o Options) operationAction(name, usage string, abandoning bool, flags []cl
 					flagYes, flagConfirmIsolation, flagEtag)
 			case c.Bool(flagYes) && !c.Bool(flagDryRun) && c.Bool(flagConfirmUnreadCopies) && c.String(flagEtag) == "":
 				return usageErrorf("--%s with --%s needs --%s of the operation you reviewed; "+
-					"a copy that was not read may hold a newer change", flagYes, flagConfirmUnreadCopies, flagEtag)
+					"the operation you reviewed may have changed since", flagYes, flagConfirmUnreadCopies, flagEtag)
 			}
 
 			return nil
