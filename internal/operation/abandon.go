@@ -31,7 +31,9 @@ type AbandonRequest struct {
 	// new generation of a switch or a failover when voters that do not answer
 	// may hold it, which would make it committed. LostVoters allows abandoning
 	// an operation whose write is never reverted while exactly those voters
-	// may hold it unseen, see [preflight.Abandonable].
+	// may hold it unseen, see [preflight.Abandonable]. UnreadCopies allows
+	// abandoning while exactly the copies of dcctl/op of those datacenters
+	// were not read, see [preflight.CopiesRead].
 	Confirmations check.Confirmations
 	Initiator     *dcctlv1.Initiator
 }
@@ -45,7 +47,9 @@ type AbandonRequest struct {
 // [*EtagMismatchError] before its checks. Then the lock is taken for the
 // operation and released at the end. Under the lock, an operation found in no
 // copy is [*NotFoundError], one changed since the caller read it
-// [*EtagMismatchError], one in another state [*NotInterruptedError]. The new
+// [*EtagMismatchError], one in another state [*NotInterruptedError]; a copy
+// that was not read refuses it as in [Engine.Resume], and the abandon goes on
+// the copies that were read. The new
 // generation of the operation is reverted to the one before when it is not
 // committed; one that voters which do not answer may hold is reverted only
 // with the isolation confirmed, otherwise the refusal of
@@ -88,7 +92,7 @@ func (e *Engine) Abandon(ctx context.Context, req AbandonRequest) (*dcctlv1.Oper
 
 	defer e.release(ctx, lk, name)
 
-	op, _, err := e.interrupted(ctx, name, req.Etag)
+	op, view, err := e.interrupted(ctx, name, req.Etag, req.Confirmations)
 	if err != nil {
 		return nil, err
 	}
@@ -105,6 +109,14 @@ func (e *Engine) Abandon(ctx context.Context, req AbandonRequest) (*dcctlv1.Oper
 		if reverted, err = e.revert(ctx, op, req); err != nil {
 			return nil, err
 		}
+	}
+
+	if unread := unreadCopies(view); len(unread) > 0 {
+		if reverted == nil {
+			reverted = make(map[string]any, 1)
+		}
+
+		reverted["unread_operation_copies"] = anySlice(unread)
 	}
 
 	if err := lk.Err(); err != nil {

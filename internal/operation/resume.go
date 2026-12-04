@@ -51,9 +51,12 @@ type ResumeRequest struct {
 // refused with [*EtagMismatchError] before its checks. Then the lock is taken.
 // Under the lock, an operation found in no copy is [*NotFoundError], one changed
 // since the caller read it [*EtagMismatchError], one in another state
-// [*NotInterruptedError]. Another unfinished operation in a copy refuses the
-// resume with [*coord.OperationRunningError]. An operation with a step of a
-// type this dcctl does not know is refused with [ErrUnknownStepType], one
+// [*NotInterruptedError]. A copy that was not read refuses it with the refusal
+// of op.copies_read unless the confirmations name exactly the datacenters of
+// such copies; the resume then goes on the copies that were read, as a change
+// only an unread copy holds is not seen. Another unfinished operation in a copy
+// refuses the resume with [*coord.OperationRunningError]. An operation with a
+// step of a type this dcctl does not know is refused with [ErrUnknownStepType], one
 // interrupted during or after its rollback with [ErrRolledBack], both with
 // the refusal of their preflight check; one whose type has no [Resumer] with
 // [ErrNoResumer].
@@ -111,6 +114,8 @@ func (e *Engine) Resume(ctx context.Context, req ResumeRequest) (*dcctlv1.Operat
 		return nil, err
 	}
 
+	// The unread copies are those the read under the lock accepted, see interrupted.
+	v.Confirmed.UnreadCopies = r.confirmed.UnreadCopies
 	r.confirmed = v.Confirmed
 
 	first, writes, err := r.rec.save(ctx, func(op *dcctlv1.Operation) {
@@ -169,7 +174,7 @@ func generationWritten(op *dcctlv1.Operation) bool {
 // resumes it and the step to resume from. The operation is claimed by this
 // engine when it returns no error.
 func (e *Engine) resumable(ctx context.Context, name string, lk *coord.Lock, req ResumeRequest) (*run, int, error) {
-	op, view, err := e.interrupted(ctx, name, req.Etag)
+	op, view, err := e.interrupted(ctx, name, req.Etag, req.Confirmations)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -220,14 +225,24 @@ func (e *Engine) resumable(ctx context.Context, name string, lk *coord.Lock, req
 
 	given := mergeConfirmations(answer.ConfirmationsOf(op.GetConfirmation()), req.Confirmations)
 
-	return &run{e: e, rec: e.newRecord(op), lock: lk, steps: steps, given: given, resumed: resumed}, from, nil
+	return &run{
+		e: e, rec: e.newRecord(op), lock: lk, steps: steps, given: given, resumed: resumed,
+		confirmed: check.Confirmations{UnreadCopies: unreadCopies(view)},
+	}, from, nil
 }
 
 // interrupted returns the operation name as [coord.OpView.Of] picks it from
 // the copies, and the copies it read. The operation must have etag, else
 // [*EtagMismatchError], and be INTERRUPTED. Call it under the lock: what it
 // returns is what the action decides on.
-func (e *Engine) interrupted(ctx context.Context, name, etag string) (*dcctlv1.Operation, coord.OpView, error) {
+//
+// Last, op.copies_read is decided on the copies it read with given: the etag
+// sees only the copies that were read, and one that was not may hold a newer
+// change, so a confirmation that no longer names exactly the datacenters of
+// those copies refuses the action, before anything acts on it. A mismatch or
+// another state refuses the action as well, and comes first as the more
+// precise answer, as the preflight gives it.
+func (e *Engine) interrupted(ctx context.Context, name, etag string, given check.Confirmations) (*dcctlv1.Operation, coord.OpView, error) {
 	view, err := e.cfg.Ops.Read(ctx)
 	if err != nil {
 		return nil, view, err
@@ -254,7 +269,17 @@ func (e *Engine) interrupted(ctx context.Context, name, etag string) (*dcctlv1.O
 		return nil, view, &NotInterruptedError{Name: name, State: op.GetState()}
 	}
 
+	if err := refusal(preflight.CopiesRead(view), given); err != nil {
+		return nil, view, fmt.Errorf("%s: %w", name, err)
+	}
+
 	return op, view, nil
+}
+
+// unreadCopies returns the datacenters whose copy of dcctl/op in view was not read
+// where op.copies_read applies; after [Engine.interrupted], the ones confirmed.
+func unreadCopies(view coord.OpView) []string {
+	return preflight.CopiesRead(view).UnreadCopies
 }
 
 // copyName returns the KV whose copy holds op at its revision.

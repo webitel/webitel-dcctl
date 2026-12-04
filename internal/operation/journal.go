@@ -77,6 +77,10 @@ func (e *Engine) journalStart(ctx context.Context, op *dcctlv1.Operation, event 
 		params["loss_estimate"] = facts
 	}
 
+	if unread := v.Confirmed.UnreadCopies; len(unread) > 0 {
+		params["unread_operation_copies"] = anySlice(unread)
+	}
+
 	result := dcctlv1.JournalEntry_OK
 	if len(op.GetWarnings()) > 0 {
 		result = dcctlv1.JournalEntry_WARNING

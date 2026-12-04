@@ -390,7 +390,11 @@ func TestResumeStopsOnAnotherOperationFoundOnWrite(t *testing.T) {
 			}
 		})
 
-		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: "op1", Etag: etag, Initiator: &dcctlv1.Initiator{User: "admin"}})
+		// The read under the lock alone misses dc_b: the confirmation covers it there.
+		_, err := e.Resume(t.Context(), operation.ResumeRequest{
+			Operation: "op1", Etag: etag, Initiator: &dcctlv1.Initiator{User: "admin"},
+			Confirmations: check.Confirmations{UnreadCopies: []string{"dc_b"}},
+		})
 
 		var running *coord.OperationRunningError
 		require.ErrorAs(t, err, &running)
@@ -1003,5 +1007,193 @@ func TestResumeChecksTheCopyEveryReaderPicks(t *testing.T) {
 		})
 		require.NoError(t, err)
 		assert.Equal(t, int64(9), first.GetRevision())
+	})
+}
+
+// unreadOp makes the copy of dcctl/op in c unreadable, its Consul serving the lock
+// still.
+func unreadOp(c *fakeConsul) {
+	c.set(func(f *fakeConsul) {
+		f.onGet = func(key string) error {
+			if key == kv.OpKey {
+				return unreachable()
+			}
+
+			return nil
+		}
+	})
+}
+
+// requireConfirmationRequired asserts that err refuses the action for the unread
+// copies of dcctl/op.
+func requireConfirmationRequired(t *testing.T, err error) {
+	t.Helper()
+
+	require.Error(t, err)
+	assert.Equal(t, codes.FailedPrecondition, statusOf(err).Code(), err.Error())
+	assert.Equal(t, "CONFIRMATION_REQUIRED", reasonOf(err))
+	assert.Contains(t, err.Error(), "unread_operation_copies")
+}
+
+// The resume and its interruption reached only dc_a, which stopped answering, while
+// dc_b holds the change before them. A late repeat of the resume carries the etag of
+// that change and matches dc_b; without the unread copy confirmed, it is refused under
+// the lock and nothing runs. Confirmed, the resume goes on the copy of dc_b: its
+// revision continues from 7, and the changes only dc_a holds are lost to it.
+func TestResumeLateRepeatWithUnreadCopy(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		w.consuls["dc_a"].setOp(t, interruptedOp("op1", 9))
+		w.consuls["dc_b"].setOp(t, interruptedOp("op1", 7))
+		w.readCopies()
+
+		var tr trace
+
+		w.resumers[dcctlv1.Operation_SWITCH] = resumerFunc(func(context.Context, *dcctlv1.Operation) ([]operation.Step, error) {
+			return switchSteps(&tr, map[string]bool{}), nil
+		})
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		unreadOp(w.consuls["dc_a"])
+
+		late := operation.ResumeRequest{
+			Operation: "op1", Etag: operation.Etag(interruptedOp("op1", 7)), ToForced: true,
+			Confirmations: check.Confirmations{Isolation: true}, Initiator: &dcctlv1.Initiator{User: "admin"},
+		}
+
+		_, err := e.Resume(t.Context(), late)
+		requireConfirmationRequired(t, err)
+
+		synctest.Wait()
+
+		assert.Empty(t, tr.all())
+		assert.Equal(t, int64(7), w.op("dc_b").GetRevision())
+		assert.NotContains(t, w.journal.events(dcctlv1.JournalEntry_OPERATION), "resume")
+		assert.True(t, w.lockFree())
+
+		for _, unread := range [][]string{{"dc_b"}, {"dc_a", "dc_b"}} {
+			late.Confirmations.UnreadCopies = unread
+			_, err = e.Resume(t.Context(), late)
+			requireConfirmationRequired(t, err)
+		}
+
+		late.Confirmations.UnreadCopies = []string{"dc_a"}
+
+		first, err := e.Resume(t.Context(), late)
+		require.NoError(t, err)
+		assert.Equal(t, int64(8), first.GetRevision(), "the revision continues from the copies read")
+		assert.Nil(t, first.GetConfirmation().GetUnreadOperationCopies(), "the unread copies are not stored with the operation")
+
+		synctest.Wait()
+
+		assert.Equal(t, dcctlv1.Operation_SUCCEEDED, w.op("dc_b").GetState())
+
+		resumed := w.journal.event("resume")
+		require.Len(t, resumed, 1)
+		assert.Equal(t, []any{"dc_a"}, resumed[0].GetParams().AsMap()["unread_operation_copies"])
+	})
+}
+
+// The confirmation is decided again on the copies the engine reads under the lock: one
+// that matched the copies the preflight read is refused when another copy is unread
+// there.
+func TestResumeUnreadCopiesDecidedUnderLock(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		w.setOp(interruptedOp("op1", 3))
+		w.readCopies()
+
+		var tr trace
+
+		w.resumers[dcctlv1.Operation_SWITCH] = resumerFunc(func(context.Context, *dcctlv1.Operation) ([]operation.Step, error) {
+			return switchSteps(&tr, map[string]bool{}), nil
+		})
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		etag := w.etag("op1")
+
+		// The preflight reads first: dc_a misses it, dc_b misses the read under the lock.
+		failRead := func(c *fakeConsul, n int32) {
+			var reads atomic.Int32
+
+			c.set(func(f *fakeConsul) {
+				f.onGet = func(key string) error {
+					if key == kv.OpKey && reads.Add(1) == n {
+						return unreachable()
+					}
+
+					return nil
+				}
+			})
+		}
+
+		failRead(w.consuls["dc_a"], 1)
+		failRead(w.consuls["dc_b"], 2)
+
+		_, err := e.Resume(t.Context(), operation.ResumeRequest{
+			Operation: "op1", Etag: etag, Initiator: &dcctlv1.Initiator{User: "admin"},
+			Confirmations: check.Confirmations{UnreadCopies: []string{"dc_a"}},
+		})
+		requireConfirmationRequired(t, err)
+
+		synctest.Wait()
+
+		assert.Empty(t, tr.all())
+		assert.Equal(t, int64(3), w.op("dc_a").GetRevision())
+		assert.True(t, w.lockFree())
+	})
+}
+
+// An abandon is refused while a copy of dcctl/op is not read, and goes on the copies
+// that were read once that copy is confirmed; the journal records it.
+func TestAbandonWithUnreadCopy(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		w.consuls["dc_a"].setOp(t, interruptedOp("op1", 9))
+		w.consuls["dc_b"].setOp(t, interruptedOp("op1", 7))
+		w.readCopies()
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		unreadOp(w.consuls["dc_a"])
+
+		abandon := operation.AbandonRequest{
+			Operation: "op1", Etag: operation.Etag(interruptedOp("op1", 7)), Initiator: &dcctlv1.Initiator{User: "admin"},
+		}
+
+		_, err := e.Abandon(t.Context(), abandon)
+		requireConfirmationRequired(t, err)
+
+		assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op("dc_b").GetState())
+		assert.Empty(t, w.journal.events(dcctlv1.JournalEntry_OPERATION))
+		assert.True(t, w.lockFree())
+
+		abandon.Confirmations.UnreadCopies = []string{"dc_a"}
+
+		abandoned, err := e.Abandon(t.Context(), abandon)
+		require.NoError(t, err)
+		assert.Equal(t, int64(8), abandoned.GetRevision())
+		assert.Equal(t, dcctlv1.Operation_ABANDONED, w.op("dc_b").GetState())
+
+		entries := w.journal.event("abandon")
+		require.Len(t, entries, 1)
+		assert.Equal(t, []any{"dc_a"}, entries[0].GetParams().AsMap()["unread_operation_copies"])
 	})
 }
