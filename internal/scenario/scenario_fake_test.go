@@ -854,6 +854,14 @@ type fakePreflight struct {
 	stretch bool
 }
 
+// Evaluate is Run; the copies of dcctl/op it read are left out, so an etag is
+// checked under the lock only.
+func (f fakePreflight) Evaluate(ctx context.Context, req preflight.Request) (preflight.Result, error) {
+	v, err := f.Run(ctx, req)
+
+	return preflight.Result{Verdict: v}, err
+}
+
 func (f fakePreflight) Run(ctx context.Context, req preflight.Request) (check.Verdict, error) {
 	if f.stretch {
 		return f.stretchChecks(ctx, req)

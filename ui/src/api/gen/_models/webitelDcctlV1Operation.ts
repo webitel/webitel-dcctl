@@ -54,11 +54,11 @@ export interface WebitelDcctlV1Operation {
 	/** Why the operation failed or was interrupted. */
 	readonly error?: WebitelDcctlV1OperationError;
 	/**
-	 * Checksum of the operation, computed by the server from what `dcctl/op`
-	 * stores: it changes with every change of the operation, and every
-	 * instance computes the same one for the same change. It is not stored
-	 * itself. Pass it back in ResumeOperation and AbandonOperation to act only
-	 * on the operation as it was read. Empty in a validate_only response.
+	 * Opaque value the server computes for the operation: it changes with
+	 * every change of the operation, and every instance gives the same one for
+	 * the same change. It is not stored. Pass it back in ResumeOperation and
+	 * AbandonOperation to act only on the operation as it was read. Empty in a
+	 * validate_only response.
 	 */
 	readonly etag?: string;
 	/** FAILOVER request. */

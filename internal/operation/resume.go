@@ -46,8 +46,10 @@ type ResumeRequest struct {
 // operation RUNNING as first written. Its revision continues from the highest
 // copy, and this instance becomes its leader.
 //
-// The preflight runs first, as in [Engine.Start], then the lock is taken. Under
-// the lock, an operation found in no copy is [*NotFoundError], one changed
+// The preflight runs first, as in [Engine.Start]; an operation that changed
+// since the caller read it, as the copies the preflight read show it, is
+// refused with [*EtagMismatchError] before its checks. Then the lock is taken.
+// Under the lock, an operation found in no copy is [*NotFoundError], one changed
 // since the caller read it [*EtagMismatchError], one in another state
 // [*NotInterruptedError]. Another unfinished operation in a copy refuses the
 // resume with [*coord.OperationRunningError]. An operation with a step of a
@@ -69,7 +71,7 @@ func (e *Engine) Resume(ctx context.Context, req ResumeRequest) (*dcctlv1.Operat
 		}
 	}()
 
-	v, err := e.cfg.Preflight.Run(ctx, preflight.Request{
+	res, err := e.cfg.Preflight.Evaluate(ctx, preflight.Request{
 		Action:        preflight.Resume,
 		Params:        preflight.Params{Operation: req.Operation, ToForced: req.ToForced},
 		Confirmations: req.Confirmations,
@@ -83,11 +85,19 @@ func (e *Engine) Resume(ctx context.Context, req ResumeRequest) (*dcctlv1.Operat
 		mode = dcctlv1.Operation_FORCED
 	}
 
-	if err := answer.Refusal(v, nil, mode); err != nil {
+	name := operationName(req.Operation)
+
+	// An operation that changed since it was read is refused as such, not by
+	// the checks of its new state; the check under the lock decides.
+	if err := CheckEtagIn(res.Operations, name, req.Etag); err != nil {
 		return nil, err
 	}
 
-	name := operationName(req.Operation)
+	v := res.Verdict
+
+	if err := answer.Refusal(v, nil, mode); err != nil {
+		return nil, err
+	}
 
 	lk, err := e.cfg.Locker.Acquire(ctx, e.cfg.Self.lockHolder(req.Operation))
 	if err != nil {

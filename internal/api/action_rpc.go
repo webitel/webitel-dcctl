@@ -196,20 +196,17 @@ func (s *OperationServer) AbandonOperation(ctx context.Context, req *dcctlv1.Aba
 }
 
 // dryRunOf answers validate_only of a resume or an abandon, which have no plan
-// of their own: [*operation.EtagMismatchError] when the operation the checks
-// read does not have etag, else the checks of pre and mode, or the refusal the
-// engine would give. The operation is picked from the copies the checks read
-// as the engine picks it, see [coord.OpView.Of].
+// of their own: [*operation.EtagMismatchError] when the operation, in the
+// copies the checks read, does not have etag, else the checks of pre and mode,
+// or the refusal the engine would give.
 func (s *actionServer) dryRunOf(ctx context.Context, pre preflight.Request, mode dcctlv1.Operation_Mode, etag string) (*dcctlv1.Operation, error) {
 	res, err := s.cfg.Preflight.Evaluate(ctx, pre)
 	if err != nil {
 		return nil, rpcError(ctx, s.log, "preflight cannot run", err)
 	}
 
-	if c := res.Operations.Of("operations/" + pre.Params.Operation); c != nil {
-		if err := operation.CheckEtag(c.Operation, etag); err != nil {
-			return nil, rpcError(ctx, s.log, "operation cannot be checked", err)
-		}
+	if err := operation.CheckEtagIn(res.Operations, "operations/"+pre.Params.Operation, etag); err != nil {
+		return nil, rpcError(ctx, s.log, "operation cannot be checked", err)
 	}
 
 	op, err := answer.DryRun(res.Verdict, nil, mode)

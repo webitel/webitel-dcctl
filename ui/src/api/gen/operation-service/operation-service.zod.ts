@@ -929,7 +929,7 @@ export const ListOperationsResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Checksum of the operation, computed by the server from what `dcctl/op`\nstores: it changes with every change of the operation, and every\ninstance computes the same one for the same change. It is not stored\nitself. Pass it back in ResumeOperation and AbandonOperation to act only\non the operation as it was read. Empty in a validate_only response.',
+								'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
 							),
 						failover_datacenter: zod
 							.object({
@@ -3971,7 +3971,7 @@ export const GetOperationResponse = zod
 			.string()
 			.optional()
 			.describe(
-				'Checksum of the operation, computed by the server from what `dcctl/op`\nstores: it changes with every change of the operation, and every\ninstance computes the same one for the same change. It is not stored\nitself. Pass it back in ResumeOperation and AbandonOperation to act only\non the operation as it was read. Empty in a validate_only response.',
+				'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
 			),
 		failover_datacenter: zod
 			.object({
@@ -7042,7 +7042,7 @@ export const AbandonOperationResponse = zod
 			.string()
 			.optional()
 			.describe(
-				'Checksum of the operation, computed by the server from what `dcctl/op`\nstores: it changes with every change of the operation, and every\ninstance computes the same one for the same change. It is not stored\nitself. Pass it back in ResumeOperation and AbandonOperation to act only\non the operation as it was read. Empty in a validate_only response.',
+				'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
 			),
 		failover_datacenter: zod
 			.object({
@@ -10113,7 +10113,7 @@ export const ResumeOperationResponse = zod
 			.string()
 			.optional()
 			.describe(
-				'Checksum of the operation, computed by the server from what `dcctl/op`\nstores: it changes with every change of the operation, and every\ninstance computes the same one for the same change. It is not stored\nitself. Pass it back in ResumeOperation and AbandonOperation to act only\non the operation as it was read. Empty in a validate_only response.',
+				'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
 			),
 		failover_datacenter: zod
 			.object({
@@ -13011,7 +13011,7 @@ export const WatchOperationResponse = zod.object({
 				.string()
 				.optional()
 				.describe(
-					'Checksum of the operation, computed by the server from what `dcctl/op`\nstores: it changes with every change of the operation, and every\ninstance computes the same one for the same change. It is not stored\nitself. Pass it back in ResumeOperation and AbandonOperation to act only\non the operation as it was read. Empty in a validate_only response.',
+					'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
 				),
 			failover_datacenter: zod
 				.object({

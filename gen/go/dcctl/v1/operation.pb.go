@@ -509,11 +509,11 @@ type Operation struct {
 	// the updates of an operation by revision, not by update_time: instances
 	// that run it in turn do not share a clock.
 	Revision int64 `protobuf:"varint,19,opt,name=revision,proto3" json:"revision,omitempty"`
-	// Checksum of the operation, computed by the server from what `dcctl/op`
-	// stores: it changes with every change of the operation, and every
-	// instance computes the same one for the same change. It is not stored
-	// itself. Pass it back in ResumeOperation and AbandonOperation to act only
-	// on the operation as it was read. Empty in a validate_only response.
+	// Opaque value the server computes for the operation: it changes with
+	// every change of the operation, and every instance gives the same one for
+	// the same change. It is not stored. Pass it back in ResumeOperation and
+	// AbandonOperation to act only on the operation as it was read. Empty in a
+	// validate_only response.
 	Etag string `protobuf:"bytes,20,opt,name=etag,proto3" json:"etag,omitempty"`
 	// Request that created the operation.
 	//

@@ -289,7 +289,12 @@ func (s *actionServer) forward(ctx context.Context, l leader, method string, req
 			return nil, true, s.leaderAnswer(ctx, err, method, dc, node.Node)
 		}
 
-		return withEtag(resp), true, nil
+		// The leader computed the etag; one that did not is answered here.
+		if resp.GetEtag() == "" {
+			resp = withEtag(resp)
+		}
+
+		return resp, true, nil
 	}
 
 	return nil, true, leaderUnavailable(tried)

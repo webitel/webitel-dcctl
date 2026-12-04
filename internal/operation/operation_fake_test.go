@@ -472,21 +472,59 @@ func (f *fakeJournal) results(t dcctlv1.JournalEntry_Type) []dcctlv1.JournalEntr
 	return out
 }
 
-// fakePreflight answers every action with its verdict.
+// fakePreflight answers every action with its verdict. With copies it also
+// reads dcctl/op, as the preflight does, and fails op.interrupted of a resume
+// or an abandon of a finished operation.
 type fakePreflight struct {
 	mu       sync.Mutex
 	verdict  check.Verdict
 	requests []preflight.Request
+	copies   func(ctx context.Context) (coord.OpView, error)
 }
 
-func (f *fakePreflight) Run(_ context.Context, req preflight.Request) (check.Verdict, error) {
+func (f *fakePreflight) Evaluate(ctx context.Context, req preflight.Request) (preflight.Result, error) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
-
 	f.requests = append(f.requests, req)
+	res, copies := preflight.Result{Verdict: f.verdict}, f.copies
+	f.mu.Unlock()
 
-	return f.verdict, nil
+	if copies == nil {
+		return res, nil
+	}
+
+	view, err := copies(ctx)
+	if err != nil {
+		return preflight.Result{}, err
+	}
+
+	res.Operations = view
+
+	if req.Action != preflight.Resume && req.Action != preflight.Abandon {
+		return res, nil
+	}
+
+	if c := view.Of(operationName(req.Params.Operation)); c != nil && coord.Finished(c.Operation.GetState()) {
+		res.Verdict = check.Decide([]check.Check{{
+			ID: check.OpInterrupted, Result: check.Fail, Effect: check.Block, Detail: c.Operation.GetName() + " is finished",
+		}}, req.Confirmations)
+	}
+
+	return res, nil
 }
+
+// readCopies makes the preflight of w read the copies of dcctl/op.
+func (w *world) readCopies() {
+	w.preflight.copies = func(ctx context.Context) (coord.OpView, error) {
+		ops, err := coord.NewOpStore(w.kvs(), 3*time.Second, quietLog())
+		if err != nil {
+			return coord.OpView{}, err
+		}
+
+		return ops.Read(ctx)
+	}
+}
+
+func operationName(id string) string { return "operations/" + id }
 
 // fakeRecorder keeps what is recorded.
 type fakeRecorder struct {

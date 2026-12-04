@@ -2,7 +2,9 @@ package operation_test
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -61,29 +63,17 @@ func TestEtagOfReadBack(t *testing.T) {
 	assert.Equal(t, operation.Etag(op), operation.Etag(read))
 }
 
-func TestEtagChangesWithEveryStoredChange(t *testing.T) {
+func TestEtagChangesWithItsFields(t *testing.T) {
 	tests := []struct {
 		name   string
 		change func(op *dcctlv1.Operation)
 	}{
-		{"state", func(op *dcctlv1.Operation) { op.State = dcctlv1.Operation_RUNNING }},
+		{"name", func(op *dcctlv1.Operation) { op.Name = "operations/op2" }},
 		{"revision", func(op *dcctlv1.Operation) { op.Revision++ }},
 		{"update_time", func(op *dcctlv1.Operation) {
 			op.UpdateTime = timestamppb.New(op.GetUpdateTime().AsTime().Add(time.Nanosecond))
 		}},
-		{"end_time", func(op *dcctlv1.Operation) { op.EndTime = op.GetUpdateTime() }},
-		{"leader", func(op *dcctlv1.Operation) { op.Leader.Node = "node-b" }},
-		{"mode", func(op *dcctlv1.Operation) { op.Mode = dcctlv1.Operation_FORCED }},
-		{"confirmation", func(op *dcctlv1.Operation) { op.Confirmation.Isolation = true }},
-		{"error", func(op *dcctlv1.Operation) { op.Error = nil }},
-		{"step_state", func(op *dcctlv1.Operation) { op.Steps[1].State = dcctlv1.Operation_Step_RUNNING }},
-		{"step_detail", func(op *dcctlv1.Operation) { op.Steps[1].Detail = "demoting" }},
-		{"step_warning", func(op *dcctlv1.Operation) { op.Steps[0].Warnings = append(op.Steps[0].Warnings, "slow") }},
-		{"step_rollback", func(op *dcctlv1.Operation) { op.Steps[0].Rollback = dcctlv1.Operation_Step_ROLLBACK_DONE }},
-		{"check_fact", func(op *dcctlv1.Operation) {
-			op.Checks[0].Facts.Fields["lag_bytes"] = structpb.NewNumberValue(1)
-		}},
-		{"warning", func(op *dcctlv1.Operation) { op.Warnings = []string{"apps left without a redirect"} }},
+		{"state", func(op *dcctlv1.Operation) { op.State = dcctlv1.Operation_RUNNING }},
 	}
 
 	base := storedOp(t)
@@ -99,20 +89,81 @@ func TestEtagChangesWithEveryStoredChange(t *testing.T) {
 	}
 }
 
-func TestEtagIgnoresWhatIsNotStored(t *testing.T) {
+// Every save gives the operation the next revision, so every change the
+// engine writes has another etag, and the operation as written has the etag
+// of its copies.
+func TestEtagChangesWithEverySave(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		sub := e.Subscribe("")
+		defer sub.Close()
+
+		var tr trace
+
+		first, err := e.Start(t.Context(), switchPlan(
+			tr.step(dcctlv1.Operation_Step_APPS_STOP, "stop", nil),
+			tr.step(dcctlv1.Operation_Step_PATRONI_DEMOTE, "demote", nil),
+		))
+		require.NoError(t, err)
+
+		synctest.Wait()
+
+		seen := map[string]int64{}
+
+		var last *dcctlv1.Operation
+
+		for len(sub.C()) > 0 {
+			op := <-sub.C()
+			etag := operation.Etag(op)
+
+			rev, dup := seen[etag]
+			assert.False(t, dup, "revision %d has the etag of revision %d", op.GetRevision(), rev)
+
+			seen[etag], last = op.GetRevision(), op
+		}
+
+		require.NotNil(t, last)
+		assert.Greater(t, len(seen), 3, "the start, the steps and the end")
+		assert.Contains(t, seen, operation.Etag(first))
+		assert.Equal(t, dcctlv1.Operation_SUCCEEDED, last.GetState())
+		assert.Equal(t, w.etag(strings.TrimPrefix(first.GetName(), "operations/")), operation.Etag(last))
+	})
+}
+
+func TestEtagIgnoresOtherFields(t *testing.T) {
 	op := storedOp(t)
 	etag := operation.Etag(op)
 
-	t.Run("etag", func(t *testing.T) {
-		withEtag := proto.CloneOf(op)
-		withEtag.Etag = "Yt3mQ0bX9kLw2fRa"
+	tests := []struct {
+		name   string
+		change func(op *dcctlv1.Operation)
+	}{
+		{"etag", func(op *dcctlv1.Operation) { op.Etag = "Yt3mQ0bX9kLw2fRa" }},
+		{"step", func(op *dcctlv1.Operation) { op.Steps[1].Detail = "demoting" }},
+		{"check", func(op *dcctlv1.Operation) { op.Checks[0].Facts.Fields["lag_bytes"] = structpb.NewNumberValue(1) }},
+		{"confirmation", func(op *dcctlv1.Operation) { op.Confirmation.Isolation = true }},
+		{"leader", func(op *dcctlv1.Operation) { op.Leader.Node = "node-b" }},
+		{"error", func(op *dcctlv1.Operation) { op.Error = nil }},
+	}
 
-		assert.Equal(t, etag, operation.Etag(withEtag))
-	})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			changed := proto.CloneOf(op)
+			tt.change(changed)
 
-	// A newer dcctl keeps fields this one does not know in the copy, and the
-	// JSON of a copy may differ in spacing and order.
-	t.Run("unknown_fields_and_layout", func(t *testing.T) {
+			assert.Equal(t, etag, operation.Etag(changed))
+		})
+	}
+
+	// A newer dcctl keeps fields this one does not know in the copy.
+	t.Run("unknown_fields", func(t *testing.T) {
 		stored, err := kv.EncodeProto(op)
 		require.NoError(t, err)
 
@@ -153,6 +204,22 @@ func TestEtagOfCopies(t *testing.T) {
 	assert.NotEqual(t, a.Version, b.Version, "the KVs keep the copies at different indexes")
 	assert.Equal(t, operation.Etag(a.Operation), operation.Etag(b.Operation))
 	assert.Equal(t, operation.Etag(op), operation.Etag(a.Operation))
+}
+
+func TestCheckEtagIn(t *testing.T) {
+	present := func(name string, op *dcctlv1.Operation) coord.OpCopy {
+		return coord.OpCopy{Name: name, Status: coord.StatusPresent, Operation: op}
+	}
+
+	behind, ahead := interruptedOp("op1", 3), interruptedOp("op1", 9)
+	view := coord.OpView{Copies: []coord.OpCopy{present("dc_a", behind), present("dc_b", ahead)}}
+
+	require.NoError(t, operation.CheckEtagIn(view, "operations/op1", operation.Etag(ahead)))
+	require.NoError(t, operation.CheckEtagIn(view, "operations/op2", "Yt3mQ0bX9kLw2fRa"), "no copy holds it")
+
+	var mismatch *operation.EtagMismatchError
+	require.ErrorAs(t, operation.CheckEtagIn(view, "operations/op1", operation.Etag(behind)), &mismatch)
+	assert.Equal(t, int64(9), mismatch.Current.GetRevision())
 }
 
 func TestCheckEtag(t *testing.T) {

@@ -40,9 +40,11 @@ type AbandonRequest struct {
 // infrastructure, and returns it as written. Any instance may abandon any
 // operation, also one whose target datacenter is down.
 //
-// The preflight runs first, then the lock is taken for the operation and
-// released at the end. Under the lock, an operation found in no copy is
-// [*NotFoundError], one changed since the caller read it
+// The preflight runs first, and an operation that changed since the caller
+// read it, as the copies the preflight read show it, is refused with
+// [*EtagMismatchError] before its checks. Then the lock is taken for the
+// operation and released at the end. Under the lock, an operation found in no
+// copy is [*NotFoundError], one changed since the caller read it
 // [*EtagMismatchError], one in another state [*NotInterruptedError]. The new
 // generation of the operation is reverted to the one before when it is not
 // committed; one that voters which do not answer may hold is reverted only
@@ -61,18 +63,23 @@ func (e *Engine) Abandon(ctx context.Context, req AbandonRequest) (*dcctlv1.Oper
 
 	defer e.leave()
 
-	v, err := e.cfg.Preflight.Run(ctx, preflight.Request{
+	res, err := e.cfg.Preflight.Evaluate(ctx, preflight.Request{
 		Action: preflight.Abandon, Params: preflight.Params{Operation: req.Operation}, Confirmations: req.Confirmations,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("preflight: %w", err)
 	}
 
-	if err := answer.Refusal(v, nil, dcctlv1.Operation_MODE_UNSPECIFIED); err != nil {
+	name := operationName(req.Operation)
+
+	// As in Resume: a changed operation is refused as such, not by its checks.
+	if err := CheckEtagIn(res.Operations, name, req.Etag); err != nil {
 		return nil, err
 	}
 
-	name := operationName(req.Operation)
+	if err := answer.Refusal(res.Verdict, nil, dcctlv1.Operation_MODE_UNSPECIFIED); err != nil {
+		return nil, err
+	}
 
 	lk, err := e.cfg.Locker.Acquire(ctx, e.cfg.Self.lockHolder(req.Operation))
 	if err != nil {

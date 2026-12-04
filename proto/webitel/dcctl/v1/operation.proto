@@ -264,11 +264,11 @@ message Operation {
   // that run it in turn do not share a clock.
   int64 revision = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // Checksum of the operation, computed by the server from what `dcctl/op`
-  // stores: it changes with every change of the operation, and every
-  // instance computes the same one for the same change. It is not stored
-  // itself. Pass it back in ResumeOperation and AbandonOperation to act only
-  // on the operation as it was read. Empty in a validate_only response.
+  // Opaque value the server computes for the operation: it changes with
+  // every change of the operation, and every instance gives the same one for
+  // the same change. It is not stored. Pass it back in ResumeOperation and
+  // AbandonOperation to act only on the operation as it was read. Empty in a
+  // validate_only response.
   string etag = 20 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Request that created the operation.

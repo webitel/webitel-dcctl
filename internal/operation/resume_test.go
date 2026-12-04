@@ -884,10 +884,13 @@ func TestAbandonRefusesChangedOperation(t *testing.T) {
 	})
 }
 
+// A repeat of an abandon that succeeded is refused for the etag, not by the
+// preflight, which finds the operation finished.
 func TestAbandonRepeatRefused(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := newWorld(t)
 		w.setOp(interruptedOp("op1", 4))
+		w.readCopies()
 
 		e := w.engine(self)
 		stop := start(t, e)
@@ -913,6 +916,49 @@ func TestAbandonRepeatRefused(t *testing.T) {
 
 		assert.Equal(t, []string{"abandon"}, w.journal.events(dcctlv1.JournalEntry_OPERATION))
 		assert.Equal(t, abandoned.GetRevision(), w.op("dc_a").GetRevision())
+		assert.True(t, w.lockFree())
+	})
+}
+
+// A repeat of a resume after the operation succeeded is refused for the etag,
+// not by the preflight, which finds the operation finished.
+func TestResumeRepeatAfterSuccessRefused(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		w.setOp(interruptedOp("op1", 3))
+		w.readCopies()
+
+		var tr trace
+
+		w.resumers[dcctlv1.Operation_SWITCH] = resumerFunc(func(context.Context, *dcctlv1.Operation) ([]operation.Step, error) {
+			return switchSteps(&tr, map[string]bool{}), nil
+		})
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		resume := operation.ResumeRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}}
+
+		_, err := e.Resume(t.Context(), resume)
+		require.NoError(t, err)
+
+		synctest.Wait()
+
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, w.op("dc_a").GetState())
+
+		ran := len(tr.all())
+
+		_, err = e.Resume(t.Context(), resume)
+		current := requireEtagMismatch(t, err)
+		assert.Equal(t, dcctlv1.Operation_SUCCEEDED, current.GetState())
+
+		synctest.Wait()
+
+		assert.Len(t, tr.all(), ran, "no step runs again")
 		assert.True(t, w.lockFree())
 	})
 }
