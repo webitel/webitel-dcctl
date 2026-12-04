@@ -498,6 +498,22 @@ func TestViewOf(t *testing.T) {
 			want: "dc_b",
 		},
 		{
+			name: "higher_revision_of_finished_copies",
+			copies: []coord.OpCopy{
+				present("dc_a", revised(operation("1", dcctlv1.Operation_SUCCEEDED, "dc_a"), 9, time.Minute)),
+				present("dc_b", revised(operation("1", dcctlv1.Operation_ABANDONED, "dc_a"), 7, 3*time.Minute)),
+			},
+			want: "dc_a",
+		},
+		{
+			name: "latest_update_of_finished_copies_at_one_revision",
+			copies: []coord.OpCopy{
+				present("dc_a", revised(operation("1", dcctlv1.Operation_SUCCEEDED, "dc_a"), 7, time.Minute)),
+				present("dc_b", revised(operation("1", dcctlv1.Operation_ABANDONED, "dc_a"), 7, 3*time.Minute)),
+			},
+			want: "dc_b",
+		},
+		{
 			name: "finished_over_higher_revision",
 			copies: []coord.OpCopy{
 				present("dc_a", revised(operation("1", dcctlv1.Operation_RUNNING, "dc_a"), 9, time.Minute)),

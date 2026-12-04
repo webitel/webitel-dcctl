@@ -98,11 +98,12 @@ type OpView struct {
 }
 
 // Of returns the copy that answers for the operation name, nil when no copy
-// holds it: the latest updated copy that holds it finished, since a finished
-// operation never changes and an unfinished copy of it is stale; else the copy
-// whose change supersedes the others, see [Supersedes]. Revisions grow under
-// the compare-and-swap of every write, while the update times come from clocks
-// that are not in sync. Every reader of an operation picks its copy by Of, so
+// holds it: a copy that holds it finished, since a finished operation never
+// changes and an unfinished copy of it is stale; else any copy. Of several, the
+// one whose change supersedes the others, see [Supersedes], and of finished
+// copies of one revision the latest updated. Revisions grow under the
+// compare-and-swap of every write, while the update times come from clocks that
+// are not in sync. Every reader of an operation picks its copy by Of, so
 // the API, the status, the preflight and the engine see the same change.
 func (v OpView) Of(name string) *OpCopy {
 	if c := v.final(name); c != nil {
@@ -148,8 +149,9 @@ func (v OpView) Blocking() *OpCopy {
 	return nil
 }
 
-// final returns the copy that holds the operation name finished, the latest
-// updated of them; nil when none does.
+// final returns the copy that holds the operation name finished, the one that
+// supersedes the others, see [Supersedes], and of one revision the latest
+// updated; nil when none does.
 func (v OpView) final(name string) *OpCopy {
 	var out *OpCopy
 
@@ -160,7 +162,9 @@ func (v OpView) final(name string) *OpCopy {
 			continue
 		}
 
-		if out == nil || c.Operation.GetUpdateTime().AsTime().After(out.Operation.GetUpdateTime().AsTime()) {
+		if out == nil || Supersedes(c.Operation, out.Operation) ||
+			c.Operation.GetRevision() == out.Operation.GetRevision() &&
+				c.Operation.GetUpdateTime().AsTime().After(out.Operation.GetUpdateTime().AsTime()) {
 			out = c
 		}
 	}
