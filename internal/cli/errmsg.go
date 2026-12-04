@@ -187,13 +187,13 @@ func describeEtagMismatch(b *strings.Builder, st *status.Status) {
 	}
 
 	if cur == nil {
-		fmt.Fprintf(b, "%s [%s]; review the operation and run the command again", st.Message(), errinfo.ReasonEtagMismatch)
+		fmt.Fprintf(b, "%s; review the operation and run the command again [%s]", st.Message(), errinfo.ReasonEtagMismatch)
 
 		return
 	}
 
-	fmt.Fprintf(b, "operation %s changed since it was read: now %s (revision %d); review it and run the command again",
-		shortName(cur.GetName()), cur.GetState(), cur.GetRevision())
+	fmt.Fprintf(b, "operation %s changed: now %s (revision %d); review it and run the command again [%s]",
+		shortName(cur.GetName()), cur.GetState(), cur.GetRevision(), errinfo.ReasonEtagMismatch)
 }
 
 func confirmationFlag(kind string) string {
@@ -235,14 +235,16 @@ func errorJSON(err error) string {
 			}
 		}
 
-		for _, d := range st.Details() {
-			op, ok := d.(*dcctlv1.Operation)
-			if !ok || info == nil || info.GetReason() != string(errinfo.ReasonEtagMismatch) {
-				continue
-			}
+		if info != nil && info.GetReason() == string(errinfo.ReasonEtagMismatch) {
+			for _, d := range st.Details() {
+				op, ok := d.(*dcctlv1.Operation)
+				if !ok {
+					continue
+				}
 
-			if raw, mErr := (protojson.MarshalOptions{UseProtoNames: true}).Marshal(op); mErr == nil {
-				body["operation"] = json.RawMessage(raw)
+				if raw, mErr := (protojson.MarshalOptions{UseProtoNames: true}).Marshal(op); mErr == nil {
+					body["operation"] = json.RawMessage(raw)
+				}
 			}
 		}
 

@@ -663,7 +663,7 @@ func TestAbandonLostVoters(t *testing.T) {
 		iso := isolationCheck(nil)
 		e := setup(t, "", refused(asks(), iso), answer(done))
 
-		res := e.run("abandon", "op7", "--yes", "--confirm-isolation", "--confirm-lost-voters")
+		res := e.run("abandon", "op7", "--yes", "--confirm-isolation", "--confirm-lost-voters", "--etag", "reviewed")
 
 		require.Equal(t, ExitOK, res.code, res.stderr)
 

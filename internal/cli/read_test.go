@@ -159,6 +159,7 @@ func TestOperationsGet(t *testing.T) {
 	e.api.getOperation = func(r *dcctlv1.GetOperationRequest) (*dcctlv1.Operation, error) {
 		op := testOperation(shortName(r.GetName()), dcctlv1.Operation_FAILED)
 		op.Error = &dcctlv1.OperationError{Reason: "STEP_FAILED", Detail: "patroni did not answer"}
+		op.Etag = "h2Ydm-pbp8TLvwnc"
 		op.Warnings = []string{"dc_c was not repointed"}
 		op.Checks = []*dcctlv1.Check{testCheck("coord.lock_free", dcctlv1.Check_PASS, dcctlv1.Check_BLOCK, "the lock is free")}
 		op.Steps[0].Rollback = dcctlv1.Operation_Step_ROLLBACK_DONE

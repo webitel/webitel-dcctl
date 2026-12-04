@@ -69,6 +69,9 @@ type plan struct {
 	// fromStatus is set from the spec of the command: its request is built from
 	// the status of this run, so a repeat in another run may differ.
 	fromStatus bool
+	// etag is what resume and abandon send, to say it in the hint of a call whose
+	// outcome is not known.
+	etag string
 	// idempotent is set when the request carries a request_id, so a call that
 	// failed on the way can be repeated.
 	idempotent bool
@@ -653,6 +656,11 @@ func (s *session) start(ctx context.Context, p plan, conf *dcctlv1.Confirmation,
 		unknown := ctx.Err() != nil || retryable(err) || status.Code(err) == codes.Canceled
 		if !unknown {
 			return nil, err
+		}
+
+		if p.etag != "" {
+			return nil, withHint(err, "the action may have been done: repeat the command with --%s %s; "+
+				"it is refused if the action was done", flagEtag, p.etag)
 		}
 
 		if !p.idempotent {
