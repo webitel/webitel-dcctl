@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/collect"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 	"github.com/webitel/webitel-dcctl/internal/source/consul"
@@ -824,6 +826,9 @@ func TestOpCopiesRead(t *testing.T) {
 		want     check.Result
 		unread   []string
 		statuses map[string]any
+		// invalid is a copy that cannot be decoded, which refuses a resume as another
+		// operation first: its op.copies_read is skipped.
+		invalid bool
 	}{
 		{name: "all_read", snap: withOp(op, nil), want: check.Pass},
 		{name: "absent_is_read", snap: withOp(op, func(s *collect.Snapshot) { s.Voters[0].KV.Data.Op = nil }), want: check.Pass},
@@ -848,7 +853,7 @@ func TestOpCopiesRead(t *testing.T) {
 		},
 		{
 			name: "invalid", snap: withOp(op, invalid),
-			want: check.Fail, unread: []string{dcA}, statuses: map[string]any{dcA: "invalid"},
+			want: check.Fail, unread: []string{dcA}, statuses: map[string]any{dcA: "invalid"}, invalid: true,
 		},
 		{
 			name: "sorted",
@@ -863,6 +868,7 @@ func TestOpCopiesRead(t *testing.T) {
 				return s
 			},
 			want: check.Fail, unread: []string{dcA, dcC}, statuses: map[string]any{dcA: "invalid", dcC: "unreachable"},
+			invalid: true,
 		},
 	}
 
@@ -873,8 +879,16 @@ func TestOpCopiesRead(t *testing.T) {
 				require.NoError(t, err)
 
 				c := find(t, cs, check.OpCopiesRead, "")
-				assert.Equal(t, tt.want, c.Result, c.Detail)
 				assert.Equal(t, check.Confirm, c.Effect)
+
+				if tt.invalid && action == Resume {
+					assert.Equal(t, check.Skip, c.Result, c.Detail)
+					assert.Equal(t, check.Fail, find(t, cs, check.CoordNoOtherOperation, "").Result)
+
+					continue
+				}
+
+				assert.Equal(t, tt.want, c.Result, c.Detail)
 				assert.Equal(t, check.ConfirmUnreadOperationCopies, c.Confirmation)
 				assert.Equal(t, tt.unread, c.UnreadCopies)
 				assert.Equal(t, strs(tt.unread), c.Facts["unread"])
@@ -978,6 +992,36 @@ func TestNoOtherOperation(t *testing.T) {
 			assert.Equal(t, tt.facts, c.Facts)
 			requireStruct(t, c)
 		})
+	}
+}
+
+// A resume with a copy that cannot be decoded is refused as OPERATION_RUNNING, as the
+// engine refuses it, without asking for a confirmation it would not take.
+func TestResumeWithInvalidCopyAsksNoConfirmation(t *testing.T) {
+	s := withOp(operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB), func(s *collect.Snapshot) {
+		s.Voters[0].KV.Data.Op = &consul.KVEntry{Key: kv.OpKey, Value: []byte("{")}
+	})(t)
+
+	cs, err := Checks(newInput(s, Resume, Params{Operation: "op-2"}))
+	require.NoError(t, err)
+
+	v := check.Decide(cs, check.Confirmations{UnreadCopies: []string{dcA}})
+	assert.Equal(t, check.Blocked, v.Outcome)
+	assert.Empty(t, v.Unconfirmed)
+
+	st, ok := errinfo.Status(answer.Refusal(v, nil, dcctlv1.Operation_MODE_UNSPECIFIED))
+	require.True(t, ok)
+
+	for _, d := range st.Details() {
+		if info, ok := d.(*errdetails.ErrorInfo); ok {
+			assert.Equal(t, string(errinfo.ReasonOperationRunning), info.GetReason())
+		}
+
+		if pf, ok := d.(*errdetails.PreconditionFailure); ok {
+			for _, viol := range pf.GetViolations() {
+				assert.NotEqual(t, "confirmation", viol.GetType())
+			}
+		}
 	}
 }
 

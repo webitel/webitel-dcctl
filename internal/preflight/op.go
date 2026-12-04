@@ -828,6 +828,18 @@ func NoOtherOperation(view coord.OpView, name string) check.Check {
 	return c.pass("no other operation is running or interrupted", nil)
 }
 
+// resumeCopiesRead is op.copies_read of a resume, skipped when other, its
+// coord.no_other_operation, fails: the engine refuses the resume for that first, so no
+// confirmation would let it through, as for a copy that cannot be decoded.
+func (in *Input) resumeCopiesRead(other check.Check) check.Check {
+	if other.Result != check.Pass {
+		return confirm(check.OpCopiesRead, check.ConfirmUnreadOperationCopies, "").
+			skip("another operation may be in a copy of " + kv.OpKey + ", which refuses the resume first")
+	}
+
+	return in.opCopiesRead()
+}
+
 func (in *Input) noOtherOperation() check.Check {
 	return NoOtherOperation(status.Operations(in.Snapshot), "operations/"+in.Params.Operation)
 }
