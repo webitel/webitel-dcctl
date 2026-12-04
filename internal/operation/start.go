@@ -48,10 +48,12 @@ func (e *Engine) Start(ctx context.Context, p Plan) (*dcctlv1.Operation, error) 
 		return nil, fmt.Errorf("operation plan: %w", err)
 	}
 
-	v, err := e.cfg.Preflight.Run(ctx, p.Preflight)
+	res, err := e.cfg.Preflight.Evaluate(ctx, p.Preflight)
 	if err != nil {
 		return nil, fmt.Errorf("preflight: %w", err)
 	}
+
+	v := res.Verdict
 
 	if err := answer.Refusal(v, p.Pending(), p.Mode); err != nil {
 		return nil, err

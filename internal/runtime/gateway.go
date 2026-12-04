@@ -130,6 +130,8 @@ func errorBody(st *status.Status) *dcctlv1.Error {
 			}
 		case *dcctlv1.Preflight:
 			body.Preflight = d
+		case *dcctlv1.Operation:
+			body.Operation = d
 		}
 	}
 

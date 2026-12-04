@@ -207,7 +207,8 @@ service DatacenterService {
               '"type":"PATRONI_DEMOTE","datacenter":"datacenters/dc_a","state":"PENDING"},{"index":3,'
               '"type":"GENERATION","state":"PENDING","point_of_no_return":true}],'
               '"request_id":"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40","create_time":"2026-11-23T10:15:01Z",'
-              '"update_time":"2026-11-23T10:15:04Z","switch_datacenter":{"name":"datacenters/dc_b",'
+              '"update_time":"2026-11-23T10:15:04Z","etag":"h2Ydm-pbp8TLvwnc",'
+              '"switch_datacenter":{"name":"datacenters/dc_b",'
               '"request_id":"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40"}}'
           }
         }

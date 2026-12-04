@@ -20,6 +20,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/collect"
 	"github.com/webitel/webitel-dcctl/internal/config"
+	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/source/nomad"
 	"github.com/webitel/webitel-dcctl/internal/status"
 )
@@ -83,6 +84,8 @@ type Result struct {
 	Verdict check.Verdict
 	// Status is the state the checks were decided on; a scenario plans the action on it.
 	Status status.Status
+	// Operations are the copies of dcctl/op the checks read.
+	Operations coord.OpView
 }
 
 // Run collects every source anew, plans the managed jobs the action starts and decides
@@ -122,7 +125,9 @@ func (r *Runner) Evaluate(ctx context.Context, req Request) (Result, error) {
 		return Result{}, err
 	}
 
-	return Result{Verdict: check.Decide(checks, req.Confirmations), Status: in.Status}, nil
+	return Result{
+		Verdict: check.Decide(checks, req.Confirmations), Status: in.Status, Operations: status.Operations(snap),
+	}, nil
 }
 
 // plan plans the jobs of every datacenter at once. A plan that fails or does not finish

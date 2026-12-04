@@ -235,11 +235,10 @@ type ResumeOperationRequest struct {
 	Confirmation *Confirmation `protobuf:"bytes,2,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// Run the preflight only.
 	ValidateOnly bool `protobuf:"varint,3,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`
-	// Idempotency key, UUID v4. A repeat with the same body returns the
-	// operation; with another body it fails with REQUEST_ID_MISMATCH. The
-	// server does not serve it yet: a request with it, other than
-	// validate_only, is answered UNIMPLEMENTED.
-	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// Etag of the operation as the caller read it, Operation.etag. The resume
+	// fails with ABORTED, reason ETAG_MISMATCH, when the operation changed
+	// since, also with validate_only.
+	Etag          string `protobuf:"bytes,4,opt,name=etag,proto3" json:"etag,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -295,9 +294,9 @@ func (x *ResumeOperationRequest) GetValidateOnly() bool {
 	return false
 }
 
-func (x *ResumeOperationRequest) GetRequestId() string {
+func (x *ResumeOperationRequest) GetEtag() string {
 	if x != nil {
-		return x.RequestId
+		return x.Etag
 	}
 	return ""
 }
@@ -345,11 +344,10 @@ type AbandonOperationRequest struct {
 	Confirmation *Confirmation `protobuf:"bytes,2,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// Run the preflight only.
 	ValidateOnly bool `protobuf:"varint,3,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`
-	// Idempotency key, UUID v4. A repeat with the same body returns the
-	// operation; with another body it fails with REQUEST_ID_MISMATCH. The
-	// server does not serve it yet: a request with it, other than
-	// validate_only, is answered UNIMPLEMENTED.
-	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// Etag of the operation as the caller read it, Operation.etag. The abandon
+	// fails with ABORTED, reason ETAG_MISMATCH, when the operation changed
+	// since, also with validate_only.
+	Etag          string `protobuf:"bytes,4,opt,name=etag,proto3" json:"etag,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -405,9 +403,9 @@ func (x *AbandonOperationRequest) GetValidateOnly() bool {
 	return false
 }
 
-func (x *AbandonOperationRequest) GetRequestId() string {
+func (x *AbandonOperationRequest) GetEtag() string {
 	if x != nil {
-		return x.RequestId
+		return x.Etag
 	}
 	return ""
 }
@@ -416,7 +414,7 @@ var File_webitel_dcctl_v1_operation_service_proto protoreflect.FileDescriptor
 
 const file_webitel_dcctl_v1_operation_service_proto_rawDesc = "" +
 	"\n" +
-	"(webitel/dcctl/v1/operation_service.proto\x12\x10webitel.dcctl.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x1dwebitel/dcctl/v1/common.proto\x1a webitel/dcctl/v1/operation.proto\"q\n" +
+	"(webitel/dcctl/v1/operation_service.proto\x12\x10webitel.dcctl.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x1dwebitel/dcctl/v1/common.proto\x1a webitel/dcctl/v1/operation.proto\"q\n" +
 	"\x15ListOperationsRequest\x12+\n" +
 	"\tpage_size\x18\x01 \x01(\x05B\x0e\xe2A\x01\x01\xbaH\a\x1a\x05\x18\xf4\x03(\x00R\bpageSize\x12+\n" +
 	"\n" +
@@ -431,26 +429,24 @@ const file_webitel_dcctl_v1_operation_service_proto_rawDesc = "" +
 	"\x1bdcctl.webitel.com/Operation\xbaH&r$2\"^operations/[A-Za-z0-9._-]{1,128}$R\x04name\"z\n" +
 	"\x15WatchOperationRequest\x12a\n" +
 	"\x04name\x18\x01 \x01(\tBM\xe2A\x01\x02\xfaA\x1d\n" +
-	"\x1bdcctl.webitel.com/Operation\xbaH&r$2\"^operations/[A-Za-z0-9._-]{1,128}$R\x04name\"\xb2\x02\n" +
+	"\x1bdcctl.webitel.com/Operation\xbaH&r$2\"^operations/[A-Za-z0-9._-]{1,128}$R\x04name\"\x94\x02\n" +
 	"\x16ResumeOperationRequest\x12a\n" +
 	"\x04name\x18\x01 \x01(\tBM\xe2A\x01\x02\xfaA\x1d\n" +
 	"\x1bdcctl.webitel.com/Operation\xbaH&r$2\"^operations/[A-Za-z0-9._-]{1,128}$R\x04name\x12H\n" +
 	"\fconfirmation\x18\x02 \x01(\v2\x1e.webitel.dcctl.v1.ConfirmationB\x04\xe2A\x01\x01R\fconfirmation\x12)\n" +
-	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\x12@\n" +
-	"\n" +
-	"request_id\x18\x04 \x01(\tB!\x92A\a\xa2\x02\x04uuid\xe2A\x01\x01\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\"\xb3\x02\n" +
+	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\x12\"\n" +
+	"\x04etag\x18\x04 \x01(\tB\x0e\xe2A\x01\x02\xbaH\a\xc8\x01\x01r\x02\x18@R\x04etag\"\x95\x02\n" +
 	"\x17AbandonOperationRequest\x12a\n" +
 	"\x04name\x18\x01 \x01(\tBM\xe2A\x01\x02\xfaA\x1d\n" +
 	"\x1bdcctl.webitel.com/Operation\xbaH&r$2\"^operations/[A-Za-z0-9._-]{1,128}$R\x04name\x12H\n" +
 	"\fconfirmation\x18\x02 \x01(\v2\x1e.webitel.dcctl.v1.ConfirmationB\x04\xe2A\x01\x01R\fconfirmation\x12)\n" +
-	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\x12@\n" +
-	"\n" +
-	"request_id\x18\x04 \x01(\tB!\x92A\a\xa2\x02\x04uuid\xe2A\x01\x01\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId2\xabT\n" +
-	"\x10OperationService\x12\xf3\x16\n" +
-	"\x0eListOperations\x12'.webitel.dcctl.v1.ListOperationsRequest\x1a(.webitel.dcctl.v1.ListOperationsResponse\"\x8d\x16\x92A\xf3\x15J\x8e\x11\n" +
-	"\x03200\x12\x86\x11\n" +
-	"\x19Operations, newest first.\"\xe8\x10\n" +
-	"\x10application/json\x12\xd3\x10{\"operations\":[{\"name\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\",\"type\":\"SWITCH\",\"state\":\"RUNNING\",\"target\":\"datacenters/dc_b\",\"initiator\":{\"user\":\"support\",\"address\":\"10.1.0.15\",\"instance\":{\"node\":\"dcctl-a1\",\"datacenter\":\"datacenters/dc_a\",\"address\":\"10.1.0.81:10023\"}},\"leader\":{\"node\":\"dcctl-b1\",\"datacenter\":\"datacenters/dc_b\",\"address\":\"10.2.0.81:10023\"},\"mode\":\"QUORUM\",\"previous_generation\":\"7\",\"new_generation\":\"8\",\"checks\":[{\"id\":\"coord.lock_free\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"detail\":\"the lock is free\",\"facts\":{\"unreachable\":[]}},{\"id\":\"patroni.target_lag\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"datacenter\":\"datacenters/dc_b\",\"detail\":\"dc_b lags 0 bytes\",\"facts\":{\"lag_bytes\":0,\"limit_bytes\":1048576}}],\"steps\":[{\"type\":\"APPS_PREFLIGHT\",\"state\":\"SUCCEEDED\",\"start_time\":\"2026-11-23T10:15:02Z\",\"end_time\":\"2026-11-23T10:15:04Z\"},{\"index\":1,\"type\":\"APPS_STOP\",\"stage\":3,\"datacenter\":\"datacenters/dc_a\",\"state\":\"RUNNING\",\"start_time\":\"2026-11-23T10:15:04Z\",\"detail\":\"stopping 1 of 3 jobs\"},{\"index\":2,\"type\":\"PATRONI_DEMOTE\",\"datacenter\":\"datacenters/dc_a\",\"state\":\"PENDING\"},{\"index\":3,\"type\":\"GENERATION\",\"state\":\"PENDING\",\"point_of_no_return\":true}],\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\",\"create_time\":\"2026-11-23T10:15:01Z\",\"update_time\":\"2026-11-23T10:15:04Z\",\"switch_datacenter\":{\"name\":\"datacenters/dc_b\",\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\"}},{\"name\":\"operations/4e2a7d10-93c6-4b8f-a1d2-7c5e9f0b3a61\",\"type\":\"DEMOTE\",\"state\":\"SUCCEEDED\",\"target\":\"datacenters/dc_a\",\"initiator\":{\"user\":\"support\",\"address\":\"10.2.0.15\",\"instance\":{\"node\":\"dcctl-b1\",\"datacenter\":\"datacenters/dc_b\",\"address\":\"10.2.0.81:10023\"}},\"leader\":{\"node\":\"dcctl-a1\",\"datacenter\":\"datacenters/dc_a\",\"address\":\"10.1.0.81:10023\"},\"mode\":\"QUORUM\",\"previous_generation\":\"6\",\"new_generation\":\"6\",\"steps\":[{\"type\":\"PATRONI_DEMOTE\",\"datacenter\":\"datacenters/dc_a\",\"state\":\"SUCCEEDED\",\"start_time\":\"2026-11-22T08:01:10Z\",\"end_time\":\"2026-11-22T08:01:40Z\"}],\"create_time\":\"2026-11-22T08:01:09Z\",\"update_time\":\"2026-11-22T08:01:40Z\",\"end_time\":\"2026-11-22T08:01:40Z\",\"demote_datacenter\":{\"name\":\"datacenters/dc_a\"}}]}J\xca\x02\n" +
+	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\x12\"\n" +
+	"\x04etag\x18\x04 \x01(\tB\x0e\xe2A\x01\x02\xbaH\a\xc8\x01\x01r\x02\x18@R\x04etag2\xe3Z\n" +
+	"\x10OperationService\x12\xa7\x17\n" +
+	"\x0eListOperations\x12'.webitel.dcctl.v1.ListOperationsRequest\x1a(.webitel.dcctl.v1.ListOperationsResponse\"\xc1\x16\x92A\xa7\x16J\xc2\x11\n" +
+	"\x03200\x12\xba\x11\n" +
+	"\x19Operations, newest first.\"\x9c\x11\n" +
+	"\x10application/json\x12\x87\x11{\"operations\":[{\"name\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\",\"type\":\"SWITCH\",\"state\":\"RUNNING\",\"target\":\"datacenters/dc_b\",\"initiator\":{\"user\":\"support\",\"address\":\"10.1.0.15\",\"instance\":{\"node\":\"dcctl-a1\",\"datacenter\":\"datacenters/dc_a\",\"address\":\"10.1.0.81:10023\"}},\"leader\":{\"node\":\"dcctl-b1\",\"datacenter\":\"datacenters/dc_b\",\"address\":\"10.2.0.81:10023\"},\"mode\":\"QUORUM\",\"previous_generation\":\"7\",\"new_generation\":\"8\",\"checks\":[{\"id\":\"coord.lock_free\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"detail\":\"the lock is free\",\"facts\":{\"unreachable\":[]}},{\"id\":\"patroni.target_lag\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"datacenter\":\"datacenters/dc_b\",\"detail\":\"dc_b lags 0 bytes\",\"facts\":{\"lag_bytes\":0,\"limit_bytes\":1048576}}],\"steps\":[{\"type\":\"APPS_PREFLIGHT\",\"state\":\"SUCCEEDED\",\"start_time\":\"2026-11-23T10:15:02Z\",\"end_time\":\"2026-11-23T10:15:04Z\"},{\"index\":1,\"type\":\"APPS_STOP\",\"stage\":3,\"datacenter\":\"datacenters/dc_a\",\"state\":\"RUNNING\",\"start_time\":\"2026-11-23T10:15:04Z\",\"detail\":\"stopping 1 of 3 jobs\"},{\"index\":2,\"type\":\"PATRONI_DEMOTE\",\"datacenter\":\"datacenters/dc_a\",\"state\":\"PENDING\"},{\"index\":3,\"type\":\"GENERATION\",\"state\":\"PENDING\",\"point_of_no_return\":true}],\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\",\"create_time\":\"2026-11-23T10:15:01Z\",\"update_time\":\"2026-11-23T10:15:04Z\",\"etag\":\"h2Ydm-pbp8TLvwnc\",\"switch_datacenter\":{\"name\":\"datacenters/dc_b\",\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\"}},{\"name\":\"operations/4e2a7d10-93c6-4b8f-a1d2-7c5e9f0b3a61\",\"type\":\"DEMOTE\",\"state\":\"SUCCEEDED\",\"target\":\"datacenters/dc_a\",\"initiator\":{\"user\":\"support\",\"address\":\"10.2.0.15\",\"instance\":{\"node\":\"dcctl-b1\",\"datacenter\":\"datacenters/dc_b\",\"address\":\"10.2.0.81:10023\"}},\"leader\":{\"node\":\"dcctl-a1\",\"datacenter\":\"datacenters/dc_a\",\"address\":\"10.1.0.81:10023\"},\"mode\":\"QUORUM\",\"previous_generation\":\"6\",\"new_generation\":\"6\",\"steps\":[{\"type\":\"PATRONI_DEMOTE\",\"datacenter\":\"datacenters/dc_a\",\"state\":\"SUCCEEDED\",\"start_time\":\"2026-11-22T08:01:10Z\",\"end_time\":\"2026-11-22T08:01:40Z\"}],\"create_time\":\"2026-11-22T08:01:09Z\",\"update_time\":\"2026-11-22T08:01:40Z\",\"end_time\":\"2026-11-22T08:01:40Z\",\"etag\":\"lKjfqRmDf8GIQP4V\",\"demote_datacenter\":{\"name\":\"datacenters/dc_a\"}}]}J\xca\x02\n" +
 	"\x03400\x12\xc2\x02\n" +
 	")Invalid request: `dcctl.request.invalid`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xf7\x01\n" +
@@ -458,13 +454,12 @@ const file_webitel_dcctl_v1_operation_service_proto_rawDesc = "" +
 	"\x03503\x12\x8a\x02\n" +
 	":No copy of `dcctl/op` is readable: `dcctl.kv.unavailable`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xae\x01\n" +
-	"\x10application/json\x12\x99\x01{\"id\":\"dcctl.kv.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"no copy of dcctl/op is readable\",\"metadata\":{\"datacenters\":\"dc_a,dc_b\"}}\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/operations\x12\xe1\x13\n" +
-	"\fGetOperation\x12%.webitel.dcctl.v1.GetOperationRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\x8c\x13\x92A\xe2\x12J\x95\v\n" +
-	"\x03200\x12\x8d\v\n" +
-	"\x0eThe operation.\"\xfa\n" +
-	"\n" +
-	"\x10application/json\x12\xe5\n" +
-	"{\"name\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\",\"type\":\"SWITCH\",\"state\":\"RUNNING\",\"target\":\"datacenters/dc_b\",\"initiator\":{\"user\":\"support\",\"address\":\"10.1.0.15\",\"instance\":{\"node\":\"dcctl-a1\",\"datacenter\":\"datacenters/dc_a\",\"address\":\"10.1.0.81:10023\"}},\"leader\":{\"node\":\"dcctl-b1\",\"datacenter\":\"datacenters/dc_b\",\"address\":\"10.2.0.81:10023\"},\"mode\":\"QUORUM\",\"previous_generation\":\"7\",\"new_generation\":\"8\",\"checks\":[{\"id\":\"coord.lock_free\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"detail\":\"the lock is free\",\"facts\":{\"unreachable\":[]}},{\"id\":\"patroni.target_lag\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"datacenter\":\"datacenters/dc_b\",\"detail\":\"dc_b lags 0 bytes\",\"facts\":{\"lag_bytes\":0,\"limit_bytes\":1048576}}],\"steps\":[{\"type\":\"APPS_PREFLIGHT\",\"state\":\"SUCCEEDED\",\"start_time\":\"2026-11-23T10:15:02Z\",\"end_time\":\"2026-11-23T10:15:04Z\"},{\"index\":1,\"type\":\"APPS_STOP\",\"stage\":3,\"datacenter\":\"datacenters/dc_a\",\"state\":\"RUNNING\",\"start_time\":\"2026-11-23T10:15:04Z\",\"detail\":\"stopping 1 of 3 jobs\"},{\"index\":2,\"type\":\"PATRONI_DEMOTE\",\"datacenter\":\"datacenters/dc_a\",\"state\":\"PENDING\"},{\"index\":3,\"type\":\"GENERATION\",\"state\":\"PENDING\",\"point_of_no_return\":true}],\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\",\"create_time\":\"2026-11-23T10:15:01Z\",\"update_time\":\"2026-11-23T10:15:04Z\",\"switch_datacenter\":{\"name\":\"datacenters/dc_b\",\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\"}}J\xc6\x02\n" +
+	"\x10application/json\x12\x99\x01{\"id\":\"dcctl.kv.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"no copy of dcctl/op is readable\",\"metadata\":{\"datacenters\":\"dc_a,dc_b\"}}\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/operations\x12\xfb\x13\n" +
+	"\fGetOperation\x12%.webitel.dcctl.v1.GetOperationRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\xa6\x13\x92A\xfc\x12J\xaf\v\n" +
+	"\x03200\x12\xa7\v\n" +
+	"\x0eThe operation.\"\x94\v\n" +
+	"\x10application/json\x12\xff\n" +
+	"{\"name\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\",\"type\":\"SWITCH\",\"state\":\"RUNNING\",\"target\":\"datacenters/dc_b\",\"initiator\":{\"user\":\"support\",\"address\":\"10.1.0.15\",\"instance\":{\"node\":\"dcctl-a1\",\"datacenter\":\"datacenters/dc_a\",\"address\":\"10.1.0.81:10023\"}},\"leader\":{\"node\":\"dcctl-b1\",\"datacenter\":\"datacenters/dc_b\",\"address\":\"10.2.0.81:10023\"},\"mode\":\"QUORUM\",\"previous_generation\":\"7\",\"new_generation\":\"8\",\"checks\":[{\"id\":\"coord.lock_free\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"detail\":\"the lock is free\",\"facts\":{\"unreachable\":[]}},{\"id\":\"patroni.target_lag\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"datacenter\":\"datacenters/dc_b\",\"detail\":\"dc_b lags 0 bytes\",\"facts\":{\"lag_bytes\":0,\"limit_bytes\":1048576}}],\"steps\":[{\"type\":\"APPS_PREFLIGHT\",\"state\":\"SUCCEEDED\",\"start_time\":\"2026-11-23T10:15:02Z\",\"end_time\":\"2026-11-23T10:15:04Z\"},{\"index\":1,\"type\":\"APPS_STOP\",\"stage\":3,\"datacenter\":\"datacenters/dc_a\",\"state\":\"RUNNING\",\"start_time\":\"2026-11-23T10:15:04Z\",\"detail\":\"stopping 1 of 3 jobs\"},{\"index\":2,\"type\":\"PATRONI_DEMOTE\",\"datacenter\":\"datacenters/dc_a\",\"state\":\"PENDING\"},{\"index\":3,\"type\":\"GENERATION\",\"state\":\"PENDING\",\"point_of_no_return\":true}],\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\",\"create_time\":\"2026-11-23T10:15:01Z\",\"update_time\":\"2026-11-23T10:15:04Z\",\"etag\":\"h2Ydm-pbp8TLvwnc\",\"switch_datacenter\":{\"name\":\"datacenters/dc_b\",\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\"}}J\xc6\x02\n" +
 	"\x03400\x12\xbe\x02\n" +
 	")Invalid request: `dcctl.request.invalid`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xf3\x01\n" +
@@ -476,12 +471,11 @@ const file_webitel_dcctl_v1_operation_service_proto_rawDesc = "" +
 	"\x03503\x12\xd9\x02\n" +
 	"nThe operation is not found, but a copy of `dcctl/op` that may hold it is not readable: `dcctl.kv.unavailable`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xc9\x01\n" +
-	"\x10application/json\x12\xb4\x01{\"id\":\"dcctl.kv.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the operation may be in a copy of dcctl/op that is not readable\",\"metadata\":{\"datacenters\":\"dc_b\"}}\xdaA\x04name\x82\xd3\xe4\x93\x02\x19\x12\x17/v1/{name=operations/*}\x12\xfc\x13\n" +
-	"\x0eWatchOperation\x12'.webitel.dcctl.v1.WatchOperationRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\xa1\x13\x92A\xf8\x12J\xab\v\n" +
-	"\x03200\x12\xa3\v\n" +
-	"\x19One JSON line per change.\"\x85\v\n" +
-	"\x10application/json\x12\xf0\n" +
-	"{\"result\":{\"name\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\",\"type\":\"SWITCH\",\"state\":\"RUNNING\",\"target\":\"datacenters/dc_b\",\"initiator\":{\"user\":\"support\",\"address\":\"10.1.0.15\",\"instance\":{\"node\":\"dcctl-a1\",\"datacenter\":\"datacenters/dc_a\",\"address\":\"10.1.0.81:10023\"}},\"leader\":{\"node\":\"dcctl-b1\",\"datacenter\":\"datacenters/dc_b\",\"address\":\"10.2.0.81:10023\"},\"mode\":\"QUORUM\",\"previous_generation\":\"7\",\"new_generation\":\"8\",\"checks\":[{\"id\":\"coord.lock_free\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"detail\":\"the lock is free\",\"facts\":{\"unreachable\":[]}},{\"id\":\"patroni.target_lag\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"datacenter\":\"datacenters/dc_b\",\"detail\":\"dc_b lags 0 bytes\",\"facts\":{\"lag_bytes\":0,\"limit_bytes\":1048576}}],\"steps\":[{\"type\":\"APPS_PREFLIGHT\",\"state\":\"SUCCEEDED\",\"start_time\":\"2026-11-23T10:15:02Z\",\"end_time\":\"2026-11-23T10:15:04Z\"},{\"index\":1,\"type\":\"APPS_STOP\",\"stage\":3,\"datacenter\":\"datacenters/dc_a\",\"state\":\"RUNNING\",\"start_time\":\"2026-11-23T10:15:04Z\",\"detail\":\"stopping 1 of 3 jobs\"},{\"index\":2,\"type\":\"PATRONI_DEMOTE\",\"datacenter\":\"datacenters/dc_a\",\"state\":\"PENDING\"},{\"index\":3,\"type\":\"GENERATION\",\"state\":\"PENDING\",\"point_of_no_return\":true}],\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\",\"create_time\":\"2026-11-23T10:15:01Z\",\"update_time\":\"2026-11-23T10:15:04Z\",\"switch_datacenter\":{\"name\":\"datacenters/dc_b\",\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\"}}}J\xc6\x02\n" +
+	"\x10application/json\x12\xb4\x01{\"id\":\"dcctl.kv.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the operation may be in a copy of dcctl/op that is not readable\",\"metadata\":{\"datacenters\":\"dc_b\"}}\xdaA\x04name\x82\xd3\xe4\x93\x02\x19\x12\x17/v1/{name=operations/*}\x12\x96\x14\n" +
+	"\x0eWatchOperation\x12'.webitel.dcctl.v1.WatchOperationRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\xbb\x13\x92A\x92\x13J\xc5\v\n" +
+	"\x03200\x12\xbd\v\n" +
+	"\x19One JSON line per change.\"\x9f\v\n" +
+	"\x10application/json\x12\x8a\v{\"result\":{\"name\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\",\"type\":\"SWITCH\",\"state\":\"RUNNING\",\"target\":\"datacenters/dc_b\",\"initiator\":{\"user\":\"support\",\"address\":\"10.1.0.15\",\"instance\":{\"node\":\"dcctl-a1\",\"datacenter\":\"datacenters/dc_a\",\"address\":\"10.1.0.81:10023\"}},\"leader\":{\"node\":\"dcctl-b1\",\"datacenter\":\"datacenters/dc_b\",\"address\":\"10.2.0.81:10023\"},\"mode\":\"QUORUM\",\"previous_generation\":\"7\",\"new_generation\":\"8\",\"checks\":[{\"id\":\"coord.lock_free\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"detail\":\"the lock is free\",\"facts\":{\"unreachable\":[]}},{\"id\":\"patroni.target_lag\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"datacenter\":\"datacenters/dc_b\",\"detail\":\"dc_b lags 0 bytes\",\"facts\":{\"lag_bytes\":0,\"limit_bytes\":1048576}}],\"steps\":[{\"type\":\"APPS_PREFLIGHT\",\"state\":\"SUCCEEDED\",\"start_time\":\"2026-11-23T10:15:02Z\",\"end_time\":\"2026-11-23T10:15:04Z\"},{\"index\":1,\"type\":\"APPS_STOP\",\"stage\":3,\"datacenter\":\"datacenters/dc_a\",\"state\":\"RUNNING\",\"start_time\":\"2026-11-23T10:15:04Z\",\"detail\":\"stopping 1 of 3 jobs\"},{\"index\":2,\"type\":\"PATRONI_DEMOTE\",\"datacenter\":\"datacenters/dc_a\",\"state\":\"PENDING\"},{\"index\":3,\"type\":\"GENERATION\",\"state\":\"PENDING\",\"point_of_no_return\":true}],\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\",\"create_time\":\"2026-11-23T10:15:01Z\",\"update_time\":\"2026-11-23T10:15:04Z\",\"etag\":\"h2Ydm-pbp8TLvwnc\",\"switch_datacenter\":{\"name\":\"datacenters/dc_b\",\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\"}}}J\xc6\x02\n" +
 	"\x03400\x12\xbe\x02\n" +
 	")Invalid request: `dcctl.request.invalid`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xf3\x01\n" +
@@ -493,8 +487,8 @@ const file_webitel_dcctl_v1_operation_service_proto_rawDesc = "" +
 	"\x03503\x12\xd9\x02\n" +
 	"nThe operation is not found, but a copy of `dcctl/op` that may hold it is not readable: `dcctl.kv.unavailable`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xc9\x01\n" +
-	"\x10application/json\x12\xb4\x01{\"id\":\"dcctl.kv.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the operation may be in a copy of dcctl/op that is not readable\",\"metadata\":{\"datacenters\":\"dc_b\"}}\x82\xd3\xe4\x93\x02\x1f\x12\x1d/v1/{name=operations/*}:watch0\x01\x12\xd7\r\n" +
-	"\x0fResumeOperation\x12(.webitel.dcctl.v1.ResumeOperationRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\xfc\f\x92A\xcf\fJ`\n" +
+	"\x10application/json\x12\xb4\x01{\"id\":\"dcctl.kv.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the operation may be in a copy of dcctl/op that is not readable\",\"metadata\":{\"datacenters\":\"dc_b\"}}\x82\xd3\xe4\x93\x02\x1f\x12\x1d/v1/{name=operations/*}:watch0\x01\x12\xf9\x0e\n" +
+	"\x0fResumeOperation\x12(.webitel.dcctl.v1.ResumeOperationRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\x9e\x0e\x92A\xf1\rJ`\n" +
 	"\x03200\x12Y\n" +
 	"WThe resumed operation. With validate_only, the operation with the checks of the resume.J\xaa\x03\n" +
 	"\x03400\x12\xa2\x03\n" +
@@ -504,16 +498,16 @@ const file_webitel_dcctl_v1_operation_service_proto_rawDesc = "" +
 	"\x03404\x12\xbb\x02\n" +
 	"/No such operation: `dcctl.operation.not_found`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xea\x01\n" +
-	"\x10application/json\x12\xd5\x01{\"id\":\"dcctl.operation.not_found\",\"code\":404,\"status\":\"Not Found\",\"detail\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 is not found\",\"metadata\":{\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"}}J\x87\x03\n" +
-	"\x03409\x12\xff\x02\n" +
-	"\x1cConflict: `dcctl.lock.busy`.\x12\x1b\n" +
-	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xc1\x02\n" +
-	"\x10application/json\x12\xac\x02{\"id\":\"dcctl.lock.busy\",\"code\":409,\"status\":\"Conflict\",\"detail\":\"dcctl/lock in dc_a is held by instance dcctl-b1 of dc_b for operation 0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\",\"metadata\":{\"holder\":\"dcctl-b1\",\"datacenter\":\"datacenters/dc_b\",\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"}}J\xed\x02\n" +
+	"\x10application/json\x12\xd5\x01{\"id\":\"dcctl.operation.not_found\",\"code\":404,\"status\":\"Not Found\",\"detail\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 is not found\",\"metadata\":{\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"}}J\xa9\x04\n" +
+	"\x03409\x12\xa1\x04\n" +
+	"`Conflict: `dcctl.etag.mismatch` with the current operation in `operation`, or `dcctl.lock.busy`.\x12\x1b\n" +
+	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\x9f\x03\n" +
+	"\x10application/json\x12\x8a\x03{\"id\":\"dcctl.etag.mismatch\",\"code\":409,\"status\":\"Conflict\",\"detail\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 changed since it was read\",\"metadata\":{\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"},\"operation\":{\"name\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\",\"type\":\"SWITCH\",\"state\":\"RUNNING\",\"target\":\"datacenters/dc_b\",\"revision\":\"12\",\"etag\":\"Yt3mQ0bX9kLw2fRa\"}}J\xed\x02\n" +
 	"\x03503\x12\xe5\x02\n" +
 	"\x89\x01The leading instance is unreachable (`dcctl.leader.unavailable`), or no Consul KV answered to take dcctl/lock (`dcctl.lock.unavailable`).\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xb9\x01\n" +
-	"\x10application/json\x12\xa4\x01{\"id\":\"dcctl.leader.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the leading instance is critical in Consul\",\"metadata\":{\"instance\":\"dcctl-b1\"}}\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/{name=operations/*}:resume\x12\xe3\a\n" +
-	"\x10AbandonOperation\x12).webitel.dcctl.v1.AbandonOperationRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\x86\a\x92A\xd8\x06Jc\n" +
+	"\x10application/json\x12\xa4\x01{\"id\":\"dcctl.leader.unavailable\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"the leading instance is critical in Consul\",\"metadata\":{\"instance\":\"dcctl-b1\"}}\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/{name=operations/*}:resume\x12\x91\f\n" +
+	"\x10AbandonOperation\x12).webitel.dcctl.v1.AbandonOperationRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\xb4\v\x92A\x86\vJc\n" +
 	"\x03200\x12\\\n" +
 	"ZThe abandoned operation. With validate_only, the operation with the checks of the abandon.J\xaa\x03\n" +
 	"\x03400\x12\xa2\x03\n" +
@@ -523,7 +517,11 @@ const file_webitel_dcctl_v1_operation_service_proto_rawDesc = "" +
 	"\x03404\x12\xbb\x02\n" +
 	"/No such operation: `dcctl.operation.not_found`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xea\x01\n" +
-	"\x10application/json\x12\xd5\x01{\"id\":\"dcctl.operation.not_found\",\"code\":404,\"status\":\"Not Found\",\"detail\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 is not found\",\"metadata\":{\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"}}\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/{name=operations/*}:abandonB:Z8github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1b\x06proto3"
+	"\x10application/json\x12\xd5\x01{\"id\":\"dcctl.operation.not_found\",\"code\":404,\"status\":\"Not Found\",\"detail\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 is not found\",\"metadata\":{\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"}}J\xab\x04\n" +
+	"\x03409\x12\xa3\x04\n" +
+	"`Conflict: `dcctl.etag.mismatch` with the current operation in `operation`, or `dcctl.lock.busy`.\x12\x1b\n" +
+	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\xa1\x03\n" +
+	"\x10application/json\x12\x8c\x03{\"id\":\"dcctl.etag.mismatch\",\"code\":409,\"status\":\"Conflict\",\"detail\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 changed since it was read\",\"metadata\":{\"operation\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\"},\"operation\":{\"name\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\",\"type\":\"SWITCH\",\"state\":\"ABANDONED\",\"target\":\"datacenters/dc_b\",\"revision\":\"13\",\"etag\":\"pV7cN2sE0hJq4uGz\"}}\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/{name=operations/*}:abandonB:Z8github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1b\x06proto3"
 
 var (
 	file_webitel_dcctl_v1_operation_service_proto_rawDescOnce sync.Once

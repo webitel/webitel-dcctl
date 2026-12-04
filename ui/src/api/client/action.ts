@@ -18,6 +18,8 @@ export interface ActionTarget {
 	record?: StateRecord;
 	/** `resume` and `abandon`. */
 	operation?: string;
+	/** `resume` and `abandon`: the etag of the operation as it was read. */
+	etag?: string;
 }
 
 export interface ActionCall {
@@ -69,13 +71,13 @@ export const callAction = (
 		case 'resume':
 			return operations.resumeOperation(
 				target.operation ?? '',
-				{ validate_only, confirmation },
+				{ validate_only, confirmation, etag: target.etag ?? '' },
 				options,
 			);
 		case 'abandon':
 			return operations.abandonOperation(
 				target.operation ?? '',
-				{ validate_only, confirmation },
+				{ validate_only, confirmation, etag: target.etag ?? '' },
 				options,
 			);
 	}

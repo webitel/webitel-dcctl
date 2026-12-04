@@ -7,10 +7,12 @@ import (
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
@@ -87,7 +89,7 @@ func TestRestartInterruptsAndResumeContinues(t *testing.T) {
 			assert.Contains(t, op.GetSteps()[1].GetDetail(), "its effect may have happened", dc)
 		}
 
-		first, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: "op1", Initiator: &dcctlv1.Initiator{User: "admin"}})
+		first, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}})
 		require.NoError(t, err)
 		assert.Equal(t, dcctlv1.Operation_RUNNING, first.GetState())
 		assert.Equal(t, int64(6), first.GetRevision())
@@ -126,7 +128,7 @@ func TestResumeContinuesFromHighestRevision(t *testing.T) {
 
 		synctest.Wait()
 
-		first, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: "op1", Initiator: &dcctlv1.Initiator{User: "admin"}})
+		first, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}})
 		require.NoError(t, err)
 		assert.Equal(t, int64(10), first.GetRevision())
 		assert.Equal(t, "node-b", first.GetLeader().GetNode())
@@ -192,7 +194,13 @@ func TestResumeRefused(t *testing.T) {
 
 				synctest.Wait()
 
-				_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: "op1", Initiator: &dcctlv1.Initiator{User: "admin"}})
+				// An operation no copy holds has no etag to send.
+				etag := "Yt3mQ0bX9kLw2fRa"
+				if tt.stored != nil {
+					etag = w.etag("op1")
+				}
+
+				_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: "op1", Etag: etag, Initiator: &dcctlv1.Initiator{User: "admin"}})
 				require.Error(t, err)
 
 				if tt.want != nil {
@@ -231,7 +239,7 @@ func TestAbandonRevertsUncommittedGeneration(t *testing.T) {
 
 		synctest.Wait()
 
-		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Initiator: &dcctlv1.Initiator{User: "admin"}})
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}})
 		require.NoError(t, err)
 
 		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
@@ -267,7 +275,7 @@ func TestAbandonUndeterminedNeedsConfirmation(t *testing.T) {
 
 		synctest.Wait()
 
-		_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Initiator: &dcctlv1.Initiator{User: "admin"}})
+		_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}})
 		require.ErrorIs(t, err, coord.ErrConfirmationRequired)
 		assert.Equal(t, codes.FailedPrecondition, statusOf(err).Code())
 		assert.Equal(t, "CONFIRMATION_REQUIRED", reasonOf(err))
@@ -280,7 +288,7 @@ func TestAbandonUndeterminedNeedsConfirmation(t *testing.T) {
 		assert.True(t, w.lockFree())
 
 		op, err := e.Abandon(t.Context(), operation.AbandonRequest{
-			Operation: "op1", Confirmations: check.Confirmations{Isolation: true}, Initiator: &dcctlv1.Initiator{User: "admin"},
+			Operation: "op1", Etag: w.etag("op1"), Confirmations: check.Confirmations{Isolation: true}, Initiator: &dcctlv1.Initiator{User: "admin"},
 		})
 		require.NoError(t, err)
 		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
@@ -305,7 +313,7 @@ func TestAbandonRefusesNotInterrupted(t *testing.T) {
 
 		w.consuls["dc_a"].expireAll()
 
-		_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Initiator: &dcctlv1.Initiator{User: "admin"}})
+		_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}})
 
 		var notInterrupted *operation.NotInterruptedError
 		require.ErrorAs(t, err, &notInterrupted)
@@ -333,7 +341,7 @@ func TestResumeRefusedWithAnotherUnfinishedOperation(t *testing.T) {
 
 		synctest.Wait()
 
-		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: "op1", Initiator: &dcctlv1.Initiator{User: "admin"}})
+		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}})
 
 		var running *coord.OperationRunningError
 		require.ErrorAs(t, err, &running)
@@ -367,6 +375,8 @@ func TestResumeStopsOnAnotherOperationFoundOnWrite(t *testing.T) {
 
 		synctest.Wait()
 
+		etag := w.etag("op1")
+
 		// dc_b does not answer the read under the lock, then answers the write.
 		var reads atomic.Int32
 
@@ -380,7 +390,7 @@ func TestResumeStopsOnAnotherOperationFoundOnWrite(t *testing.T) {
 			}
 		})
 
-		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: "op1", Initiator: &dcctlv1.Initiator{User: "admin"}})
+		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: "op1", Etag: etag, Initiator: &dcctlv1.Initiator{User: "admin"}})
 
 		var running *coord.OperationRunningError
 		require.ErrorAs(t, err, &running)
@@ -446,7 +456,7 @@ func TestResumeRefusedAfterFailedRollback(t *testing.T) {
 		ran := len(tr.all())
 
 		_, err = e.Resume(t.Context(), operation.ResumeRequest{
-			Operation: strings.TrimPrefix(first.GetName(), "operations/"), Initiator: &dcctlv1.Initiator{User: "admin"},
+			Operation: strings.TrimPrefix(first.GetName(), "operations/"), Etag: w.etag(strings.TrimPrefix(first.GetName(), "operations/")), Initiator: &dcctlv1.Initiator{User: "admin"},
 		})
 		require.ErrorIs(t, err, operation.ErrRolledBack)
 		assert.Equal(t, "PREFLIGHT_FAILED", reasonOf(err))
@@ -475,7 +485,7 @@ func TestAbandonJournalsRevertThatDidNotFinish(t *testing.T) {
 
 		synctest.Wait()
 
-		_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Initiator: &dcctlv1.Initiator{User: "admin"}})
+		_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}})
 		require.ErrorIs(t, err, coord.ErrRevertIncomplete)
 
 		assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op("dc_a").GetState())
@@ -504,7 +514,7 @@ func TestAbandonNotRecorded(t *testing.T) {
 			c.set(func(f *fakeConsul) { f.casErr = func(string) error { return unreachable() } })
 		}
 
-		_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Initiator: &dcctlv1.Initiator{User: "admin"}})
+		_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}})
 		require.Error(t, err)
 
 		assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op("dc_a").GetState())
@@ -530,7 +540,7 @@ func TestAbandonKeepsCommittedGeneration(t *testing.T) {
 
 		synctest.Wait()
 
-		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Initiator: &dcctlv1.Initiator{User: "admin"}})
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}})
 		require.NoError(t, err)
 		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
 		assert.Equal(t, int64(6), w.voters[2].state(t).Generation)
@@ -587,7 +597,7 @@ func TestExecConfirmedOfTheRun(t *testing.T) {
 		w.preflight.mu.Unlock()
 
 		_, err = e.Resume(t.Context(), operation.ResumeRequest{
-			Operation: strings.TrimPrefix(first.GetName(), "operations/"), ToForced: true,
+			Operation: strings.TrimPrefix(first.GetName(), "operations/"), Etag: w.etag(strings.TrimPrefix(first.GetName(), "operations/")), ToForced: true,
 			Confirmations: check.Confirmations{Isolation: true}, Initiator: &dcctlv1.Initiator{User: "admin"},
 		})
 		require.NoError(t, err)
@@ -658,7 +668,7 @@ func TestResumeToForcedKeepsWrittenMode(t *testing.T) {
 				w.preflight.mu.Unlock()
 
 				_, err = e.Resume(t.Context(), operation.ResumeRequest{
-					Operation: strings.TrimPrefix(first.GetName(), "operations/"), ToForced: true,
+					Operation: strings.TrimPrefix(first.GetName(), "operations/"), Etag: w.etag(strings.TrimPrefix(first.GetName(), "operations/")), ToForced: true,
 					Confirmations: check.Confirmations{Isolation: true}, Initiator: &dcctlv1.Initiator{User: "admin"},
 				})
 				require.NoError(t, err)
@@ -705,7 +715,7 @@ func TestResumedRecheckRefusalInterruptsPastPointOfNoReturn(t *testing.T) {
 
 		synctest.Wait()
 
-		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: "op1", Initiator: &dcctlv1.Initiator{User: "admin"}})
+		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}})
 		require.NoError(t, err)
 
 		synctest.Wait()
@@ -715,5 +725,283 @@ func TestResumedRecheckRefusalInterruptsPastPointOfNoReturn(t *testing.T) {
 		assert.Equal(t, failed, got.GetSteps()[2].GetState())
 		assert.Empty(t, tr.all(), "nothing runs and nothing is rolled back")
 		assert.True(t, w.lockFree())
+	})
+}
+
+// requireEtagMismatch checks that err refuses an action on an operation that
+// changed since it was read, and returns the operation as it is now.
+func requireEtagMismatch(t *testing.T, err error) *dcctlv1.Operation {
+	t.Helper()
+
+	var mismatch *operation.EtagMismatchError
+	require.ErrorAs(t, err, &mismatch)
+	assert.Equal(t, codes.Aborted, statusOf(err).Code())
+	assert.Equal(t, "ETAG_MISMATCH", reasonOf(err))
+
+	return mismatch.Current
+}
+
+func TestResumeRefusesChangedOperation(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		w.setOp(interruptedOp("op1", 3))
+
+		var tr trace
+
+		w.resumers[dcctlv1.Operation_SWITCH] = resumerFunc(func(context.Context, *dcctlv1.Operation) ([]operation.Step, error) {
+			return switchSteps(&tr, map[string]bool{}), nil
+		})
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		read := w.etag("op1")
+
+		changed := interruptedOp("op1", 4)
+		changed.Steps[1].Detail = "demote timed out"
+		w.setOp(changed)
+
+		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: "op1", Etag: read, Initiator: &dcctlv1.Initiator{User: "admin"}})
+		current := requireEtagMismatch(t, err)
+		assert.Equal(t, int64(4), current.GetRevision())
+		assert.Equal(t, w.etag("op1"), current.GetEtag())
+
+		synctest.Wait()
+
+		assert.Empty(t, tr.all())
+		assert.Equal(t, int64(4), w.op("dc_a").GetRevision())
+		assert.NotContains(t, w.journal.events(dcctlv1.JournalEntry_OPERATION), "resume")
+		assert.True(t, w.lockFree())
+	})
+}
+
+// A resume that arrives again after the operation was resumed and interrupted
+// once more does not resume it a second time, also not with the confirmation
+// it carries.
+func TestResumeLateRepeatRefused(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		w.setOp(interruptedOp("op1", 3))
+
+		var (
+			tr      trace
+			resumes atomic.Int32
+		)
+
+		w.resumers[dcctlv1.Operation_SWITCH] = resumerFunc(func(context.Context, *dcctlv1.Operation) ([]operation.Step, error) {
+			steps := switchSteps(&tr, map[string]bool{})
+
+			// The first resume leaves the outcome of the demotion unknown.
+			if resumes.Add(1) == 1 {
+				steps[1].Run = func(context.Context, *operation.Exec) error {
+					tr.add("run demote")
+
+					return operation.ErrOutcomeUnknown
+				}
+			}
+
+			return steps, nil
+		})
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		first := operation.ResumeRequest{
+			Operation: "op1", Etag: w.etag("op1"), ToForced: true,
+			Confirmations: check.Confirmations{Isolation: true}, Initiator: &dcctlv1.Initiator{User: "admin"},
+		}
+
+		_, err := e.Resume(t.Context(), first)
+		require.NoError(t, err)
+
+		synctest.Wait()
+
+		op := w.op("dc_a")
+		require.Equal(t, dcctlv1.Operation_INTERRUPTED, op.GetState())
+
+		ran := len(tr.all())
+
+		_, err = e.Resume(t.Context(), first)
+		current := requireEtagMismatch(t, err)
+		assert.Equal(t, op.GetRevision(), current.GetRevision())
+		assert.Equal(t, dcctlv1.Operation_INTERRUPTED, current.GetState())
+
+		synctest.Wait()
+
+		assert.Len(t, tr.all(), ran, "no step runs again")
+		assert.Equal(t, op.GetRevision(), w.op("dc_a").GetRevision())
+		assert.True(t, w.lockFree())
+
+		_, err = e.Resume(t.Context(), operation.ResumeRequest{
+			Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"},
+		})
+		require.NoError(t, err, "a resume of the operation as it is now")
+
+		synctest.Wait()
+
+		assert.Equal(t, dcctlv1.Operation_SUCCEEDED, w.op("dc_a").GetState())
+	})
+}
+
+func TestAbandonRefusesChangedOperation(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		w.setOp(interruptedOp("op1", 4))
+
+		// Only the arbiter took generation 6: an abandon would revert it.
+		uncommitted := kv.State{Generation: 6, ActiveDatacenter: "dc_b", OpID: "op1"}
+		w.voters[2] = newVoter(t, coord.ArbiterName, coord.KindArbiter, uncommitted)
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		read := w.etag("op1")
+
+		changed := interruptedOp("op1", 5)
+		changed.Steps[1].Detail = "demote timed out"
+		w.setOp(changed)
+
+		_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Etag: read, Initiator: &dcctlv1.Initiator{User: "admin"}})
+		current := requireEtagMismatch(t, err)
+		assert.Equal(t, int64(5), current.GetRevision())
+
+		assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op("dc_a").GetState())
+		assert.Equal(t, uncommitted.Generation, w.voters[2].state(t).Generation, "nothing is reverted")
+		assert.Empty(t, w.journal.events(dcctlv1.JournalEntry_OPERATION))
+		assert.True(t, w.lockFree())
+	})
+}
+
+// A repeat of an abandon that succeeded is refused for the etag, not by the
+// preflight, which finds the operation finished.
+func TestAbandonRepeatRefused(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		w.setOp(interruptedOp("op1", 4))
+		w.readCopies()
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		abandon := operation.AbandonRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}}
+
+		abandoned, err := e.Abandon(t.Context(), abandon)
+		require.NoError(t, err)
+		assert.Equal(t, w.etag("op1"), operation.Etag(abandoned), "the operation as written has the etag of its copies")
+
+		_, err = e.Abandon(t.Context(), abandon)
+		current := requireEtagMismatch(t, err)
+		assert.Equal(t, dcctlv1.Operation_ABANDONED, current.GetState())
+
+		_, err = e.Resume(t.Context(), operation.ResumeRequest{
+			Operation: "op1", Etag: abandon.Etag, Initiator: &dcctlv1.Initiator{User: "admin"},
+		})
+		requireEtagMismatch(t, err)
+
+		assert.Equal(t, []string{"abandon"}, w.journal.events(dcctlv1.JournalEntry_OPERATION))
+		assert.Equal(t, abandoned.GetRevision(), w.op("dc_a").GetRevision())
+		assert.True(t, w.lockFree())
+	})
+}
+
+// A repeat of a resume after the operation succeeded is refused for the etag,
+// not by the preflight, which finds the operation finished.
+func TestResumeRepeatAfterSuccessRefused(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		w.setOp(interruptedOp("op1", 3))
+		w.readCopies()
+
+		var tr trace
+
+		w.resumers[dcctlv1.Operation_SWITCH] = resumerFunc(func(context.Context, *dcctlv1.Operation) ([]operation.Step, error) {
+			return switchSteps(&tr, map[string]bool{}), nil
+		})
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		resume := operation.ResumeRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}}
+
+		_, err := e.Resume(t.Context(), resume)
+		require.NoError(t, err)
+
+		synctest.Wait()
+
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, w.op("dc_a").GetState())
+
+		ran := len(tr.all())
+
+		_, err = e.Resume(t.Context(), resume)
+		current := requireEtagMismatch(t, err)
+		assert.Equal(t, dcctlv1.Operation_SUCCEEDED, current.GetState())
+
+		synctest.Wait()
+
+		assert.Len(t, tr.all(), ran, "no step runs again")
+		assert.True(t, w.lockFree())
+	})
+}
+
+// The KV of the leader's datacenter missed the last changes: the resume acts
+// on the copy with the higher revision, the one every reader picks, so the
+// etag a client read from any of them is the one the engine checks.
+func TestResumeChecksTheCopyEveryReaderPicks(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+
+		behind := interruptedOp("op1", 6)
+		behind.UpdateTime = timestamppb.New(behind.GetUpdateTime().AsTime().Add(time.Hour))
+		w.consuls["dc_a"].setOp(t, behind)
+
+		ahead := interruptedOp("op1", 8)
+		w.consuls["dc_b"].setOp(t, ahead)
+
+		var tr trace
+
+		w.resumers[dcctlv1.Operation_SWITCH] = resumerFunc(func(context.Context, *dcctlv1.Operation) ([]operation.Step, error) {
+			return switchSteps(&tr, map[string]bool{}), nil
+		})
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		require.Equal(t, operation.Etag(ahead), w.etag("op1"))
+
+		_, err := e.Resume(t.Context(), operation.ResumeRequest{
+			Operation: "op1", Etag: operation.Etag(behind), Initiator: &dcctlv1.Initiator{User: "admin"},
+		})
+		current := requireEtagMismatch(t, err)
+		assert.Equal(t, int64(8), current.GetRevision())
+
+		first, err := e.Resume(t.Context(), operation.ResumeRequest{
+			Operation: "op1", Etag: operation.Etag(ahead), Initiator: &dcctlv1.Initiator{User: "admin"},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, int64(9), first.GetRevision())
 	})
 }

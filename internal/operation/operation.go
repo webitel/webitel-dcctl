@@ -31,7 +31,6 @@ import (
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
-	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/journal"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
@@ -46,9 +45,10 @@ const (
 	DefaultJournalProgressInterval = 30 * time.Second
 )
 
-// Preflight runs the checks of an action; [*preflight.Runner] is one.
+// Preflight runs the checks of an action and tells the copies of dcctl/op
+// they read; [*preflight.Runner] is one.
 type Preflight interface {
-	Run(ctx context.Context, req preflight.Request) (check.Verdict, error)
+	Evaluate(ctx context.Context, req preflight.Request) (preflight.Result, error)
 }
 
 // Journal journals operations, steps and coordination events; [*journal.Journal]

@@ -488,7 +488,7 @@ func TestFailover_demoteWithinConfirmedLoss(t *testing.T) {
 
 			defer stop()
 
-			_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: id, Initiator: initiator, Confirmations: check.Confirmations{Isolation: true}})
+			_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: id, Etag: w.etag(id), Initiator: initiator, Confirmations: check.Confirmations{Isolation: true}})
 			assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err))
 
 			op := w.resume(e, id, operation.ResumeRequest{Confirmations: check.Confirmations{Isolation: true, MaxDiscardBytes: 500}})
@@ -978,7 +978,7 @@ func TestFailover_resumePromoteNeedsIsolation(t *testing.T) {
 
 		defer stop()
 
-		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: id, Initiator: initiator})
+		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
 		require.Error(t, err, "the isolation is not confirmed")
 		assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op().GetState())
 
@@ -1005,7 +1005,7 @@ func TestFailover_resumeConfirmsNotMaxLSNAnew(t *testing.T) {
 
 		defer stop()
 
-		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: id, Initiator: initiator, Confirmations: check.Confirmations{Isolation: true}})
+		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: id, Etag: w.etag(id), Initiator: initiator, Confirmations: check.Confirmations{Isolation: true}})
 		require.Error(t, err, "not_max_lsn is not confirmed")
 
 		op := w.resume(e, id, operation.ResumeRequest{Confirmations: check.Confirmations{Isolation: true, NotMaxLSN: true}})

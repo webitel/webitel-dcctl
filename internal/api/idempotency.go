@@ -30,7 +30,7 @@ func (s *actionServer) replay(ctx context.Context, id string, req proto.Message)
 		return nil, rpcError(ctx, s.log, "request_id cannot be replayed", err)
 	}
 
-	return op, nil
+	return withEtag(op), nil
 }
 
 // setRequest sets req as the request of op; a request no field of the oneof

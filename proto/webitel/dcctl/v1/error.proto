@@ -9,9 +9,9 @@ import "webitel/dcctl/v1/operation.proto";
 option go_package = "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1;dcctlv1";
 
 // Error body of the HTTP gateway. gRPC clients get google.rpc.Status with
-// ErrorInfo (domain `dcctl.webitel.com`), BadRequest, PreconditionFailure
-// and Preflight details instead. Clients tell errors apart by `id`, not by
-// the HTTP status.
+// ErrorInfo (domain `dcctl.webitel.com`), BadRequest, PreconditionFailure,
+// Preflight and Operation details instead. Clients tell errors apart by
+// `id`, not by the HTTP status.
 message Error {
   // Error id, for example `dcctl.preflight.failed`.
   string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
@@ -36,6 +36,9 @@ message Error {
   // `dcctl.confirmation.required`; may also come with any other refusal of a
   // preflight, for example `dcctl.lock.busy`.
   Preflight preflight = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The operation as it is now. Always present for `dcctl.etag.mismatch`.
+  Operation operation = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // One violation of BadRequest or PreconditionFailure.

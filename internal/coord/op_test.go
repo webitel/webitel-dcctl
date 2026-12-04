@@ -176,58 +176,11 @@ func TestCheckIdleSkipsUnreachable(t *testing.T) {
 	assert.Equal(t, source.ReasonRefused, v.Copies[1].Reason)
 }
 
-func TestViewLatestAndPrimary(t *testing.T) {
-	g, a, b := newFakeConsul(), newFakeConsul(), newFakeConsul()
-	kvs := []coord.KV{{Name: "dc_a", Client: a}, {Name: "dc_b", Client: b}, {Name: "dc_c", Client: g}}
-
-	older := operation("0", dcctlv1.Operation_SUCCEEDED, "dc_a")
-	older.CreateTime = timestamppb.New(opTime.Add(-time.Hour))
-	g.set(kv.OpKey, opJSON(t, older))
-
-	stale := operation("1", dcctlv1.Operation_RUNNING, "dc_b")
-	b.set(kv.OpKey, opJSON(t, stale))
-
-	fresh := operation("1", dcctlv1.Operation_INTERRUPTED, "dc_b")
-	fresh.UpdateTime = timestamppb.New(opTime.Add(time.Minute))
-	a.set(kv.OpKey, opJSON(t, fresh))
-
-	v := readOps(t, kvs...)
-
-	require.NotNil(t, v.Latest())
-	assert.Equal(t, "dc_a", v.Latest().Name, "the latest update of the newest operation")
-	require.NotNil(t, v.Primary())
-	assert.Equal(t, "dc_b", v.Primary().Name, "the copy in the datacenter of the leader")
-	assert.Equal(t, dcctlv1.Operation_RUNNING, v.Primary().Operation.GetState())
-}
-
-func TestViewPrimaryOtherOperation(t *testing.T) {
-	a, b, kvs := twoDCs()
-	a.set(kv.OpKey, opJSON(t, operation("1", dcctlv1.Operation_RUNNING, "dc_b")))
-
-	older := operation("0", dcctlv1.Operation_SUCCEEDED, "dc_b")
-	older.CreateTime = timestamppb.New(opTime.Add(-time.Hour))
-	b.set(kv.OpKey, opJSON(t, older))
-
-	v := readOps(t, kvs...)
-	assert.Equal(t, "dc_a", v.Latest().Name)
-	assert.Nil(t, v.Primary(), "the leader's datacenter has another operation")
-}
-
-func TestViewStretchPrimary(t *testing.T) {
-	g := newFakeConsul()
-	g.set(kv.OpKey, opJSON(t, operation("1", dcctlv1.Operation_RUNNING, "dc_b")))
-
-	v := readOps(t, coord.KV{Name: coord.StretchName, Client: g})
-	require.NotNil(t, v.Primary())
-	assert.Equal(t, coord.StretchName, v.Primary().Name)
-}
-
 func TestViewEmpty(t *testing.T) {
 	_, _, kvs := twoDCs()
 
 	v := readOps(t, kvs...)
-	assert.Nil(t, v.Latest())
-	assert.Nil(t, v.Primary())
+	assert.Nil(t, v.Of("operations/1"))
 	require.NoError(t, v.CheckIdle())
 }
 
@@ -509,6 +462,11 @@ func TestViewOf(t *testing.T) {
 
 		return op
 	}
+	revised := func(op *dcctlv1.Operation, rev int64, d time.Duration) *dcctlv1.Operation {
+		op.Revision = rev
+
+		return updated(op, d)
+	}
 
 	tests := []struct {
 		name   string
@@ -524,21 +482,45 @@ func TestViewOf(t *testing.T) {
 			want: "dc_a",
 		},
 		{
-			name: "leader_copy_over_newer",
+			name: "higher_revision_over_leader_copy",
 			copies: []coord.OpCopy{
-				present("dc_a", updated(operation("1", dcctlv1.Operation_RUNNING, "dc_b"), time.Minute)),
-				present("dc_b", operation("1", dcctlv1.Operation_RUNNING, "dc_b")),
+				present("dc_a", revised(operation("1", dcctlv1.Operation_INTERRUPTED, "dc_a"), 6, 3*time.Minute)),
+				present("dc_b", revised(operation("1", dcctlv1.Operation_INTERRUPTED, "dc_a"), 8, time.Minute)),
 			},
 			want: "dc_b",
 		},
 		{
-			name: "latest_without_leader_copy",
+			name: "same_revision_stopped_over_running",
 			copies: []coord.OpCopy{
-				present("dc_a", updated(operation("1", dcctlv1.Operation_RUNNING, "dc_b"), time.Minute)),
-				present("dc_c", operation("1", dcctlv1.Operation_RUNNING, "dc_b")),
-				{Name: "dc_b", Status: coord.StatusUnreachable, Reason: source.ReasonTimeout},
+				present("dc_a", revised(operation("1", dcctlv1.Operation_RUNNING, "dc_a"), 5, 2*time.Minute)),
+				present("dc_b", revised(operation("1", dcctlv1.Operation_INTERRUPTED, "dc_a"), 5, time.Minute)),
+			},
+			want: "dc_b",
+		},
+		{
+			name: "higher_revision_of_finished_copies",
+			copies: []coord.OpCopy{
+				present("dc_a", revised(operation("1", dcctlv1.Operation_SUCCEEDED, "dc_a"), 9, time.Minute)),
+				present("dc_b", revised(operation("1", dcctlv1.Operation_ABANDONED, "dc_a"), 7, 3*time.Minute)),
 			},
 			want: "dc_a",
+		},
+		{
+			name: "latest_update_of_finished_copies_at_one_revision",
+			copies: []coord.OpCopy{
+				present("dc_a", revised(operation("1", dcctlv1.Operation_SUCCEEDED, "dc_a"), 7, time.Minute)),
+				present("dc_b", revised(operation("1", dcctlv1.Operation_ABANDONED, "dc_a"), 7, 3*time.Minute)),
+			},
+			want: "dc_b",
+		},
+		{
+			name: "finished_over_higher_revision",
+			copies: []coord.OpCopy{
+				present("dc_a", revised(operation("1", dcctlv1.Operation_RUNNING, "dc_a"), 9, time.Minute)),
+				present("dc_b", revised(operation("1", dcctlv1.Operation_ABANDONED, "dc_a"), 7, 0)),
+				{Name: "dc_c", Status: coord.StatusUnreachable, Reason: source.ReasonTimeout},
+			},
+			want: "dc_b",
 		},
 		{
 			name: "leader_kv_holds_another_operation",

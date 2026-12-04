@@ -1008,6 +1008,12 @@ export const InitializeArbiterResponse = zod
 			})
 			.optional()
 			.describe('Why the operation failed or was interrupted.'),
+		etag: zod
+			.string()
+			.optional()
+			.describe(
+				'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
+			),
 		failover_datacenter: zod
 			.object({
 				confirmation: zod
@@ -3064,7 +3070,7 @@ export const InitializeArbiterResponse = zod
 			),
 	})
 	.describe(
-		'An action started through the API. The same message is stored as protojson\nin the Consul KV key `dcctl/op`; field names are part of that KV format,\nand the Ansible role `topology` reads `state` from it. Each Consul KV keeps\nonly its current or last operation there; the history of operations is the\njournal, entries with `type = "OPERATION"`. Actions dcctl takes by itself\n(fencing, generation alignment) are not operations; they are journal\nentries of type SYSTEM.',
+		'An action started through the API. The same message, without `etag`, is\nstored as protojson in the Consul KV key `dcctl/op`; field names are part\nof that KV format, and the Ansible role `topology` reads `state` from it.\nEach Consul KV keeps only its current or last operation there; the history\nof operations is the journal, entries with `type = "OPERATION"`. Actions\ndcctl takes by itself (fencing, generation alignment) are not operations;\nthey are journal entries of type SYSTEM.',
 	);
 
 /**
@@ -5342,6 +5348,12 @@ export const DemoteDatacenterResponse = zod
 			})
 			.optional()
 			.describe('Why the operation failed or was interrupted.'),
+		etag: zod
+			.string()
+			.optional()
+			.describe(
+				'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
+			),
 		failover_datacenter: zod
 			.object({
 				confirmation: zod
@@ -7398,7 +7410,7 @@ export const DemoteDatacenterResponse = zod
 			),
 	})
 	.describe(
-		'An action started through the API. The same message is stored as protojson\nin the Consul KV key `dcctl/op`; field names are part of that KV format,\nand the Ansible role `topology` reads `state` from it. Each Consul KV keeps\nonly its current or last operation there; the history of operations is the\njournal, entries with `type = "OPERATION"`. Actions dcctl takes by itself\n(fencing, generation alignment) are not operations; they are journal\nentries of type SYSTEM.',
+		'An action started through the API. The same message, without `etag`, is\nstored as protojson in the Consul KV key `dcctl/op`; field names are part\nof that KV format, and the Ansible role `topology` reads `state` from it.\nEach Consul KV keeps only its current or last operation there; the history\nof operations is the journal, entries with `type = "OPERATION"`. Actions\ndcctl takes by itself (fencing, generation alignment) are not operations;\nthey are journal entries of type SYSTEM.',
 	);
 
 /**
@@ -8408,6 +8420,12 @@ export const FailoverDatacenterResponse = zod
 			})
 			.optional()
 			.describe('Why the operation failed or was interrupted.'),
+		etag: zod
+			.string()
+			.optional()
+			.describe(
+				'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
+			),
 		failover_datacenter: zod
 			.object({
 				confirmation: zod
@@ -10464,7 +10482,7 @@ export const FailoverDatacenterResponse = zod
 			),
 	})
 	.describe(
-		'An action started through the API. The same message is stored as protojson\nin the Consul KV key `dcctl/op`; field names are part of that KV format,\nand the Ansible role `topology` reads `state` from it. Each Consul KV keeps\nonly its current or last operation there; the history of operations is the\njournal, entries with `type = "OPERATION"`. Actions dcctl takes by itself\n(fencing, generation alignment) are not operations; they are journal\nentries of type SYSTEM.',
+		'An action started through the API. The same message, without `etag`, is\nstored as protojson in the Consul KV key `dcctl/op`; field names are part\nof that KV format, and the Ansible role `topology` reads `state` from it.\nEach Consul KV keeps only its current or last operation there; the history\nof operations is the journal, entries with `type = "OPERATION"`. Actions\ndcctl takes by itself (fencing, generation alignment) are not operations;\nthey are journal entries of type SYSTEM.',
 	);
 
 /**
@@ -11472,6 +11490,12 @@ export const MarkDatacenterRecoveredResponse = zod
 			})
 			.optional()
 			.describe('Why the operation failed or was interrupted.'),
+		etag: zod
+			.string()
+			.optional()
+			.describe(
+				'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
+			),
 		failover_datacenter: zod
 			.object({
 				confirmation: zod
@@ -13528,7 +13552,7 @@ export const MarkDatacenterRecoveredResponse = zod
 			),
 	})
 	.describe(
-		'An action started through the API. The same message is stored as protojson\nin the Consul KV key `dcctl/op`; field names are part of that KV format,\nand the Ansible role `topology` reads `state` from it. Each Consul KV keeps\nonly its current or last operation there; the history of operations is the\njournal, entries with `type = "OPERATION"`. Actions dcctl takes by itself\n(fencing, generation alignment) are not operations; they are journal\nentries of type SYSTEM.',
+		'An action started through the API. The same message, without `etag`, is\nstored as protojson in the Consul KV key `dcctl/op`; field names are part\nof that KV format, and the Ansible role `topology` reads `state` from it.\nEach Consul KV keeps only its current or last operation there; the history\nof operations is the journal, entries with `type = "OPERATION"`. Actions\ndcctl takes by itself (fencing, generation alignment) are not operations;\nthey are journal entries of type SYSTEM.',
 	);
 
 /**
@@ -14538,6 +14562,12 @@ export const RepointDatacenterResponse = zod
 			})
 			.optional()
 			.describe('Why the operation failed or was interrupted.'),
+		etag: zod
+			.string()
+			.optional()
+			.describe(
+				'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
+			),
 		failover_datacenter: zod
 			.object({
 				confirmation: zod
@@ -16594,7 +16624,7 @@ export const RepointDatacenterResponse = zod
 			),
 	})
 	.describe(
-		'An action started through the API. The same message is stored as protojson\nin the Consul KV key `dcctl/op`; field names are part of that KV format,\nand the Ansible role `topology` reads `state` from it. Each Consul KV keeps\nonly its current or last operation there; the history of operations is the\njournal, entries with `type = "OPERATION"`. Actions dcctl takes by itself\n(fencing, generation alignment) are not operations; they are journal\nentries of type SYSTEM.',
+		'An action started through the API. The same message, without `etag`, is\nstored as protojson in the Consul KV key `dcctl/op`; field names are part\nof that KV format, and the Ansible role `topology` reads `state` from it.\nEach Consul KV keeps only its current or last operation there; the history\nof operations is the journal, entries with `type = "OPERATION"`. Actions\ndcctl takes by itself (fencing, generation alignment) are not operations;\nthey are journal entries of type SYSTEM.',
 	);
 
 /**
@@ -17606,6 +17636,12 @@ export const ReseedVoterResponse = zod
 			})
 			.optional()
 			.describe('Why the operation failed or was interrupted.'),
+		etag: zod
+			.string()
+			.optional()
+			.describe(
+				'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
+			),
 		failover_datacenter: zod
 			.object({
 				confirmation: zod
@@ -19662,7 +19698,7 @@ export const ReseedVoterResponse = zod
 			),
 	})
 	.describe(
-		'An action started through the API. The same message is stored as protojson\nin the Consul KV key `dcctl/op`; field names are part of that KV format,\nand the Ansible role `topology` reads `state` from it. Each Consul KV keeps\nonly its current or last operation there; the history of operations is the\njournal, entries with `type = "OPERATION"`. Actions dcctl takes by itself\n(fencing, generation alignment) are not operations; they are journal\nentries of type SYSTEM.',
+		'An action started through the API. The same message, without `etag`, is\nstored as protojson in the Consul KV key `dcctl/op`; field names are part\nof that KV format, and the Ansible role `topology` reads `state` from it.\nEach Consul KV keeps only its current or last operation there; the history\nof operations is the journal, entries with `type = "OPERATION"`. Actions\ndcctl takes by itself (fencing, generation alignment) are not operations;\nthey are journal entries of type SYSTEM.',
 	);
 
 /**
@@ -20670,6 +20706,12 @@ export const SwitchDatacenterResponse = zod
 			})
 			.optional()
 			.describe('Why the operation failed or was interrupted.'),
+		etag: zod
+			.string()
+			.optional()
+			.describe(
+				'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
+			),
 		failover_datacenter: zod
 			.object({
 				confirmation: zod
@@ -22726,7 +22768,7 @@ export const SwitchDatacenterResponse = zod
 			),
 	})
 	.describe(
-		'An action started through the API. The same message is stored as protojson\nin the Consul KV key `dcctl/op`; field names are part of that KV format,\nand the Ansible role `topology` reads `state` from it. Each Consul KV keeps\nonly its current or last operation there; the history of operations is the\njournal, entries with `type = "OPERATION"`. Actions dcctl takes by itself\n(fencing, generation alignment) are not operations; they are journal\nentries of type SYSTEM.',
+		'An action started through the API. The same message, without `etag`, is\nstored as protojson in the Consul KV key `dcctl/op`; field names are part\nof that KV format, and the Ansible role `topology` reads `state` from it.\nEach Consul KV keeps only its current or last operation there; the history\nof operations is the journal, entries with `type = "OPERATION"`. Actions\ndcctl takes by itself (fencing, generation alignment) are not operations;\nthey are journal entries of type SYSTEM.',
 	);
 
 /**
@@ -23791,6 +23833,12 @@ export const ChooseStateRecordResponse = zod
 			})
 			.optional()
 			.describe('Why the operation failed or was interrupted.'),
+		etag: zod
+			.string()
+			.optional()
+			.describe(
+				'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
+			),
 		failover_datacenter: zod
 			.object({
 				confirmation: zod
@@ -25847,7 +25895,7 @@ export const ChooseStateRecordResponse = zod
 			),
 	})
 	.describe(
-		'An action started through the API. The same message is stored as protojson\nin the Consul KV key `dcctl/op`; field names are part of that KV format,\nand the Ansible role `topology` reads `state` from it. Each Consul KV keeps\nonly its current or last operation there; the history of operations is the\njournal, entries with `type = "OPERATION"`. Actions dcctl takes by itself\n(fencing, generation alignment) are not operations; they are journal\nentries of type SYSTEM.',
+		'An action started through the API. The same message, without `etag`, is\nstored as protojson in the Consul KV key `dcctl/op`; field names are part\nof that KV format, and the Ansible role `topology` reads `state` from it.\nEach Consul KV keeps only its current or last operation there; the history\nof operations is the journal, entries with `type = "OPERATION"`. Actions\ndcctl takes by itself (fencing, generation alignment) are not operations;\nthey are journal entries of type SYSTEM.',
 	);
 
 /**
@@ -26854,6 +26902,12 @@ export const InitializeDatacentersResponse = zod
 			})
 			.optional()
 			.describe('Why the operation failed or was interrupted.'),
+		etag: zod
+			.string()
+			.optional()
+			.describe(
+				'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
+			),
 		failover_datacenter: zod
 			.object({
 				confirmation: zod
@@ -28910,7 +28964,7 @@ export const InitializeDatacentersResponse = zod
 			),
 	})
 	.describe(
-		'An action started through the API. The same message is stored as protojson\nin the Consul KV key `dcctl/op`; field names are part of that KV format,\nand the Ansible role `topology` reads `state` from it. Each Consul KV keeps\nonly its current or last operation there; the history of operations is the\njournal, entries with `type = "OPERATION"`. Actions dcctl takes by itself\n(fencing, generation alignment) are not operations; they are journal\nentries of type SYSTEM.',
+		'An action started through the API. The same message, without `etag`, is\nstored as protojson in the Consul KV key `dcctl/op`; field names are part\nof that KV format, and the Ansible role `topology` reads `state` from it.\nEach Consul KV keeps only its current or last operation there; the history\nof operations is the journal, entries with `type = "OPERATION"`. Actions\ndcctl takes by itself (fencing, generation alignment) are not operations;\nthey are journal entries of type SYSTEM.',
 	);
 
 /**
@@ -29919,6 +29973,12 @@ export const ResolveConflictResponse = zod
 			})
 			.optional()
 			.describe('Why the operation failed or was interrupted.'),
+		etag: zod
+			.string()
+			.optional()
+			.describe(
+				'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
+			),
 		failover_datacenter: zod
 			.object({
 				confirmation: zod
@@ -31975,7 +32035,7 @@ export const ResolveConflictResponse = zod
 			),
 	})
 	.describe(
-		'An action started through the API. The same message is stored as protojson\nin the Consul KV key `dcctl/op`; field names are part of that KV format,\nand the Ansible role `topology` reads `state` from it. Each Consul KV keeps\nonly its current or last operation there; the history of operations is the\njournal, entries with `type = "OPERATION"`. Actions dcctl takes by itself\n(fencing, generation alignment) are not operations; they are journal\nentries of type SYSTEM.',
+		'An action started through the API. The same message, without `etag`, is\nstored as protojson in the Consul KV key `dcctl/op`; field names are part\nof that KV format, and the Ansible role `topology` reads `state` from it.\nEach Consul KV keeps only its current or last operation there; the history\nof operations is the journal, entries with `type = "OPERATION"`. Actions\ndcctl takes by itself (fencing, generation alignment) are not operations;\nthey are journal entries of type SYSTEM.',
 	);
 
 /**
@@ -32977,6 +33037,12 @@ export const SyncAppsResponse = zod
 			})
 			.optional()
 			.describe('Why the operation failed or was interrupted.'),
+		etag: zod
+			.string()
+			.optional()
+			.describe(
+				'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
+			),
 		failover_datacenter: zod
 			.object({
 				confirmation: zod
@@ -35033,5 +35099,5 @@ export const SyncAppsResponse = zod
 			),
 	})
 	.describe(
-		'An action started through the API. The same message is stored as protojson\nin the Consul KV key `dcctl/op`; field names are part of that KV format,\nand the Ansible role `topology` reads `state` from it. Each Consul KV keeps\nonly its current or last operation there; the history of operations is the\njournal, entries with `type = "OPERATION"`. Actions dcctl takes by itself\n(fencing, generation alignment) are not operations; they are journal\nentries of type SYSTEM.',
+		'An action started through the API. The same message, without `etag`, is\nstored as protojson in the Consul KV key `dcctl/op`; field names are part\nof that KV format, and the Ansible role `topology` reads `state` from it.\nEach Consul KV keeps only its current or last operation there; the history\nof operations is the journal, entries with `type = "OPERATION"`. Actions\ndcctl takes by itself (fencing, generation alignment) are not operations;\nthey are journal entries of type SYSTEM.',
 	);

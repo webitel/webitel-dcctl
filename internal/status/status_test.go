@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/goleak"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
@@ -14,6 +15,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/config"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/kv"
+	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/source"
 	"github.com/webitel/webitel-dcctl/internal/source/consul"
 	"github.com/webitel/webitel-dcctl/internal/source/nomad"
@@ -255,6 +257,31 @@ func TestBuild_operation(t *testing.T) {
 		s.Voters[1].KV.Data.Op = opEntry(t, "operations/x", dcctlv1.Operation_SUCCEEDED, lost)
 
 		assert.Nil(t, status.Build(s, testConfig(), now).Operation)
+	})
+
+	// The leader's datacenter dc_a missed the last changes: the copy with the
+	// higher revision is the operation, as every reader picks it.
+	t.Run("higher_revision_over_leader_copy", func(t *testing.T) {
+		behind := &dcctlv1.Operation{
+			Name: "operations/x", State: dcctlv1.Operation_INTERRUPTED, Revision: 6,
+			Leader: &dcctlv1.Instance{Datacenter: "datacenters/" + dcA}, UpdateTime: timestamppb.New(observed),
+		}
+		ahead := proto.CloneOf(behind)
+		ahead.Revision, ahead.UpdateTime = 8, timestamppb.New(lost)
+
+		s := warm()
+
+		for i, op := range []*dcctlv1.Operation{behind, ahead} {
+			b, err := kv.EncodeProto(op)
+			require.NoError(t, err)
+
+			s.Voters[i].KV.Data.Op = &consul.KVEntry{Key: kv.OpKey, Value: b}
+		}
+
+		st := status.Build(s, testConfig(), now)
+		require.NotNil(t, st.Operation)
+		assert.Equal(t, int64(8), st.Operation.GetRevision())
+		assert.Equal(t, operation.Etag(ahead), operation.Etag(st.Operation))
 	})
 
 	t.Run("none", func(t *testing.T) {

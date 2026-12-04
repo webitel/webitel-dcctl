@@ -403,6 +403,7 @@ func TestClientInvalidResponse(t *testing.T) {
 
 			_, err := c.CAS(t.Context(), arbiter.RecordState, 3, stateJSON, false)
 			requireReasonOf(t, err, source.ReasonInvalid)
+			assert.Empty(t, errinfo.ReasonOf(err), "the reason of the arbiter is not one of this instance")
 		})
 	}
 

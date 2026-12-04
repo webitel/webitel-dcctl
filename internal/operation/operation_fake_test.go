@@ -45,6 +45,8 @@ type fakeConsul struct {
 	keys     map[string]*fakeKey
 	sessions map[string]bool
 	nextID   int
+	// acquires counts the calls that take a key under a session, as the lock.
+	acquires int
 	// down makes every call fail as an unreachable Consul.
 	down bool
 	// onGet runs at the start of KVGet, outside the lock, as another instance
@@ -149,6 +151,8 @@ func (f *fakeConsul) invalidate(id string) {
 func (f *fakeConsul) Acquire(ctx context.Context, key string, value []byte, session string) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+
+	f.acquires++
 
 	if err := f.check(ctx); err != nil {
 		return false, err
@@ -472,21 +476,59 @@ func (f *fakeJournal) results(t dcctlv1.JournalEntry_Type) []dcctlv1.JournalEntr
 	return out
 }
 
-// fakePreflight answers every action with its verdict.
+// fakePreflight answers every action with its verdict. With copies it also
+// reads dcctl/op, as the preflight does, and fails op.interrupted of a resume
+// or an abandon of a finished operation.
 type fakePreflight struct {
 	mu       sync.Mutex
 	verdict  check.Verdict
 	requests []preflight.Request
+	copies   func(ctx context.Context) (coord.OpView, error)
 }
 
-func (f *fakePreflight) Run(_ context.Context, req preflight.Request) (check.Verdict, error) {
+func (f *fakePreflight) Evaluate(ctx context.Context, req preflight.Request) (preflight.Result, error) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
-
 	f.requests = append(f.requests, req)
+	res, copies := preflight.Result{Verdict: f.verdict}, f.copies
+	f.mu.Unlock()
 
-	return f.verdict, nil
+	if copies == nil {
+		return res, nil
+	}
+
+	view, err := copies(ctx)
+	if err != nil {
+		return preflight.Result{}, err
+	}
+
+	res.Operations = view
+
+	if req.Action != preflight.Resume && req.Action != preflight.Abandon {
+		return res, nil
+	}
+
+	if c := view.Of(operationName(req.Params.Operation)); c != nil && coord.Finished(c.Operation.GetState()) {
+		res.Verdict = check.Decide([]check.Check{{
+			ID: check.OpInterrupted, Result: check.Fail, Effect: check.Block, Detail: c.Operation.GetName() + " is finished",
+		}}, req.Confirmations)
+	}
+
+	return res, nil
 }
+
+// readCopies makes the preflight of w read the copies of dcctl/op.
+func (w *world) readCopies() {
+	w.preflight.copies = func(ctx context.Context) (coord.OpView, error) {
+		ops, err := coord.NewOpStore(w.kvs(), 3*time.Second, quietLog())
+		if err != nil {
+			return coord.OpView{}, err
+		}
+
+		return ops.Read(ctx)
+	}
+}
+
+func operationName(id string) string { return "operations/" + id }
 
 // fakeRecorder keeps what is recorded.
 type fakeRecorder struct {
@@ -558,11 +600,15 @@ func quietLog() *logging.Logger {
 	return logging.New(logging.WithProvider(logtest.NewRecorder()))
 }
 
+func (w *world) kvs() []coord.KV {
+	return []coord.KV{{Name: "dc_a", Client: w.consuls["dc_a"]}, {Name: "dc_b", Client: w.consuls["dc_b"]}}
+}
+
 // engine returns an engine of instance s on w.
 func (w *world) engine(s operation.Instance) *operation.Engine {
 	w.t.Helper()
 
-	kvs := []coord.KV{{Name: "dc_a", Client: w.consuls["dc_a"]}, {Name: "dc_b", Client: w.consuls["dc_b"]}}
+	kvs := w.kvs()
 
 	locker, err := coord.NewLocker(kvs, coord.LockOptions{TTL: 15 * time.Second, LockDelay: 15 * time.Second, Timeout: 3 * time.Second}, quietLog())
 	require.NoError(w.t, err)
@@ -610,6 +656,19 @@ func start(t *testing.T, e *operation.Engine) (stop func()) {
 	}
 }
 
+// acquires returns how many times a key was taken under a session, in every KV.
+func (w *world) acquires() int {
+	n := 0
+
+	for _, c := range w.consuls {
+		c.mu.Lock()
+		n += c.acquires
+		c.mu.Unlock()
+	}
+
+	return n
+}
+
 // lockFree reports whether no session holds dcctl/lock in any KV.
 func (w *world) lockFree() bool {
 	for _, c := range w.consuls {
@@ -626,6 +685,35 @@ func (w *world) op(dc string) *dcctlv1.Operation {
 	w.t.Helper()
 
 	return w.consuls[dc].op(w.t)
+}
+
+// current returns the operation id as resume and abandon read it from the
+// copies.
+func (w *world) current(id string) *dcctlv1.Operation {
+	w.t.Helper()
+
+	ops, err := coord.NewOpStore(w.kvs(), 3*time.Second, quietLog())
+	require.NoError(w.t, err)
+
+	view, err := ops.Read(w.t.Context())
+	require.NoError(w.t, err)
+
+	c := view.Of("operations/" + id)
+	if c == nil {
+		return nil
+	}
+
+	return c.Operation
+}
+
+// etag returns the etag of the operation id as resume and abandon read it.
+func (w *world) etag(id string) string {
+	w.t.Helper()
+
+	op := w.current(id)
+	require.NotNil(w.t, op, "operation %s", id)
+
+	return operation.Etag(op)
 }
 
 // setOp writes op to the KV of every datacenter.

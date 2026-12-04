@@ -230,12 +230,13 @@ func Operations(snap *collect.Snapshot) coord.OpView {
 	return coord.OpView{Copies: copies}
 }
 
-// operationOf returns the operation that is not finished; nil also when the blocking
-// copy cannot be read.
+// operationOf returns the operation that is not finished, as [coord.OpView.Of]
+// picks its copy; nil also when the blocking copy cannot be read.
 func operationOf(ops coord.OpView) *dcctlv1.Operation {
-	if c := ops.Blocking(); c != nil {
-		return c.Operation
+	c := ops.Blocking()
+	if c == nil || c.Operation == nil {
+		return nil
 	}
 
-	return nil
+	return ops.Of(c.Operation.GetName()).Operation
 }

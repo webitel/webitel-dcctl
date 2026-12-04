@@ -14,7 +14,7 @@ import (
 )
 
 // sweep interrupts the RUNNING operations no live instance runs, judged by the
-// copy with the highest revision. An operation of this instance that its
+// copy [coord.OpView.Of] picks. An operation of this instance that its
 // engine does not run was left by a restart and is interrupted at once. One of
 // another instance is interrupted only when this instance takes dcctl/lock for
 // it: no live session holds the lock in the KVs that answered. A leader cut off
@@ -30,7 +30,7 @@ func (e *Engine) sweep(ctx context.Context) {
 			continue
 		}
 
-		op, _ := latest(view, name)
+		op := current(view, name)
 
 		if e.cfg.Self.leads(op) {
 			e.interruptDead(ctx, name, errRestarted, nil)
@@ -48,9 +48,9 @@ func (e *Engine) sweep(ctx context.Context) {
 	}
 }
 
-// reconcile writes the change of the operation name that [latest] picks, at
-// the next revision, over copies that hold another change of its highest
-// revision. It does so under dcctl/lock, which a live leader holds.
+// reconcile writes the change of the operation name that [coord.OpView.Of]
+// picks, at the next revision, over copies that hold another change of its
+// highest revision. It does so under dcctl/lock, which a live leader holds.
 func (e *Engine) reconcile(ctx context.Context, name string) {
 	lk, err := e.cfg.Locker.Acquire(ctx, e.cfg.Self.lockHolder(operationID(name)))
 	if err != nil {
@@ -66,7 +66,8 @@ func (e *Engine) reconcile(ctx context.Context, name string) {
 		return
 	}
 
-	op, rev := latest(view, name)
+	op := current(view, name)
+	rev := op.GetRevision()
 
 	saved, _, err := e.newRecord(op).save(ctx, nil)
 	if err != nil {
@@ -119,7 +120,7 @@ func (e *Engine) interruptDead(ctx context.Context, name string, cause error, pa
 		return false
 	}
 
-	op, _ := latest(view, name)
+	op := current(view, name)
 
 	switch {
 	case op.GetState() != dcctlv1.Operation_RUNNING, e.Runs(name):
@@ -168,10 +169,12 @@ func divergentNames(view coord.OpView) []string {
 // different changes at its highest revision. A finished copy is copied over
 // the others by [coord.OpStore.Align].
 func diverges(view coord.OpView, name string) bool {
-	op, rev := latest(view, name)
+	op := current(view, name)
 	if op == nil || coord.Finished(op.GetState()) {
 		return false
 	}
+
+	rev := op.GetRevision()
 
 	for _, c := range view.Copies {
 		if c.Status == coord.StatusPresent && c.Operation.GetName() == name &&
@@ -183,8 +186,8 @@ func diverges(view coord.OpView, name string) bool {
 	return false
 }
 
-// runningNames returns the operations whose copy with the highest revision
-// holds them RUNNING, in the order of the copies.
+// runningNames returns the operations whose copy [coord.OpView.Of] picks holds
+// them RUNNING, in the order of the copies.
 func runningNames(view coord.OpView) []string {
 	var out []string
 
@@ -198,7 +201,7 @@ func runningNames(view coord.OpView) []string {
 		name := c.Operation.GetName()
 		seen[name] = true
 
-		if op, _ := latest(view, name); op.GetState() == dcctlv1.Operation_RUNNING {
+		if op := current(view, name); op.GetState() == dcctlv1.Operation_RUNNING {
 			out = append(out, name)
 		}
 	}

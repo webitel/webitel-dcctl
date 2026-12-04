@@ -16,6 +16,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/auth"
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/errinfo"
+	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 	"github.com/webitel/webitel-dcctl/internal/testpki"
 )
@@ -239,6 +240,42 @@ func TestLeaderAnswer(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The answer of the leading instance keeps the etag it computed; one without
+// an etag gets it here.
+func TestForwardKeepsTheEtagOfTheLeader(t *testing.T) {
+	for _, etag := range []string{"Yt3mQ0bX9kLw2fRa", ""} {
+		env := newActionEnv()
+		env.ops.put(interrupted("node-b", "dc_b", "dc_b"))
+		env.catalog.set("dc_b", "node-b", "10.1.0.1:10023")
+		env.forwarder.resp = &dcctlv1.Operation{Name: "operations/op7", Revision: 4, Etag: etag}
+		_, ops := env.servers(t)
+
+		op, err := ops.ResumeOperation(aliceCtx(t), &dcctlv1.ResumeOperationRequest{Name: "operations/op7", Etag: "pV7cN2sE0hJq4uGz"})
+		require.NoError(t, err)
+
+		want := etag
+		if want == "" {
+			want = operation.Etag(env.forwarder.resp)
+		}
+
+		assert.Equal(t, want, op.GetEtag())
+	}
+}
+
+func TestLeaderAnswerResumeDeadline(t *testing.T) {
+	env := newActionEnv()
+	env.ops.put(interrupted("node-b", "dc_b", "dc_b"))
+	env.catalog.set("dc_b", "node-b", "10.1.0.1:10023")
+	env.forwarder.err = status.Error(codes.DeadlineExceeded, "context deadline exceeded")
+	_, ops := env.servers(t)
+
+	_, err := ops.ResumeOperation(aliceCtx(t), &dcctlv1.ResumeOperationRequest{Name: "operations/op7", Etag: "Yt3mQ0bX9kLw2fRa"})
+	st := assertCode(t, codes.Unavailable, err)
+	assert.Equal(t, errinfo.ReasonLeaderUnavailable, reasonOf(st))
+	assert.Contains(t, st.Message(), "the same etag")
+	assert.NotContains(t, st.Message(), "request_id")
 }
 
 // TestPeerListenerAdmission calls the peer listener of an instance directly.

@@ -253,6 +253,8 @@ func TestActionStarts(t *testing.T) {
 			op, err := tc.call(aliceCtx(t), dcs, tc.req(false, requestA, false))
 			require.NoError(t, err)
 			assert.Equal(t, "operations/op1", op.GetName())
+			assert.NotEmpty(t, op.GetEtag())
+			assert.Equal(t, operation.Etag(op), op.GetEtag(), "the answer has its etag")
 
 			plans := env.engine.started()
 			require.Len(t, plans, 1)
@@ -283,6 +285,7 @@ func TestActionReplaysRequestID(t *testing.T) {
 			again, err := tc.call(aliceCtx(t), dcs, tc.req(false, requestA, false))
 			require.NoError(t, err)
 			assert.Equal(t, first.GetName(), again.GetName())
+			assert.Equal(t, first.GetEtag(), again.GetEtag(), "a replay has the etag of the operation")
 			assert.Len(t, env.engine.started(), 1, "one operation for one request_id")
 		})
 	}

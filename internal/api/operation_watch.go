@@ -32,7 +32,7 @@ const (
 // stream ends with OK after a final state; an INTERRUPTED operation may be
 // resumed and keeps it open.
 func (s *OperationServer) WatchOperation(req *dcctlv1.WatchOperationRequest, stream grpc.ServerStreamingServer[dcctlv1.Operation]) error {
-	w := &watcher{s: s, name: req.GetName(), send: stream.Send}
+	w := &watcher{s: s, name: req.GetName(), send: func(op *dcctlv1.Operation) error { return stream.Send(withEtag(op)) }}
 	defer w.close()
 
 	return w.run(stream.Context())

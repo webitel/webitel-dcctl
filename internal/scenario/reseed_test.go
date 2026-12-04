@@ -148,7 +148,7 @@ func TestReseedVoter_abandonAndResume(t *testing.T) {
 			id := interrupt(w, e)
 			w.voters[1].setState(t, held)
 
-			_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+			_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
 			require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
 
 			view, err := w.coord.Read(t.Context())
@@ -173,7 +173,7 @@ func TestReseedVoter_abandonAndResume(t *testing.T) {
 
 			id := interrupt(w, e)
 
-			op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+			op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
 			require.NoError(t, err)
 			assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
 		})
@@ -202,7 +202,7 @@ func TestReseedVoter_abandonAndResume(t *testing.T) {
 			assert.Equal(t, []any{dcB}, preflight.GenerationDetermined(w.op(), view).Facts["unknown"])
 
 			op, err := e.Abandon(t.Context(), operation.AbandonRequest{
-				Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcB}}},
+				Operation: id, Etag: w.etag(id), Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcB}}},
 			})
 			require.NoError(t, err)
 			assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())

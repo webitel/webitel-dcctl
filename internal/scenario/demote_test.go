@@ -508,7 +508,7 @@ func TestDemote_abandonOnceEveryVoterAnswers(t *testing.T) {
 
 		w.voters[0].set(func(v *fakeVoter) { v.getErr = nil })
 
-		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
 		require.NoError(t, err)
 		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
 		w.assertUntouched()
@@ -648,7 +648,7 @@ func TestDemote_divergenceMeasuredAtTheStep(t *testing.T) {
 				w.infra.do(func(dcs map[string]*dcState) { historyKnown(dcs[dcC]) })
 
 				_, err = e.Resume(t.Context(), operation.ResumeRequest{
-					Operation: operationID(first), Initiator: initiator, Confirmations: check.Confirmations{MaxDiscardBytes: tt.resume - 1},
+					Operation: operationID(first), Etag: w.etag(operationID(first)), Initiator: initiator, Confirmations: check.Confirmations{MaxDiscardBytes: tt.resume - 1},
 				})
 				require.Error(t, err)
 				assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err), "the resume measures anew")
@@ -853,7 +853,7 @@ func TestDemote_crashResumeNeedsDiscard(t *testing.T) {
 
 		defer stop()
 
-		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: id, Initiator: initiator})
+		_, err := e.Resume(t.Context(), operation.ResumeRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
 		require.Error(t, err)
 		assert.Equal(t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err))
 		assert.Equal(t, patroni.RolePrimary, w.infra.dc(dcC).role)

@@ -29,7 +29,10 @@ type Resumer interface {
 // ResumeRequest resumes an interrupted operation.
 type ResumeRequest struct {
 	// Operation is the ID of the operation, without operations/.
-	Operation     string
+	Operation string
+	// Etag is the etag of the operation as the caller read it, see [Etag]: an
+	// operation changed since is not resumed.
+	Etag          string
 	Confirmations check.Confirmations
 	// ToForced is set when the resumed operation writes its generation
 	// forced, without a majority of voters. It sets the mode of an operation
@@ -43,8 +46,11 @@ type ResumeRequest struct {
 // operation RUNNING as first written. Its revision continues from the highest
 // copy, and this instance becomes its leader.
 //
-// The preflight runs first, as in [Engine.Start], then the lock is taken. An
-// operation found in no copy is [*NotFoundError], one in another state
+// The preflight runs first, as in [Engine.Start]; an operation that changed
+// since the caller read it, as the copies the preflight read show it, is
+// refused with [*EtagMismatchError] before its checks. Then the lock is taken.
+// Under the lock, an operation found in no copy is [*NotFoundError], one changed
+// since the caller read it [*EtagMismatchError], one in another state
 // [*NotInterruptedError]. Another unfinished operation in a copy refuses the
 // resume with [*coord.OperationRunningError]. An operation with a step of a
 // type this dcctl does not know is refused with [ErrUnknownStepType], one
@@ -65,7 +71,7 @@ func (e *Engine) Resume(ctx context.Context, req ResumeRequest) (*dcctlv1.Operat
 		}
 	}()
 
-	v, err := e.cfg.Preflight.Run(ctx, preflight.Request{
+	res, err := e.cfg.Preflight.Evaluate(ctx, preflight.Request{
 		Action:        preflight.Resume,
 		Params:        preflight.Params{Operation: req.Operation, ToForced: req.ToForced},
 		Confirmations: req.Confirmations,
@@ -79,11 +85,19 @@ func (e *Engine) Resume(ctx context.Context, req ResumeRequest) (*dcctlv1.Operat
 		mode = dcctlv1.Operation_FORCED
 	}
 
-	if err := answer.Refusal(v, nil, mode); err != nil {
+	name := operationName(req.Operation)
+
+	// An operation that changed since it was read is refused as such, not by
+	// the checks of its new state; the check under the lock decides.
+	if err := CheckEtagIn(res.Operations, name, req.Etag); err != nil {
 		return nil, err
 	}
 
-	name := operationName(req.Operation)
+	v := res.Verdict
+
+	if err := answer.Refusal(v, nil, mode); err != nil {
+		return nil, err
+	}
 
 	lk, err := e.cfg.Locker.Acquire(ctx, e.cfg.Self.lockHolder(req.Operation))
 	if err != nil {
@@ -155,7 +169,7 @@ func generationWritten(op *dcctlv1.Operation) bool {
 // resumes it and the step to resume from. The operation is claimed by this
 // engine when it returns no error.
 func (e *Engine) resumable(ctx context.Context, name string, lk *coord.Lock, req ResumeRequest) (*run, int, error) {
-	op, view, err := e.interrupted(ctx, name)
+	op, view, err := e.interrupted(ctx, name, req.Etag)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -209,19 +223,17 @@ func (e *Engine) resumable(ctx context.Context, name string, lk *coord.Lock, req
 	return &run{e: e, rec: e.newRecord(op), lock: lk, steps: steps, given: given, resumed: resumed}, from, nil
 }
 
-// interrupted returns the operation name from the copy with the highest
-// revision, which must hold it INTERRUPTED, and the copies it read.
-func (e *Engine) interrupted(ctx context.Context, name string) (*dcctlv1.Operation, coord.OpView, error) {
+// interrupted returns the operation name as [coord.OpView.Of] picks it from
+// the copies, and the copies it read. The operation must have etag, else
+// [*EtagMismatchError], and be INTERRUPTED. Call it under the lock: what it
+// returns is what the action decides on.
+func (e *Engine) interrupted(ctx context.Context, name, etag string) (*dcctlv1.Operation, coord.OpView, error) {
 	view, err := e.cfg.Ops.Read(ctx)
 	if err != nil {
 		return nil, view, err
 	}
 
-	if c := view.Of(name); c != nil && coord.Finished(c.Operation.GetState()) {
-		return nil, view, &NotInterruptedError{Name: name, State: c.Operation.GetState()}
-	}
-
-	op, _ := latest(view, name)
+	op := current(view, name)
 	if op == nil {
 		var unread []string
 
@@ -232,6 +244,10 @@ func (e *Engine) interrupted(ctx context.Context, name string) (*dcctlv1.Operati
 		}
 
 		return nil, view, &NotFoundError{Name: name, Unreachable: unread}
+	}
+
+	if err := CheckEtag(op, etag); err != nil {
+		return nil, view, err
 	}
 
 	if op.GetState() != dcctlv1.Operation_INTERRUPTED {

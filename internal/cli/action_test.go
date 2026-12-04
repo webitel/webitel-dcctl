@@ -1157,7 +1157,11 @@ func TestRequestIDIsNotForResumeAndAbandon(t *testing.T) {
 		res := e.run(cmd, "op7", "--request-id", "0b9a3e1c-1111-4222-8333-444455556666")
 
 		assert.Equal(t, ExitUsage, res.code, cmd)
-		assert.Contains(t, res.stderr, cmd+": --request-id is not supported by the server yet")
+		assert.Contains(t, res.stderr, "flag provided but not defined: -request-id", cmd)
+
+		help := e.run(cmd, "--help")
+		assert.Contains(t, help.stdout, "--dry-run", cmd)
+		assert.NotContains(t, help.stdout, "--request-id", cmd)
 	}
 
 	assert.Empty(t, e.api.methods())

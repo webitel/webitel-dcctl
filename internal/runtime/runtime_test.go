@@ -929,7 +929,7 @@ func TestAuthPostRequiresJSON(t *testing.T) {
 
 	header.Set("Content-Type", "application/json")
 
-	resp = httpDo(t, http.MethodPost, url, header, strings.NewReader(`{}`))
+	resp = httpDo(t, http.MethodPost, url, header, strings.NewReader(`{"etag":"e"}`))
 	assert.Equal(t, http.StatusNotImplemented, resp.code, "the JSON request reaches the service: %s", resp.body)
 }
 

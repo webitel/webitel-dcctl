@@ -19,6 +19,7 @@ import (
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/errinfo"
+	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/source"
 )
 
@@ -169,6 +170,7 @@ func TestGetOperationCopy(t *testing.T) {
 	fresh, ok := proto.Clone(stale).(*dcctlv1.Operation)
 	require.True(t, ok)
 
+	fresh.Revision = stale.GetRevision() + 1
 	fresh.UpdateTime = timestamppb.New(stale.GetUpdateTime().AsTime().Add(time.Second))
 	fresh.Steps[1].Detail = "stopping 2 of 3 jobs"
 
@@ -184,14 +186,14 @@ func TestGetOperationCopy(t *testing.T) {
 		want   string
 	}{
 		{
-			// The leader of the operation is in dc_b: its copy is the
-			// primary one even when another copy is newer.
-			name:   "leader_copy",
+			// The leader of the operation is in dc_b; the copy with the
+			// higher revision answers all the same.
+			name:   "higher_revision_over_leader_copy",
 			copies: []coord.OpCopy{present("dc_a", fresh), present("dc_b", stale)},
-			want:   "stopping 1 of 3 jobs",
+			want:   "stopping 2 of 3 jobs",
 		},
 		{
-			name: "latest_without_leader_copy",
+			name: "unreachable_leader_kv",
 			copies: []coord.OpCopy{
 				present("dc_a", fresh), {Name: "dc_b", Status: coord.StatusUnreachable, Reason: source.ReasonTimeout},
 			},
@@ -218,6 +220,7 @@ func TestGetOperationCopy(t *testing.T) {
 			got, err := s.GetOperation(t.Context(), &dcctlv1.GetOperationRequest{Name: stale.GetName()})
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got.GetSteps()[1].GetDetail())
+			assert.Equal(t, operation.Etag(got), got.GetEtag())
 		})
 	}
 }
@@ -326,6 +329,6 @@ func TestOperationActionsUnimplemented(t *testing.T) {
 	h := startAPI(t, testOptions())
 
 	_, err := dcctlv1.NewOperationServiceClient(h.conn).AbandonOperation(callCtx(t),
-		&dcctlv1.AbandonOperationRequest{Name: "operations/x"})
+		&dcctlv1.AbandonOperationRequest{Name: "operations/x", Etag: "Yt3mQ0bX9kLw2fRa"})
 	assertCode(t, codes.Unimplemented, err)
 }

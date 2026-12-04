@@ -194,7 +194,7 @@ const file_webitel_dcctl_v1_datacenter_service_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\rnextPageToken\"y\n" +
 	"\x14GetDatacenterRequest\x12a\n" +
 	"\x04name\x18\x01 \x01(\tBM\xe2A\x01\x02\xfaA\x1e\n" +
-	"\x1cdcctl.webitel.com/Datacenter\xbaH%r#2!^datacenters/[A-Za-z0-9_-]{1,63}$R\x04name2\xeb\xdc\x01\n" +
+	"\x1cdcctl.webitel.com/Datacenter\xbaH%r#2!^datacenters/[A-Za-z0-9_-]{1,63}$R\x04name2\x85\xdd\x01\n" +
 	"\x11DatacenterService\x12\xde\x0f\n" +
 	"\x0fListDatacenters\x12(.webitel.dcctl.v1.ListDatacentersRequest\x1a).webitel.dcctl.v1.ListDatacentersResponse\"\xf5\x0e\x92A\xda\x0eJ\x91\n" +
 	"\n" +
@@ -225,13 +225,12 @@ const file_webitel_dcctl_v1_datacenter_service_proto_rawDesc = "" +
 	"\x03503\x12\xee\x01\n" +
 	"?No collection cycle has finished yet: `dcctl.status.not_ready`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\x8d\x01\n" +
-	"\x10application/json\x12y{\"id\":\"dcctl.status.not_ready\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"no collection cycle has finished yet\"}\xdaA\x04name\x82\xd3\xe4\x93\x02\x1a\x12\x18/v1/{name=datacenters/*}\x12\xb5\x1c\n" +
-	"\x10SwitchDatacenter\x12).webitel.dcctl.v1.SwitchDatacenterRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\xd8\x1b\x92A\xaa\x1bJ\xaf\f\n" +
-	"\x03200\x12\xa7\f\n" +
-	"\xa7\x01The operation: started, or the existing one for the same request_id. With validate_only, the checks and the plan of the operation that would start, with an empty name.\"\xfa\n" +
-	"\n" +
-	"\x10application/json\x12\xe5\n" +
-	"{\"name\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\",\"type\":\"SWITCH\",\"state\":\"RUNNING\",\"target\":\"datacenters/dc_b\",\"initiator\":{\"user\":\"support\",\"address\":\"10.1.0.15\",\"instance\":{\"node\":\"dcctl-a1\",\"datacenter\":\"datacenters/dc_a\",\"address\":\"10.1.0.81:10023\"}},\"leader\":{\"node\":\"dcctl-b1\",\"datacenter\":\"datacenters/dc_b\",\"address\":\"10.2.0.81:10023\"},\"mode\":\"QUORUM\",\"previous_generation\":\"7\",\"new_generation\":\"8\",\"checks\":[{\"id\":\"coord.lock_free\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"detail\":\"the lock is free\",\"facts\":{\"unreachable\":[]}},{\"id\":\"patroni.target_lag\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"datacenter\":\"datacenters/dc_b\",\"detail\":\"dc_b lags 0 bytes\",\"facts\":{\"lag_bytes\":0,\"limit_bytes\":1048576}}],\"steps\":[{\"type\":\"APPS_PREFLIGHT\",\"state\":\"SUCCEEDED\",\"start_time\":\"2026-11-23T10:15:02Z\",\"end_time\":\"2026-11-23T10:15:04Z\"},{\"index\":1,\"type\":\"APPS_STOP\",\"stage\":3,\"datacenter\":\"datacenters/dc_a\",\"state\":\"RUNNING\",\"start_time\":\"2026-11-23T10:15:04Z\",\"detail\":\"stopping 1 of 3 jobs\"},{\"index\":2,\"type\":\"PATRONI_DEMOTE\",\"datacenter\":\"datacenters/dc_a\",\"state\":\"PENDING\"},{\"index\":3,\"type\":\"GENERATION\",\"state\":\"PENDING\",\"point_of_no_return\":true}],\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\",\"create_time\":\"2026-11-23T10:15:01Z\",\"update_time\":\"2026-11-23T10:15:04Z\",\"switch_datacenter\":{\"name\":\"datacenters/dc_b\",\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\"}}J\xba\x06\n" +
+	"\x10application/json\x12y{\"id\":\"dcctl.status.not_ready\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"no collection cycle has finished yet\"}\xdaA\x04name\x82\xd3\xe4\x93\x02\x1a\x12\x18/v1/{name=datacenters/*}\x12\xcf\x1c\n" +
+	"\x10SwitchDatacenter\x12).webitel.dcctl.v1.SwitchDatacenterRequest\x1a\x1b.webitel.dcctl.v1.Operation\"\xf2\x1b\x92A\xc4\x1bJ\xc9\f\n" +
+	"\x03200\x12\xc1\f\n" +
+	"\xa7\x01The operation: started, or the existing one for the same request_id. With validate_only, the checks and the plan of the operation that would start, with an empty name.\"\x94\v\n" +
+	"\x10application/json\x12\xff\n" +
+	"{\"name\":\"operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10\",\"type\":\"SWITCH\",\"state\":\"RUNNING\",\"target\":\"datacenters/dc_b\",\"initiator\":{\"user\":\"support\",\"address\":\"10.1.0.15\",\"instance\":{\"node\":\"dcctl-a1\",\"datacenter\":\"datacenters/dc_a\",\"address\":\"10.1.0.81:10023\"}},\"leader\":{\"node\":\"dcctl-b1\",\"datacenter\":\"datacenters/dc_b\",\"address\":\"10.2.0.81:10023\"},\"mode\":\"QUORUM\",\"previous_generation\":\"7\",\"new_generation\":\"8\",\"checks\":[{\"id\":\"coord.lock_free\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"detail\":\"the lock is free\",\"facts\":{\"unreachable\":[]}},{\"id\":\"patroni.target_lag\",\"result\":\"PASS\",\"effect\":\"BLOCK\",\"datacenter\":\"datacenters/dc_b\",\"detail\":\"dc_b lags 0 bytes\",\"facts\":{\"lag_bytes\":0,\"limit_bytes\":1048576}}],\"steps\":[{\"type\":\"APPS_PREFLIGHT\",\"state\":\"SUCCEEDED\",\"start_time\":\"2026-11-23T10:15:02Z\",\"end_time\":\"2026-11-23T10:15:04Z\"},{\"index\":1,\"type\":\"APPS_STOP\",\"stage\":3,\"datacenter\":\"datacenters/dc_a\",\"state\":\"RUNNING\",\"start_time\":\"2026-11-23T10:15:04Z\",\"detail\":\"stopping 1 of 3 jobs\"},{\"index\":2,\"type\":\"PATRONI_DEMOTE\",\"datacenter\":\"datacenters/dc_a\",\"state\":\"PENDING\"},{\"index\":3,\"type\":\"GENERATION\",\"state\":\"PENDING\",\"point_of_no_return\":true}],\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\",\"create_time\":\"2026-11-23T10:15:01Z\",\"update_time\":\"2026-11-23T10:15:04Z\",\"etag\":\"h2Ydm-pbp8TLvwnc\",\"switch_datacenter\":{\"name\":\"datacenters/dc_b\",\"request_id\":\"6f1c2b9e-8d4a-4f3b-9c2e-1a7d5e3f9b40\"}}J\xba\x06\n" +
 	"\x03400\x12\xb2\x06\n" +
 	"vRejected: `dcctl.request.invalid`, `dcctl.preflight.failed`, `dcctl.confirmation.required`, `dcctl.operation.running`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\x9a\x05\n" +

@@ -184,7 +184,7 @@ func TestResolve_resumeKeepsMode(t *testing.T) {
 		id := w.interruptResolve(e, w.resolvePlan(dcB, true), 1, 2)
 
 		first, err := e.Resume(t.Context(), operation.ResumeRequest{
-			Operation: id, Confirmations: check.Confirmations{Isolation: true}, ToForced: true, Initiator: initiator,
+			Operation: id, Etag: w.etag(id), Confirmations: check.Confirmations{Isolation: true}, ToForced: true, Initiator: initiator,
 		})
 		require.NoError(t, err)
 		assert.Equal(t, dcctlv1.Operation_QUORUM, first.GetMode())
@@ -212,7 +212,7 @@ func TestResolve_abandon(t *testing.T) {
 
 			id := w.interruptResolve(e, w.resolvePlan(dcB, true), 0, 2)
 
-			op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+			op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
 			require.NoError(t, err)
 			assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
 			assert.Equal(t, before, w.voterStates(), "nothing is written back")
@@ -276,7 +276,7 @@ func TestResolve_abandon(t *testing.T) {
 			held := w.voterStates()
 
 			op, err := e.Abandon(t.Context(), operation.AbandonRequest{
-				Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Arbiter: true}}},
+				Operation: id, Etag: w.etag(id), Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Arbiter: true}}},
 			})
 			require.NoError(t, err)
 			assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
@@ -317,7 +317,7 @@ func TestResolve_abandon(t *testing.T) {
 				id := w.interruptResolve(e, p, 1, 2)
 				held := w.voterStates()
 
-				_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+				_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
 				require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
 
 				view, err := w.coord.Read(t.Context())

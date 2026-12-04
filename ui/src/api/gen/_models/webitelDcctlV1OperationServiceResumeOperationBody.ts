@@ -14,12 +14,11 @@ export interface WebitelDcctlV1OperationServiceResumeOperationBody {
 	/** Confirmations: `isolation` to continue in FORCED mode. */
 	confirmation?: WebitelDcctlV1Confirmation;
 	/**
-	 * Idempotency key, UUID v4. A repeat with the same body returns the
-	 * operation; with another body it fails with REQUEST_ID_MISMATCH. The
-	 * server does not serve it yet: a request with it, other than
-	 * validate_only, is answered UNIMPLEMENTED.
+	 * Etag of the operation as the caller read it, Operation.etag. The resume
+	 * fails with ABORTED, reason ETAG_MISMATCH, when the operation changed
+	 * since, also with validate_only.
 	 */
-	request_id?: string;
+	etag: string;
 	/** Run the preflight only. */
 	validate_only?: boolean;
 }

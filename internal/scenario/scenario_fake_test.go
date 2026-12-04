@@ -183,13 +183,36 @@ func (w *world) useVoters(voters ...coord.Voter) {
 }
 
 // engine returns an engine of this instance on w that resumes switches and failovers.
-func (w *world) engine() *operation.Engine {
-	w.t.Helper()
-
+func (w *world) coordKVs() []coord.KV {
 	kvs := make([]coord.KV, 0, len(w.kvs))
 	for _, name := range w.kvs {
 		kvs = append(kvs, coord.KV{Name: name, Client: w.consuls[name]})
 	}
+
+	return kvs
+}
+
+// etag returns the etag of the operation id as resume and abandon read it
+// from the copies.
+func (w *world) etag(id string) string {
+	w.t.Helper()
+
+	ops, err := coord.NewOpStore(w.coordKVs(), 3*time.Second, quietLog())
+	require.NoError(w.t, err)
+
+	view, err := ops.Read(w.t.Context())
+	require.NoError(w.t, err)
+
+	c := view.Of("operations/" + id)
+	require.NotNil(w.t, c, "operation %s", id)
+
+	return operation.Etag(c.Operation)
+}
+
+func (w *world) engine() *operation.Engine {
+	w.t.Helper()
+
+	kvs := w.coordKVs()
 
 	resumers := map[dcctlv1.Operation_Type]operation.Resumer{
 		dcctlv1.Operation_SWITCH: w.sw, dcctlv1.Operation_FAILOVER: w.fo,
@@ -829,6 +852,14 @@ type fakePreflight struct {
 	view func(ctx context.Context) (coord.View, error)
 	// stretch decides as the sets of stretch do, see stretchChecks.
 	stretch bool
+}
+
+// Evaluate is Run; the copies of dcctl/op it read are left out, so an etag is
+// checked under the lock only.
+func (f fakePreflight) Evaluate(ctx context.Context, req preflight.Request) (preflight.Result, error) {
+	v, err := f.Run(ctx, req)
+
+	return preflight.Result{Verdict: v}, err
 }
 
 func (f fakePreflight) Run(ctx context.Context, req preflight.Request) (check.Verdict, error) {

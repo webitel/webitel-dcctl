@@ -32,7 +32,7 @@ func TestReason(t *testing.T) {
 		{errinfo.ReasonLockUnavailable, "LOCK_UNAVAILABLE", "dcctl.lock.unavailable", codes.Unavailable},
 		{errinfo.ReasonStatusNotReady, "STATUS_NOT_READY", "dcctl.status.not_ready", codes.Unavailable},
 		{errinfo.ReasonKVUnavailable, "KV_UNAVAILABLE", "dcctl.kv.unavailable", codes.Unavailable},
-		{errinfo.ReasonEtagMismatch, "ETAG_MISMATCH", "", codes.Aborted},
+		{errinfo.ReasonEtagMismatch, "ETAG_MISMATCH", "dcctl.etag.mismatch", codes.Aborted},
 		{errinfo.ReasonArbiterUninitialized, "ARBITER_UNINITIALIZED", "", codes.FailedPrecondition},
 		{errinfo.ReasonRecordNotFound, "RECORD_NOT_FOUND", "", codes.NotFound},
 	}

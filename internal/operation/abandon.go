@@ -24,6 +24,9 @@ import (
 type AbandonRequest struct {
 	// Operation is the ID of the operation, without operations/.
 	Operation string
+	// Etag is the etag of the operation as the caller read it, see [Etag]: an
+	// operation changed since is not abandoned.
+	Etag string
 	// Confirmations are those of the request. Isolation allows reverting the
 	// new generation of a switch or a failover when voters that do not answer
 	// may hold it, which would make it committed. LostVoters allows abandoning
@@ -37,13 +40,17 @@ type AbandonRequest struct {
 // infrastructure, and returns it as written. Any instance may abandon any
 // operation, also one whose target datacenter is down.
 //
-// The preflight runs first, then the lock is taken for the operation and
-// released at the end. An operation found in no copy is [*NotFoundError], one
-// in another state [*NotInterruptedError]. The new generation of the
-// operation is reverted to the one before when it is not committed; one that
-// voters which do not answer may hold is reverted only with the isolation
-// confirmed, otherwise the refusal of op.generation_determined, as the
-// preflight gives it. A committed generation stays. A revert that does not
+// The preflight runs first, and an operation that changed since the caller
+// read it, as the copies the preflight read show it, is refused with
+// [*EtagMismatchError] before its checks. Then the lock is taken for the
+// operation and released at the end. Under the lock, an operation found in no
+// copy is [*NotFoundError], one changed since the caller read it
+// [*EtagMismatchError], one in another state [*NotInterruptedError]. The new
+// generation of the operation is reverted to the one before when it is not
+// committed; one that voters which do not answer may hold is reverted only
+// with the isolation confirmed, otherwise the refusal of
+// op.generation_determined, as the preflight gives it. A committed generation
+// stays. A revert that does not
 // finish fails Abandon and leaves the operation INTERRUPTED. Every revert is
 // journaled as it ends. What a resolve, an initialization, a choice of a payload, a
 // reseed, a demotion or a mark-recovered wrote is never reverted: one that voters
@@ -56,18 +63,23 @@ func (e *Engine) Abandon(ctx context.Context, req AbandonRequest) (*dcctlv1.Oper
 
 	defer e.leave()
 
-	v, err := e.cfg.Preflight.Run(ctx, preflight.Request{
+	res, err := e.cfg.Preflight.Evaluate(ctx, preflight.Request{
 		Action: preflight.Abandon, Params: preflight.Params{Operation: req.Operation}, Confirmations: req.Confirmations,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("preflight: %w", err)
 	}
 
-	if err := answer.Refusal(v, nil, dcctlv1.Operation_MODE_UNSPECIFIED); err != nil {
+	name := operationName(req.Operation)
+
+	// As in Resume: a changed operation is refused as such, not by its checks.
+	if err := CheckEtagIn(res.Operations, name, req.Etag); err != nil {
 		return nil, err
 	}
 
-	name := operationName(req.Operation)
+	if err := answer.Refusal(res.Verdict, nil, dcctlv1.Operation_MODE_UNSPECIFIED); err != nil {
+		return nil, err
+	}
 
 	lk, err := e.cfg.Locker.Acquire(ctx, e.cfg.Self.lockHolder(req.Operation))
 	if err != nil {
@@ -76,7 +88,7 @@ func (e *Engine) Abandon(ctx context.Context, req AbandonRequest) (*dcctlv1.Oper
 
 	defer e.release(ctx, lk, name)
 
-	op, _, err := e.interrupted(ctx, name)
+	op, _, err := e.interrupted(ctx, name, req.Etag)
 	if err != nil {
 		return nil, err
 	}

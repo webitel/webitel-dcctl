@@ -1796,6 +1796,12 @@ export const GetStatusResponse = zod
 					})
 					.optional()
 					.describe('Why the operation failed or was interrupted.'),
+				etag: zod
+					.string()
+					.optional()
+					.describe(
+						'Opaque value the server computes for the operation: it changes with\nevery change of the operation, and every instance gives the same one for\nthe same change. It is not stored. Pass it back in ResumeOperation and\nAbandonOperation to act only on the operation as it was read. Empty in a\nvalidate_only response.',
+					),
 				failover_datacenter: zod
 					.object({
 						confirmation: zod

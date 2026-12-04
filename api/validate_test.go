@@ -2,10 +2,12 @@ package api_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"buf.build/go/protovalidate"
 	"github.com/stretchr/testify/assert"
+	"google.golang.org/protobuf/proto"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 )
@@ -40,6 +42,43 @@ func TestUpdateRecordRequestValidation(t *testing.T) {
 				assert.Error(t, err)
 			} else {
 				assert.NoError(t, err)
+			}
+		})
+	}
+}
+
+func TestResumeAbandonEtagValidation(t *testing.T) {
+	t.Parallel()
+
+	const name = "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
+
+	tests := []struct {
+		name    string
+		etag    string
+		wantErr bool
+	}{
+		{"etag", "Yt3mQ0bX9kLw2fRa", false},
+		{"64 characters", strings.Repeat("a", 64), false},
+		{"empty", "", true},
+		{"65 characters", strings.Repeat("a", 65), true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			for _, req := range []proto.Message{
+				&dcctlv1.ResumeOperationRequest{Name: name, Etag: tt.etag},
+				&dcctlv1.ResumeOperationRequest{Name: name, Etag: tt.etag, ValidateOnly: true},
+				&dcctlv1.AbandonOperationRequest{Name: name, Etag: tt.etag},
+				&dcctlv1.AbandonOperationRequest{Name: name, Etag: tt.etag, ValidateOnly: true},
+			} {
+				err := protovalidate.Validate(req)
+				if tt.wantErr {
+					assert.Error(t, err, "%T %v", req, req)
+				} else {
+					assert.NoError(t, err, "%T %v", req, req)
+				}
 			}
 		})
 	}
@@ -82,6 +121,7 @@ func TestConfirmationLostVotersValidation(t *testing.T) {
 			req := &dcctlv1.AbandonOperationRequest{
 				Name:         "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10",
 				Confirmation: &dcctlv1.Confirmation{LostVoters: tt.voters},
+				Etag:         "Yt3mQ0bX9kLw2fRa",
 			}
 
 			err := protovalidate.Validate(req)

@@ -84,24 +84,31 @@ type actionSpec struct {
 	// status again, and a request ID cannot make a repeat safe, since the body
 	// of the repeat is built again.
 	fromStatus bool
-	plan       func(ctx context.Context, c *cli.Context, s *session) (plan, error)
+	// noRequestID marks a command whose request has no request_id: it has no
+	// --request-id.
+	noRequestID bool
+	plan        func(ctx context.Context, c *cli.Context, s *session) (plan, error)
 }
 
-func actionFlags(fromStatus bool) []cli.Flag {
-	requestID := "UUID that makes a repeat of the command return the operation it started " +
-		"(default: a new one); not supported by the server for resume and abandon yet"
-	if fromStatus {
-		requestID = "UUID that makes a repeat of the command return the operation it started (default: a new one); " +
-			"a repeat after the status changed does not: look at the operations with \"webitel-dcctl ops\""
-	}
-
-	return []cli.Flag{
+func actionFlags(spec actionSpec) []cli.Flag {
+	flags := make([]cli.Flag, 0, 4)
+	flags = append(flags,
 		&cli.BoolFlag{Name: flagDryRun, Usage: "only show the checks, the plan and the confirmations it needs"},
 		&cli.BoolFlag{Name: flagYes, Usage: "do not check first and do not ask to type the name: " +
 			"the confirmations are only those of the flags"},
 		&cli.BoolFlag{Name: flagDetach, Usage: "print the operation and return, do not follow it"},
-		&cli.StringFlag{Name: flagRequestID, Usage: requestID},
+	)
+
+	if spec.noRequestID {
+		return flags
 	}
+
+	requestID := "UUID that makes a repeat of the command return the operation it started (default: a new one)"
+	if spec.fromStatus {
+		requestID += "; a repeat after the status changed does not: look at the operations with \"webitel-dcctl ops\""
+	}
+
+	return append(flags, &cli.StringFlag{Name: flagRequestID, Usage: requestID})
 }
 
 func isolationFlag() cli.Flag {
@@ -121,7 +128,7 @@ func maxDiscardFlag() cli.Flag {
 }
 
 func (o Options) action(spec actionSpec) *cli.Command {
-	flags := append(connFlags(), actionFlags(spec.fromStatus)...)
+	flags := append(connFlags(), actionFlags(spec)...)
 
 	return leaf(&cli.Command{
 		Name:      spec.name,

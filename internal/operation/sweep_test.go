@@ -227,3 +227,36 @@ func TestSweepLeavesCopiesOfLiveLeader(t *testing.T) {
 		assert.Equal(t, int64(5), w.op("dc_b").GetRevision())
 	})
 }
+
+// A late write of a leader that died left the operation RUNNING at a higher
+// revision in dc_a, while dc_b holds it ABANDONED. The operation is finished:
+// the sweep neither takes the lock nor interrupts it, and the alignment copies
+// the abandoned record over dc_a.
+func TestSweepLeavesFinishedOperationOverHigherRevision(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+
+		abandoned := interruptedOp("op1", 7)
+		abandoned.State = dcctlv1.Operation_ABANDONED
+
+		w.consuls["dc_a"].setOp(t, runningOp("op1", 9))
+		w.consuls["dc_b"].setOp(t, abandoned)
+
+		stop := start(t, w.engine(self))
+
+		defer stop()
+
+		synctest.Wait()
+
+		assert.Zero(t, w.acquires(), "no lock is taken")
+		assert.Empty(t, w.journal.system(dcctlv1.JournalEntry_LOCK_LOST))
+		assert.Empty(t, w.journal.events(dcctlv1.JournalEntry_OPERATION), "nothing is interrupted")
+		assert.Len(t, w.journal.system(dcctlv1.JournalEntry_ALIGN_OPERATION), 1)
+
+		for _, dc := range []string{"dc_a", "dc_b"} {
+			op := w.op(dc)
+			assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState(), dc)
+			assert.Equal(t, int64(7), op.GetRevision(), dc)
+		}
+	})
+}

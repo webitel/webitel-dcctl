@@ -425,7 +425,7 @@ func (w *world) abandonRefused(e *operation.Engine, id string, reason errinfo.Re
 
 	held := w.voterStates()
 
-	_, err := e.Abandon(w.t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+	_, err := e.Abandon(w.t.Context(), operation.AbandonRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
 	require.Equal(w.t, reason, errinfo.ReasonOf(err), "%v", err)
 
 	view, err := w.coord.Read(w.t.Context())
@@ -440,7 +440,7 @@ func (w *world) abandonRefused(e *operation.Engine, id string, reason errinfo.Re
 func (w *world) abandonRefusedWith(e *operation.Engine, id string, given check.Confirmations) {
 	w.t.Helper()
 
-	_, err := e.Abandon(w.t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator, Confirmations: given})
+	_, err := e.Abandon(w.t.Context(), operation.AbandonRequest{Operation: id, Etag: w.etag(id), Initiator: initiator, Confirmations: given})
 	require.Equal(w.t, errinfo.ReasonConfirmationRequired, errinfo.ReasonOf(err), "%v", err)
 	assert.Equal(w.t, dcctlv1.Operation_INTERRUPTED, w.op().GetState())
 }
@@ -502,7 +502,7 @@ func TestMarkRecovered_abandonOnceEveryVoterAnswers(t *testing.T) {
 
 		w.voters[0].set(func(v *fakeVoter) { v.getErr = nil })
 
-		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Initiator: initiator})
+		op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
 		require.NoError(t, err)
 		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
 		assert.Equal(t, []kv.State{needingRecovery, needingRecovery, needingRecovery}, withoutTimes(w.voterStates()))
@@ -533,7 +533,7 @@ func TestMarkRecovered_abandonWithLostVoters(t *testing.T) {
 		w.abandonRefusedWith(e, id, check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}, {Arbiter: true}}})
 
 		op, err := e.Abandon(t.Context(), operation.AbandonRequest{
-			Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}}},
+			Operation: id, Etag: w.etag(id), Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}}},
 		})
 		require.NoError(t, err)
 		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
@@ -580,7 +580,7 @@ func TestMarkRecovered_abandonAfterLostVoterCameBack(t *testing.T) {
 		assert.Equal(t, []any{dcA}, preflight.GenerationDetermined(w.op(), view).Facts["unknown"])
 
 		op, err := e.Abandon(t.Context(), operation.AbandonRequest{
-			Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}}},
+			Operation: id, Etag: w.etag(id), Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}}},
 		})
 		require.NoError(t, err)
 		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())

@@ -275,7 +275,7 @@ func TestInitialize_abandon(t *testing.T) {
 
 				held := w.voters[0].stored(t)
 
-				op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: operationID(first), Initiator: initiator})
+				op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: operationID(first), Etag: w.etag(operationID(first)), Initiator: initiator})
 				if !tt.refused {
 					require.NoError(t, err)
 					assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
@@ -323,7 +323,7 @@ func TestInitialize_abandonWithLostVoters(t *testing.T) {
 		assert.Equal(t, []any{dcA}, preflight.GenerationDetermined(w.op(), view).Facts["unknown"])
 
 		op, err := e.Abandon(t.Context(), operation.AbandonRequest{
-			Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}}},
+			Operation: id, Etag: w.etag(id), Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{Datacenter: dcA}}},
 		})
 		require.NoError(t, err)
 		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
@@ -435,7 +435,7 @@ func TestInitialize_stretchAbandonWithLostConsul(t *testing.T) {
 		w.abandonRefusedWith(e, id, check.Confirmations{LostVoters: []check.Voter{{Datacenter: coord.StretchName}}})
 
 		op, err := e.Abandon(t.Context(), operation.AbandonRequest{
-			Operation: id, Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{}}},
+			Operation: id, Etag: w.etag(id), Initiator: initiator, Confirmations: check.Confirmations{LostVoters: []check.Voter{{}}},
 		})
 		require.NoError(t, err)
 		assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())

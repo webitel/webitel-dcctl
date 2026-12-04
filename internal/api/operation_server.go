@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/webitel/webitel-go-kit/pkg/errors"
 	"github.com/webitel/webitel-go-kit/pkg/logging"
@@ -17,6 +18,7 @@ import (
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/errinfo"
+	"github.com/webitel/webitel-dcctl/internal/operation"
 )
 
 const defaultPageSize = 50
@@ -84,7 +86,7 @@ func (s *OperationServer) ListOperations(ctx context.Context, req *dcctlv1.ListO
 			break
 		}
 
-		out.Operations = append(out.Operations, op)
+		out.Operations = append(out.Operations, withEtag(op))
 	}
 
 	return out, nil
@@ -99,7 +101,26 @@ func (s *OperationServer) GetOperation(ctx context.Context, req *dcctlv1.GetOper
 		return nil, rpcError(ctx, s.log, "operation cannot be read", err)
 	}
 
-	return lookup(view, req.GetName())
+	op, err := lookup(view, req.GetName())
+	if err != nil {
+		return nil, err
+	}
+
+	return withEtag(op), nil
+}
+
+// withEtag returns a copy of op with its etag, see [operation.Etag]. An
+// operation without a name, as a validate_only answer, is not stored and is
+// returned as it is.
+func withEtag(op *dcctlv1.Operation) *dcctlv1.Operation {
+	if op.GetName() == "" {
+		return op
+	}
+
+	out := proto.CloneOf(op)
+	out.Etag = operation.Etag(op)
+
+	return out
 }
 
 // lookup returns the operation name as the copy that answers for it holds it;

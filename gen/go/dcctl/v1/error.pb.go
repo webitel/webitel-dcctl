@@ -23,9 +23,9 @@ const (
 )
 
 // Error body of the HTTP gateway. gRPC clients get google.rpc.Status with
-// ErrorInfo (domain `dcctl.webitel.com`), BadRequest, PreconditionFailure
-// and Preflight details instead. Clients tell errors apart by `id`, not by
-// the HTTP status.
+// ErrorInfo (domain `dcctl.webitel.com`), BadRequest, PreconditionFailure,
+// Preflight and Operation details instead. Clients tell errors apart by
+// `id`, not by the HTTP status.
 type Error struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Error id, for example `dcctl.preflight.failed`.
@@ -44,7 +44,9 @@ type Error struct {
 	// Full preflight result. Always present for `dcctl.preflight.failed` and
 	// `dcctl.confirmation.required`; may also come with any other refusal of a
 	// preflight, for example `dcctl.lock.busy`.
-	Preflight     *Preflight `protobuf:"bytes,7,opt,name=preflight,proto3" json:"preflight,omitempty"`
+	Preflight *Preflight `protobuf:"bytes,7,opt,name=preflight,proto3" json:"preflight,omitempty"`
+	// The operation as it is now. Always present for `dcctl.etag.mismatch`.
+	Operation     *Operation `protobuf:"bytes,8,opt,name=operation,proto3" json:"operation,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -124,6 +126,13 @@ func (x *Error) GetViolations() []*Violation {
 func (x *Error) GetPreflight() *Preflight {
 	if x != nil {
 		return x.Preflight
+	}
+	return nil
+}
+
+func (x *Error) GetOperation() *Operation {
+	if x != nil {
+		return x.Operation
 	}
 	return nil
 }
@@ -264,7 +273,7 @@ var File_webitel_dcctl_v1_error_proto protoreflect.FileDescriptor
 
 const file_webitel_dcctl_v1_error_proto_rawDesc = "" +
 	"\n" +
-	"\x1cwebitel/dcctl/v1/error.proto\x12\x10webitel.dcctl.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1cwebitel/dcctl/v1/check.proto\x1a webitel/dcctl/v1/operation.proto\"\xfd\x02\n" +
+	"\x1cwebitel/dcctl/v1/error.proto\x12\x10webitel.dcctl.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1cwebitel/dcctl/v1/check.proto\x1a webitel/dcctl/v1/operation.proto\"\xbe\x03\n" +
 	"\x05Error\x12\x14\n" +
 	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x02id\x12\x18\n" +
 	"\x04code\x18\x02 \x01(\x05B\x04\xe2A\x01\x03R\x04code\x12\x1c\n" +
@@ -274,7 +283,8 @@ const file_webitel_dcctl_v1_error_proto_rawDesc = "" +
 	"\n" +
 	"violations\x18\x06 \x03(\v2\x1b.webitel.dcctl.v1.ViolationB\x04\xe2A\x01\x03R\n" +
 	"violations\x12?\n" +
-	"\tpreflight\x18\a \x01(\v2\x1b.webitel.dcctl.v1.PreflightB\x04\xe2A\x01\x03R\tpreflight\x1a;\n" +
+	"\tpreflight\x18\a \x01(\v2\x1b.webitel.dcctl.v1.PreflightB\x04\xe2A\x01\x03R\tpreflight\x12?\n" +
+	"\toperation\x18\b \x01(\v2\x1b.webitel.dcctl.v1.OperationB\x04\xe2A\x01\x03R\toperation\x1a;\n" +
 	"\rMetadataEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"m\n" +
@@ -305,22 +315,24 @@ var file_webitel_dcctl_v1_error_proto_goTypes = []any{
 	(*Violation)(nil),      // 1: webitel.dcctl.v1.Violation
 	(*Preflight)(nil),      // 2: webitel.dcctl.v1.Preflight
 	nil,                    // 3: webitel.dcctl.v1.Error.MetadataEntry
-	(*Check)(nil),          // 4: webitel.dcctl.v1.Check
-	(*Operation_Step)(nil), // 5: webitel.dcctl.v1.Operation.Step
-	(Operation_Mode)(0),    // 6: webitel.dcctl.v1.Operation.Mode
+	(*Operation)(nil),      // 4: webitel.dcctl.v1.Operation
+	(*Check)(nil),          // 5: webitel.dcctl.v1.Check
+	(*Operation_Step)(nil), // 6: webitel.dcctl.v1.Operation.Step
+	(Operation_Mode)(0),    // 7: webitel.dcctl.v1.Operation.Mode
 }
 var file_webitel_dcctl_v1_error_proto_depIdxs = []int32{
 	3, // 0: webitel.dcctl.v1.Error.metadata:type_name -> webitel.dcctl.v1.Error.MetadataEntry
 	1, // 1: webitel.dcctl.v1.Error.violations:type_name -> webitel.dcctl.v1.Violation
 	2, // 2: webitel.dcctl.v1.Error.preflight:type_name -> webitel.dcctl.v1.Preflight
-	4, // 3: webitel.dcctl.v1.Preflight.checks:type_name -> webitel.dcctl.v1.Check
-	5, // 4: webitel.dcctl.v1.Preflight.steps:type_name -> webitel.dcctl.v1.Operation.Step
-	6, // 5: webitel.dcctl.v1.Preflight.mode:type_name -> webitel.dcctl.v1.Operation.Mode
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	4, // 3: webitel.dcctl.v1.Error.operation:type_name -> webitel.dcctl.v1.Operation
+	5, // 4: webitel.dcctl.v1.Preflight.checks:type_name -> webitel.dcctl.v1.Check
+	6, // 5: webitel.dcctl.v1.Preflight.steps:type_name -> webitel.dcctl.v1.Operation.Step
+	7, // 6: webitel.dcctl.v1.Preflight.mode:type_name -> webitel.dcctl.v1.Operation.Mode
+	7, // [7:7] is the sub-list for method output_type
+	7, // [7:7] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_webitel_dcctl_v1_error_proto_init() }
