@@ -63,4 +63,27 @@ export interface WebitelDcctlV1Confirmation {
 	 * `voters`.
 	 */
 	reseed_record?: WebitelDcctlV1StateRecord;
+	/**
+	 * ResumeOperation and AbandonOperation in warm_standby: the datacenters
+	 * whose copy of `dcctl/op` the operator confirms as not read, as their
+	 * Consul KV does not answer or the copy cannot be decoded. The etag is
+	 * checked against the copies that were read, and an unread copy may hold
+	 * a newer change of the operation. It applies only when `op.copies_read`
+	 * fails asking for it, and is ignored otherwise; never in stretch, which
+	 * has one Consul. The action is then rejected with CONFIRMATION_REQUIRED
+	 * unless these are exactly the datacenters whose copy the server did not
+	 * read, each once, in any order, and no other; the server checks it again
+	 * under the lock. Copy them from Check.unread_operation_copies of the
+	 * failing check; its facts `unread` show them without `datacenters/`. A
+	 * resume is refused with OPERATION_RUNNING instead while a copy cannot be
+	 * decoded, as it may hold another operation.
+	 *
+	 * The action goes on the copies that were read, and a change that only an
+	 * unread copy holds is lost to it: the revision it writes jumps over any
+	 * that copy may hold, so its record wins and overwrites the copy once it
+	 * answers. A copy that holds the operation finished still wins when it
+	 * answers, as a finished operation never changes: a resumed run stops
+	 * then.
+	 */
+	unread_operation_copies?: string[];
 }

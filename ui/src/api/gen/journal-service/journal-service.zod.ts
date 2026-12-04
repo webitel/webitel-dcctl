@@ -263,6 +263,12 @@ export const ListJournalEntriesResponse = zod
 									.describe(
 										'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 									),
+								unread_operation_copies: zod
+									.array(zod.string())
+									.optional()
+									.describe(
+										'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Copy them from Check.unread_operation_copies of the\nfailing check; its facts `unread` show them without `datacenters/`. A\nresume is refused with OPERATION_RUNNING instead while a copy cannot be\ndecoded, as it may hold another operation.\n\nThe action goes on the copies that were read, and a change that only an\nunread copy holds is lost to it: the revision it writes jumps over any\nthat copy may hold, so its record wins and overwrites the copy once it\nanswers. A copy that holds the operation finished still wins when it\nanswers, as a finished operation never changes: a resumed run stops\nthen.',
+									),
 							})
 							.optional()
 							.describe('Confirmations accepted at operation start.'),

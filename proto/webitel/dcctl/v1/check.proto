@@ -48,7 +48,7 @@ message Check {
 
   // Confirmation field that accepts the failure, set when effect is CONFIRM:
   // `isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,
-  // `reseed_record` or `lost_voters`.
+  // `reseed_record`, `lost_voters` or `unread_operation_copies`.
   string confirmation = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Datacenter the check is about, when it is about one.
@@ -92,4 +92,12 @@ message Check {
   // `lost_voters`: exactly the voters that may hold the write where the
   // server cannot see whether they do.
   repeated VoterRef lost_voters = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Datacenters to send in Confirmation.unread_operation_copies, set when
+  // `confirmation` is `unread_operation_copies`: exactly those whose copy of
+  // `dcctl/op` was not read.
+  repeated string unread_operation_copies = 10 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "dcctl.webitel.com/Datacenter"
+  ];
 }

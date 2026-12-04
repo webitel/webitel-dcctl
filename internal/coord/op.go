@@ -34,6 +34,21 @@ var (
 	ErrOpSuperseded = errors.New("copy holds a newer change of the operation")
 )
 
+// OperationFinishedError is the error of [OpConflict] when the copy holds the
+// operation in a final state. It matches [ErrOperationFinished].
+type OperationFinishedError struct {
+	// Name is the KV of the copy.
+	Name      string
+	Operation string
+	State     dcctlv1.Operation_State
+}
+
+func (e *OperationFinishedError) Error() string {
+	return fmt.Sprintf("%s in %s: %s is %s: %v", kv.OpKey, e.Name, e.Operation, e.State, ErrOperationFinished)
+}
+
+func (e *OperationFinishedError) Is(target error) bool { return target == ErrOperationFinished }
+
 // OperationRunningError means a copy of dcctl/op holds an operation that is
 // not finished, or cannot be read and so may hold one. It is the dcctl error
 // OPERATION_RUNNING with metadata operation. Its message leaves out Err, which
@@ -232,7 +247,7 @@ const (
 	OpWritten OpWriteOutcome = "written"
 	// OpConflict means the copy was left as it is: it holds another
 	// operation that is not finished ([*OperationRunningError]), cannot be
-	// read, holds this operation finished ([ErrOperationFinished]), or holds
+	// read, holds this operation finished ([*OperationFinishedError]), or holds
 	// another change of it at the same or a higher revision
 	// ([ErrOpSuperseded]).
 	OpConflict OpWriteOutcome = "conflict"
@@ -566,7 +581,7 @@ func nextValue(cur OpCopy, op *dcctlv1.Operation, value []byte, w *OpWrite) ([]b
 		return nil, true
 	case Finished(cur.Operation.GetState()):
 		w.Outcome = OpConflict
-		w.Err = fmt.Errorf("%s in %s: %s is %s: %w", kv.OpKey, cur.Name, op.GetName(), cur.Operation.GetState(), ErrOperationFinished)
+		w.Err = &OperationFinishedError{Name: cur.Name, Operation: op.GetName(), State: cur.Operation.GetState()}
 
 		return nil, true
 	case op.GetRevision() > 0 && cur.Operation.GetRevision() >= op.GetRevision():

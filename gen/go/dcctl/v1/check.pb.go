@@ -152,7 +152,7 @@ type Check struct {
 	Effect Check_Effect `protobuf:"varint,3,opt,name=effect,proto3,enum=webitel.dcctl.v1.Check_Effect" json:"effect,omitempty"`
 	// Confirmation field that accepts the failure, set when effect is CONFIRM:
 	// `isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,
-	// `reseed_record` or `lost_voters`.
+	// `reseed_record`, `lost_voters` or `unread_operation_copies`.
 	Confirmation string `protobuf:"bytes,4,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// Datacenter the check is about, when it is about one.
 	Datacenter string `protobuf:"bytes,5,opt,name=datacenter,proto3" json:"datacenter,omitempty"`
@@ -187,9 +187,13 @@ type Check struct {
 	// Voters to send in Confirmation.lost_voters, set when `confirmation` is
 	// `lost_voters`: exactly the voters that may hold the write where the
 	// server cannot see whether they do.
-	LostVoters    []*VoterRef `protobuf:"bytes,9,rep,name=lost_voters,json=lostVoters,proto3" json:"lost_voters,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	LostVoters []*VoterRef `protobuf:"bytes,9,rep,name=lost_voters,json=lostVoters,proto3" json:"lost_voters,omitempty"`
+	// Datacenters to send in Confirmation.unread_operation_copies, set when
+	// `confirmation` is `unread_operation_copies`: exactly those whose copy of
+	// `dcctl/op` was not read.
+	UnreadOperationCopies []string `protobuf:"bytes,10,rep,name=unread_operation_copies,json=unreadOperationCopies,proto3" json:"unread_operation_copies,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *Check) Reset() {
@@ -285,11 +289,18 @@ func (x *Check) GetLostVoters() []*VoterRef {
 	return nil
 }
 
+func (x *Check) GetUnreadOperationCopies() []string {
+	if x != nil {
+		return x.UnreadOperationCopies
+	}
+	return nil
+}
+
 var File_webitel_dcctl_v1_check_proto protoreflect.FileDescriptor
 
 const file_webitel_dcctl_v1_check_proto_rawDesc = "" +
 	"\n" +
-	"\x1cwebitel/dcctl/v1/check.proto\x12\x10webitel.dcctl.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1dwebitel/dcctl/v1/common.proto\"\xf5\x04\n" +
+	"\x1cwebitel/dcctl/v1/check.proto\x12\x10webitel.dcctl.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1dwebitel/dcctl/v1/common.proto\"\xd4\x05\n" +
 	"\x05Check\x12\x14\n" +
 	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x02id\x12<\n" +
 	"\x06result\x18\x02 \x01(\x0e2\x1e.webitel.dcctl.v1.Check.ResultB\x04\xe2A\x01\x03R\x06result\x12<\n" +
@@ -303,7 +314,10 @@ const file_webitel_dcctl_v1_check_proto_rawDesc = "" +
 	"\x05facts\x18\a \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x03R\x05facts\x12.\n" +
 	"\rdiscard_bytes\x18\b \x01(\x03B\x04\xe2A\x01\x03H\x00R\fdiscardBytes\x88\x01\x01\x12A\n" +
 	"\vlost_voters\x18\t \x03(\v2\x1a.webitel.dcctl.v1.VoterRefB\x04\xe2A\x01\x03R\n" +
-	"lostVoters\"H\n" +
+	"lostVoters\x12]\n" +
+	"\x17unread_operation_copies\x18\n" +
+	" \x03(\tB%\xe2A\x01\x03\xfaA\x1e\n" +
+	"\x1cdcctl.webitel.com/DatacenterR\x15unreadOperationCopies\"H\n" +
 	"\x06Result\x12\x16\n" +
 	"\x12RESULT_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04PASS\x10\x01\x12\b\n" +

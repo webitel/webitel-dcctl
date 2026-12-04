@@ -2,11 +2,15 @@ package check
 
 // Coordination checks.
 const (
-	CoordStatePresent    ID = "coord.state_present"
-	CoordNoOperation     ID = "coord.no_operation"
-	CoordLockFree        ID = "coord.lock_free"
-	CoordLeaderReachable ID = "coord.leader_reachable"
-	CoordNoConflict      ID = "coord.no_conflict"
+	CoordStatePresent ID = "coord.state_present"
+	CoordNoOperation  ID = "coord.no_operation"
+	// CoordNoOtherOperation is coord.no_operation of a resume: it fails on a copy of
+	// dcctl/op that holds another operation that is not finished, or that cannot be
+	// decoded and so may hold one.
+	CoordNoOtherOperation ID = "coord.no_other_operation"
+	CoordLockFree         ID = "coord.lock_free"
+	CoordLeaderReachable  ID = "coord.leader_reachable"
+	CoordNoConflict       ID = "coord.no_conflict"
 	// CoordNoUncommitted also fails on a record that unreachable voters may have
 	// committed, except for a failover, which writes over the highest such record.
 	CoordNoUncommitted ID = "coord.no_uncommitted"
@@ -93,8 +97,12 @@ const (
 	// that answer hold, which is resumed instead.
 	OpGenerationDetermined ID = "op.generation_determined"
 	OpPointOfNoReturn      ID = "op.point_of_no_return"
-	ResolveConflict        ID = "resolve.conflict"
-	ResolveWinner          ID = "resolve.winner"
+	// OpCopiesRead needs [ConfirmUnreadOperationCopies] while the copy of dcctl/op in
+	// the Consul KV of some datacenter is not read: it may hold a newer change of the
+	// operation, which the etag cannot see. It never applies with one KV, as in stretch.
+	OpCopiesRead    ID = "op.copies_read"
+	ResolveConflict ID = "resolve.conflict"
+	ResolveWinner   ID = "resolve.winner"
 	// ChooseRecordSplit fails unless the payload to keep is one of a record whose voters
 	// hold different payloads of its revision, none of them on a majority.
 	ChooseRecordSplit ID = "choose.record_split"

@@ -206,6 +206,13 @@ export const getGetStatusResponseMock = (
 						),
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				})),
 				undefined,
 			]),
@@ -786,6 +793,13 @@ export const getGetStatusResponseMock = (
 						),
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				})),
 				undefined,
 			]),
@@ -931,6 +945,15 @@ export const getGetStatusResponseMock = (
 										undefined,
 									]),
 								},
+								undefined,
+							]),
+							unread_operation_copies: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
 								undefined,
 							]),
 						},
@@ -1133,6 +1156,13 @@ export const getGetStatusResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -1282,6 +1312,15 @@ export const getGetStatusResponseMock = (
 										undefined,
 									]),
 								},
+								undefined,
+							]),
+							unread_operation_copies: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
 								undefined,
 							]),
 						},
@@ -1476,6 +1515,15 @@ export const getGetStatusResponseMock = (
 								},
 								undefined,
 							]),
+							unread_operation_copies: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
 						},
 						undefined,
 					]),
@@ -1633,6 +1681,15 @@ export const getGetStatusResponseMock = (
 										undefined,
 									]),
 								},
+								undefined,
+							]),
+							unread_operation_copies: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
 								undefined,
 							]),
 						},
@@ -1794,6 +1851,15 @@ export const getGetStatusResponseMock = (
 										undefined,
 									]),
 								},
+								undefined,
+							]),
+							unread_operation_copies: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
 								undefined,
 							]),
 						},
@@ -2005,6 +2071,15 @@ export const getGetStatusResponseMock = (
 								},
 								undefined,
 							]),
+							unread_operation_copies: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
 						},
 						undefined,
 					]),
@@ -2180,6 +2255,15 @@ export const getGetStatusResponseMock = (
 								},
 								undefined,
 							]),
+							unread_operation_copies: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
 						},
 						undefined,
 					]),
@@ -2343,6 +2427,15 @@ export const getGetStatusResponseMock = (
 								},
 								undefined,
 							]),
+							unread_operation_copies: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
 						},
 						undefined,
 					]),
@@ -2500,6 +2593,15 @@ export const getGetStatusResponseMock = (
 										undefined,
 									]),
 								},
+								undefined,
+							]),
+							unread_operation_copies: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
 								undefined,
 							]),
 						},
@@ -2724,6 +2826,15 @@ export const getGetStatusResponseMock = (
 								},
 								undefined,
 							]),
+							unread_operation_copies: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
+								undefined,
+							]),
 						},
 						undefined,
 					]),
@@ -2881,6 +2992,15 @@ export const getGetStatusResponseMock = (
 										undefined,
 									]),
 								},
+								undefined,
+							]),
+							unread_operation_copies: faker.helpers.arrayElement([
+								Array.from(
+									{ length: faker.number.int({ min: 1, max: 10 }) },
+									(_, i) => i + 1,
+								).map(() =>
+									faker.string.alpha({ length: { min: 10, max: 20 } }),
+								),
 								undefined,
 							]),
 						},
@@ -3146,6 +3266,13 @@ export const getVerifyStatusResponseMock = (
 			]),
 			result: faker.helpers.arrayElement([
 				faker.helpers.arrayElement(Object.values(WebitelDcctlV1CheckResult)),
+				undefined,
+			]),
+			unread_operation_copies: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 				undefined,
 			]),
 		})),

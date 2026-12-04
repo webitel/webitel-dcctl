@@ -231,7 +231,13 @@ type ResumeOperationRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Operation: `operations/{operation}`.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Confirmations: `isolation` to continue in FORCED mode.
+	// Confirmations:
+	//   - `isolation` to continue in FORCED mode;
+	//   - `unread_operation_copies` (`op.copies_read`) to resume while the copy
+	//     of `dcctl/op` in the Consul KV of some datacenter is not read: exactly
+	//     those datacenters. Such a copy may hold a newer change of the
+	//     operation, which the etag cannot see; the resume goes on the copies
+	//     that were read.
 	Confirmation *Confirmation `protobuf:"bytes,2,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// Run the preflight only.
 	ValidateOnly bool `protobuf:"varint,3,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`
@@ -341,6 +347,12 @@ type AbandonOperationRequest struct {
 	// target when it does not answer. Holders that answer keep the write.
 	// Otherwise, while a voter that answers holds the write, the abandon is
 	// refused; it passes when no voter holds the write or may hold it.
+	//
+	// Whatever the type, `unread_operation_copies` (`op.copies_read`) is
+	// needed while the copy of `dcctl/op` in the Consul KV of some datacenter
+	// is not read: exactly those datacenters. Such a copy may hold a newer
+	// change of the operation, which the etag cannot see; the abandon goes on
+	// the copies that were read.
 	Confirmation *Confirmation `protobuf:"bytes,2,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// Run the preflight only.
 	ValidateOnly bool `protobuf:"varint,3,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`

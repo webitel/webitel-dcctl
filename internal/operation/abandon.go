@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -31,7 +32,9 @@ type AbandonRequest struct {
 	// new generation of a switch or a failover when voters that do not answer
 	// may hold it, which would make it committed. LostVoters allows abandoning
 	// an operation whose write is never reverted while exactly those voters
-	// may hold it unseen, see [preflight.Abandonable].
+	// may hold it unseen, see [preflight.Abandonable]. UnreadCopies allows
+	// abandoning while exactly the copies of dcctl/op of those datacenters
+	// were not read, see [preflight.CopiesRead].
 	Confirmations check.Confirmations
 	Initiator     *dcctlv1.Initiator
 }
@@ -45,7 +48,9 @@ type AbandonRequest struct {
 // [*EtagMismatchError] before its checks. Then the lock is taken for the
 // operation and released at the end. Under the lock, an operation found in no
 // copy is [*NotFoundError], one changed since the caller read it
-// [*EtagMismatchError], one in another state [*NotInterruptedError]. The new
+// [*EtagMismatchError], one in another state [*NotInterruptedError]; a copy
+// that was not read refuses it as in [Engine.Resume], and the abandon goes on
+// the copies that were read, its revision jumped by [revisionJump]. The new
 // generation of the operation is reverted to the one before when it is not
 // committed; one that voters which do not answer may hold is reverted only
 // with the isolation confirmed, otherwise the refusal of
@@ -88,7 +93,12 @@ func (e *Engine) Abandon(ctx context.Context, req AbandonRequest) (*dcctlv1.Oper
 
 	defer e.release(ctx, lk, name)
 
-	op, _, err := e.interrupted(ctx, name, req.Etag)
+	op, view, err := e.interrupted(ctx, name, req.Etag)
+	if err != nil {
+		return nil, err
+	}
+
+	unread, err := confirmedUnread(name, view, req.Confirmations)
 	if err != nil {
 		return nil, err
 	}
@@ -111,16 +121,21 @@ func (e *Engine) Abandon(ctx context.Context, req AbandonRequest) (*dcctlv1.Oper
 		return nil, fmt.Errorf("abandon %s: %w", name, err)
 	}
 
+	// The last action under the lock wins over a finished copy that was not read.
+	jumpRevision(op, unread)
+
 	abandoned, _, err := e.newRecord(op).save(ctx, func(op *dcctlv1.Operation) {
 		op.State, op.EndTime = dcctlv1.Operation_ABANDONED, timestamppb.Now()
 	})
+	params := withUnread(reverted, unread)
+
 	if err != nil {
-		e.journalOperation(ctx, abandoned, eventAbandon, req.Initiator, "abandon not recorded", dcctlv1.JournalEntry_ERROR, err, reverted)
+		e.journalOperation(ctx, abandoned, eventAbandon, req.Initiator, "abandon not recorded", dcctlv1.JournalEntry_ERROR, err, params)
 
 		return nil, err
 	}
 
-	e.journalEnd(ctx, abandoned, eventAbandon, req.Initiator, reverted)
+	e.journalEnd(ctx, abandoned, eventAbandon, req.Initiator, params)
 
 	if err := e.cfg.Recorder.RecordOperation(ctx, abandoned); err != nil {
 		e.cfg.Log.WarnCtx(ctx, "operation duration not recorded", logging.Str("operation", name), logging.Err(err))
@@ -129,6 +144,23 @@ func (e *Engine) Abandon(ctx context.Context, req AbandonRequest) (*dcctlv1.Oper
 	e.cfg.Log.InfoCtx(ctx, "operation abandoned", logging.Str("operation", name), logging.Any("generation", reverted))
 
 	return abandoned, nil
+}
+
+// withUnread returns the journal params of an abandon: what it reverted or kept, and
+// the datacenters whose copy of dcctl/op was not read, when there are any.
+func withUnread(reverted map[string]any, unread []string) map[string]any {
+	if len(unread) == 0 {
+		return reverted
+	}
+
+	out := maps.Clone(reverted)
+	if out == nil {
+		out = make(map[string]any, 1)
+	}
+
+	out["unread_operation_copies"] = anySlice(unread)
+
+	return out
 }
 
 // keep decides again under the lock that op, whose record is never reverted, may be

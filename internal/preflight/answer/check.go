@@ -24,6 +24,10 @@ func Check(c check.Check) (*dcctlv1.Check, error) {
 		LostVoters:   voterRefs(c.LostVoters),
 	}
 
+	for _, dc := range c.UnreadCopies {
+		out.UnreadOperationCopies = append(out.UnreadOperationCopies, datacenterName(dc))
+	}
+
 	if c.Facts != nil {
 		facts, err := structpb.NewStruct(c.Facts)
 		if err != nil {
@@ -70,6 +74,10 @@ func Confirmation(c check.Confirmations) *dcctlv1.Confirmation {
 
 	out.LostVoters = voterRefs(c.LostVoters)
 
+	for _, dc := range c.UnreadCopies {
+		out.UnreadOperationCopies = append(out.UnreadOperationCopies, datacenterName(dc))
+	}
+
 	return out
 }
 
@@ -110,6 +118,10 @@ func ConfirmationsOf(c *dcctlv1.Confirmation) check.Confirmations {
 		out.LostVoters = append(out.LostVoters, check.Voter{
 			Arbiter: v.GetType() == dcctlv1.VoterRef_ARBITER, Datacenter: strings.TrimPrefix(v.GetDatacenter(), "datacenters/"),
 		})
+	}
+
+	for _, dc := range c.GetUnreadOperationCopies() {
+		out.UnreadCopies = append(out.UnreadCopies, strings.TrimPrefix(dc, "datacenters/"))
 	}
 
 	return out

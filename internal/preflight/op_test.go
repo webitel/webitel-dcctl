@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -14,8 +15,10 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/check"
 	"github.com/webitel/webitel-dcctl/internal/collect"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
+	"github.com/webitel/webitel-dcctl/internal/source/consul"
 	"github.com/webitel/webitel-dcctl/internal/source/patroni"
 	"github.com/webitel/webitel-dcctl/internal/status"
 )
@@ -809,4 +812,238 @@ func TestOpGenerationDetermined(t *testing.T) {
 	assert.Equal(t, check.Confirm, c.Effect)
 	assert.Equal(t, check.ConfirmIsolation, c.Confirmation)
 	assert.Equal(t, check.Allowed, check.Decide([]check.Check{c}, check.Confirmations{Isolation: true}).Outcome)
+}
+
+// A copy of dcctl/op that was not read may hold a newer change of the operation, which
+// the etag cannot see: a resume or an abandon needs exactly those datacenters confirmed.
+func TestOpCopiesRead(t *testing.T) {
+	op := operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB)
+	invalid := func(s *collect.Snapshot) { s.Voters[0].KV.Data.Op = &consul.KVEntry{Key: kv.OpKey, Value: []byte("{")} }
+
+	tests := []struct {
+		name     string
+		snap     func(t *testing.T) *collect.Snapshot
+		want     check.Result
+		unread   []string
+		statuses map[string]any
+		// invalid is a copy that cannot be decoded, which refuses a resume as another
+		// operation first: its op.copies_read is skipped.
+		invalid bool
+	}{
+		{name: "all_read", snap: withOp(op, nil), want: check.Pass},
+		{name: "absent_is_read", snap: withOp(op, func(s *collect.Snapshot) { s.Voters[0].KV.Data.Op = nil }), want: check.Pass},
+		{
+			name: "other_operation_is_read",
+			snap: func(t *testing.T) *collect.Snapshot {
+				t.Helper()
+
+				s := withOp(op, nil)(t)
+				b, err := kv.EncodeProto(operation("op-1", dcctlv1.Operation_SUCCEEDED, dcA, dcA))
+				require.NoError(t, err)
+
+				s.Voters[0].KV.Data.Op.Value = b
+
+				return s
+			},
+			want: check.Pass,
+		},
+		{
+			name: "dc_a_unreachable", snap: withOp(op, func(s *collect.Snapshot) { s.Voters[0].KV = down[collect.KV]() }),
+			want: check.Fail, unread: []string{dcA}, statuses: map[string]any{dcA: "unreachable"},
+		},
+		{
+			name: "invalid", snap: withOp(op, invalid),
+			want: check.Fail, unread: []string{dcA}, statuses: map[string]any{dcA: "invalid"}, invalid: true,
+		},
+		{
+			name: "sorted",
+			snap: func(t *testing.T) *collect.Snapshot {
+				t.Helper()
+
+				s := withC(warm(), 4900)
+				setOp(t, s, op)
+				s.Voters[2].KV = down[collect.KV]()
+				invalid(s)
+
+				return s
+			},
+			want: check.Fail, unread: []string{dcA, dcC}, statuses: map[string]any{dcA: "invalid", dcC: "unreachable"},
+			invalid: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, action := range []Action{Resume, Abandon} {
+				cs, err := Checks(newInput(tt.snap(t), action, Params{Operation: "op-2"}))
+				require.NoError(t, err)
+
+				c := find(t, cs, check.OpCopiesRead, "")
+				assert.Equal(t, check.Confirm, c.Effect)
+
+				if tt.invalid && action == Resume {
+					assert.Equal(t, check.Skip, c.Result, c.Detail)
+					assert.Equal(t, check.Fail, find(t, cs, check.CoordNoOtherOperation, "").Result)
+
+					continue
+				}
+
+				assert.Equal(t, tt.want, c.Result, c.Detail)
+				assert.Equal(t, check.ConfirmUnreadOperationCopies, c.Confirmation)
+				assert.Equal(t, tt.unread, c.UnreadCopies)
+				assert.Equal(t, strs(tt.unread), c.Facts["unread"])
+				requireStruct(t, c)
+
+				if tt.statuses != nil {
+					assert.Equal(t, tt.statuses, c.Facts["statuses"])
+				}
+			}
+		})
+	}
+}
+
+// Stretch has one Consul, so one copy: the check never applies there.
+func TestOpCopiesRead_stretch(t *testing.T) {
+	s := stretch()
+	setOp(t, s, operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB))
+	s.Voters[0].KV = down[collect.KV]()
+
+	for _, action := range []Action{Resume, Abandon} {
+		cs, err := Checks(newInput(s, action, Params{Operation: "op-2"}))
+		require.NoError(t, err)
+
+		c := find(t, cs, check.OpCopiesRead, "")
+		assert.Equal(t, check.Skip, c.Result, c.Detail)
+	}
+}
+
+// The confirmation covers op.copies_read only with exactly the datacenters not read.
+func TestOpCopiesRead_confirmation(t *testing.T) {
+	s := withC(warm(), 4900)
+	setOp(t, s, operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB))
+	s.Voters[0].KV = down[collect.KV]()
+	s.Voters[2].KV = down[collect.KV]()
+
+	tests := []struct {
+		name  string
+		given []string
+		want  check.Outcome
+	}{
+		{name: "none", want: check.NeedsConfirmation},
+		{name: "exact", given: []string{dcC, dcA}, want: check.Allowed},
+		{name: "subset", given: []string{dcA}, want: check.NeedsConfirmation},
+		{name: "superset", given: []string{dcA, dcB, dcC}, want: check.NeedsConfirmation},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			v := check.Decide([]check.Check{CopiesRead(status.Operations(s))}, check.Confirmations{UnreadCopies: tt.given})
+
+			assert.Equal(t, tt.want, v.Outcome)
+
+			if tt.want == check.Allowed {
+				assert.Equal(t, tt.given, v.Confirmed.UnreadCopies)
+			}
+		})
+	}
+}
+
+// A resume refuses, as the engine does, a copy that holds another operation that is not
+// finished, or that cannot be decoded; a finished one, or the operation itself, does
+// not count.
+func TestNoOtherOperation(t *testing.T) {
+	name := "operations/op-2"
+	own := operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB)
+
+	tests := []struct {
+		name   string
+		other  coord.OpCopy
+		want   check.Result
+		facts  map[string]any
+		reason string
+	}{
+		{name: "own_operation", other: coord.OpCopy{Name: dcA, Status: coord.StatusPresent, Operation: own}, want: check.Pass},
+		{name: "absent", other: coord.OpCopy{Name: dcA, Status: coord.StatusAbsent}, want: check.Pass},
+		{name: "unreachable", other: coord.OpCopy{Name: dcA, Status: coord.StatusUnreachable}, want: check.Pass},
+		{
+			name:  "other_finished",
+			other: coord.OpCopy{Name: dcA, Status: coord.StatusPresent, Operation: operation("op-1", dcctlv1.Operation_SUCCEEDED, dcA, dcA)},
+			want:  check.Pass,
+		},
+		{
+			name:  "other_interrupted",
+			other: coord.OpCopy{Name: dcA, Status: coord.StatusPresent, Operation: operation("op-3", dcctlv1.Operation_INTERRUPTED, dcA, dcA)},
+			want:  check.Fail, facts: map[string]any{"op_id": "operations/op-3", "status": "interrupted", "kv": dcA},
+		},
+		{
+			name:  "invalid",
+			other: coord.OpCopy{Name: dcA, Status: coord.StatusInvalid, Reason: "invalid"},
+			want:  check.Fail, facts: map[string]any{"kv": dcA, "reason": "invalid"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			view := coord.OpView{Copies: []coord.OpCopy{tt.other, {Name: dcB, Status: coord.StatusPresent, Operation: own}}}
+			c := NoOtherOperation(view, name)
+
+			assert.Equal(t, tt.want, c.Result, c.Detail)
+			assert.Equal(t, check.Block, c.Effect)
+			assert.Equal(t, tt.facts, c.Facts)
+			requireStruct(t, c)
+		})
+	}
+}
+
+// A resume with a copy that cannot be decoded is refused as OPERATION_RUNNING, as the
+// engine refuses it, without asking for a confirmation it would not take.
+func TestResumeWithInvalidCopyAsksNoConfirmation(t *testing.T) {
+	s := withOp(operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB), func(s *collect.Snapshot) {
+		s.Voters[0].KV.Data.Op = &consul.KVEntry{Key: kv.OpKey, Value: []byte("{")}
+	})(t)
+
+	cs, err := Checks(newInput(s, Resume, Params{Operation: "op-2"}))
+	require.NoError(t, err)
+
+	v := check.Decide(cs, check.Confirmations{UnreadCopies: []string{dcA}})
+	assert.Equal(t, check.Blocked, v.Outcome)
+	assert.Empty(t, v.Unconfirmed)
+
+	st, ok := errinfo.Status(answer.Refusal(v, nil, dcctlv1.Operation_MODE_UNSPECIFIED))
+	require.True(t, ok)
+
+	for _, d := range st.Details() {
+		if info, ok := d.(*errdetails.ErrorInfo); ok {
+			assert.Equal(t, string(errinfo.ReasonOperationRunning), info.GetReason())
+		}
+
+		if pf, ok := d.(*errdetails.PreconditionFailure); ok {
+			for _, viol := range pf.GetViolations() {
+				assert.NotEqual(t, "confirmation", viol.GetType())
+			}
+		}
+	}
+}
+
+// The detail names one copy or several.
+func TestCopiesRead_detail(t *testing.T) {
+	one := CopiesRead(coord.OpView{Copies: []coord.OpCopy{{Name: dcA, Status: coord.StatusUnreachable}, {Name: dcB, Status: coord.StatusAbsent}}})
+	assert.Contains(t, one.Detail, "dcctl/op copy of dc_a is not read")
+
+	two := CopiesRead(coord.OpView{Copies: []coord.OpCopy{{Name: dcC, Status: coord.StatusInvalid}, {Name: dcA, Status: coord.StatusUnreachable}}})
+	assert.Contains(t, two.Detail, "dcctl/op copies of dc_a, dc_c are not read")
+}
+
+// Only a copy that answered with an operation or without the key was read. A stale or
+// uninitialized copy, which no reader of dcctl/op gives now, counts as not read: it may
+// hold any change.
+func TestCopiesRead_statuses(t *testing.T) {
+	for _, st := range []coord.Status{coord.StatusUnreachable, coord.StatusInvalid, coord.StatusStale, coord.StatusUninitialized} {
+		t.Run(string(st), func(t *testing.T) {
+			c := CopiesRead(coord.OpView{Copies: []coord.OpCopy{{Name: dcA, Status: st}, {Name: dcB, Status: coord.StatusAbsent}}})
+
+			assert.Equal(t, check.Fail, c.Result)
+			assert.Equal(t, []string{dcA}, c.UnreadCopies)
+		})
+	}
 }

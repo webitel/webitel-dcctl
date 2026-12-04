@@ -53,9 +53,10 @@ func Checks(in *Input) ([]check.Check, error) {
 			in.quorum(check.Block), in.payloadSettled(), in.dcNeedsRecovery(), in.dcRecovered(),
 		}), nil
 	case Resume:
+		other := in.noOtherOperation()
 		cs := []check.Check{
-			in.opInterrupted(), in.opStepsKnown(), in.opNotRolledBack(), in.lockFree(), in.leaderReachable(),
-			in.noConflict(), in.quorum(check.WarnOnly),
+			in.opInterrupted(), other, in.resumeCopiesRead(other), in.opStepsKnown(), in.opNotRolledBack(), in.lockFree(),
+			in.leaderReachable(), in.noConflict(), in.quorum(check.WarnOnly),
 		}
 
 		// A failover not promoted yet decides its confirmations anew, on what the
@@ -74,7 +75,7 @@ func Checks(in *Input) ([]check.Check, error) {
 
 		return append(cs, in.resumeAnew(in.operation())...), nil
 	case Abandon:
-		return []check.Check{in.opInterrupted(), in.opGenerationDetermined(), in.pointOfNoReturn()}, nil
+		return []check.Check{in.opInterrupted(), in.opCopiesRead(), in.opGenerationDetermined(), in.pointOfNoReturn()}, nil
 	case Resolve:
 		return []check.Check{
 			in.resolveConflict(), in.resolveWinner(), in.noOperation(), in.lockFree(), in.leaderReachable(),

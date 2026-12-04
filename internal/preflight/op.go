@@ -748,6 +748,102 @@ func recoveryAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 	return c.fail(held, facts)
 }
 
+// CopiesRead is op.copies_read on the copies of dcctl/op in view. The etag of a resume
+// or an abandon is checked against the copies that were read, and a copy that was not,
+// as its Consul KV does not answer or it cannot be decoded, may hold a newer change of
+// the operation. The check fails on such copies, asking to confirm exactly their
+// datacenters as not read. A copy that answers without the key, or with another
+// operation, was read. With one KV, as in stretch, it does not apply: a copy not read
+// there leaves no copy to act on. The engine decides it again under the lock.
+func CopiesRead(view coord.OpView) check.Check {
+	c := confirm(check.OpCopiesRead, check.ConfirmUnreadOperationCopies, "")
+
+	if len(view.Copies) < 2 {
+		return c.skip("there is one copy of " + kv.OpKey)
+	}
+
+	var unread []string
+
+	statuses := make(map[string]any)
+
+	for _, cp := range view.Copies {
+		if cp.Status != coord.StatusPresent && cp.Status != coord.StatusAbsent {
+			unread = append(unread, cp.Name)
+			statuses[cp.Name] = string(cp.Status)
+		}
+	}
+
+	slices.Sort(unread)
+
+	facts := map[string]any{"unread": strs(unread)}
+
+	if len(unread) == 0 {
+		return c.pass("every copy of "+kv.OpKey+" is read", facts)
+	}
+
+	facts["statuses"] = statuses
+
+	what := fmt.Sprintf("%s copy of %s is", kv.OpKey, unread[0])
+	if len(unread) > 1 {
+		what = fmt.Sprintf("%s copies of %s are", kv.OpKey, strings.Join(unread, ", "))
+	}
+
+	out := c.fail(what+" not read and may hold a newer change of the operation, which the etag cannot see: retry "+
+		"once they answer, or confirm exactly them in unread_operation_copies", facts)
+	out.UnreadCopies = unread
+
+	return out
+}
+
+func (in *Input) opCopiesRead() check.Check {
+	return CopiesRead(status.Operations(in.Snapshot))
+}
+
+// NoOtherOperation is coord.no_other_operation of a resume of the operation name on the
+// copies of dcctl/op in view: it fails on a copy that holds another operation that is
+// not finished, or that cannot be decoded and may hold one, as the engine refuses the
+// resume under the lock. Its facts name the other operation in op_id, as those of
+// coord.no_operation do.
+func NoOtherOperation(view coord.OpView, name string) check.Check {
+	c := block(check.CoordNoOtherOperation, "")
+
+	for _, cp := range view.Copies {
+		switch {
+		case cp.Status == coord.StatusInvalid:
+			return c.fail(fmt.Sprintf("%s in %s cannot be read and may hold another operation: %s", kv.OpKey, cp.Name, cp.Reason),
+				map[string]any{"kv": cp.Name, "reason": string(cp.Reason)})
+		case cp.Status != coord.StatusPresent || cp.Operation.GetName() == name:
+			continue
+		}
+
+		if of := view.Of(cp.Operation.GetName()); !coord.Finished(of.Operation.GetState()) {
+			op := of.Operation
+
+			return c.fail(fmt.Sprintf("operation %s is %s", op.GetName(), stateName(op.GetState())), map[string]any{
+				"op_id": op.GetName(), "status": stateName(op.GetState()), "kv": cp.Name,
+			})
+		}
+	}
+
+	return c.pass("no other operation is running or interrupted", nil)
+}
+
+// resumeCopiesRead is op.copies_read of a resume, skipped when other, its
+// coord.no_other_operation, fails: the engine refuses the resume for that first, so no
+// confirmation would let it through, as for a copy that cannot be decoded.
+func (in *Input) resumeCopiesRead(other check.Check) check.Check {
+	if other.Result != check.Pass {
+		return confirm(check.OpCopiesRead, check.ConfirmUnreadOperationCopies, "").
+			skip("another operation may be in a copy of " + kv.OpKey + ", which refuses the resume first")
+	}
+
+	return in.opCopiesRead()
+}
+
+func (in *Input) noOtherOperation() check.Check {
+	return NoOtherOperation(status.Operations(in.Snapshot), "operations/"+in.Params.Operation)
+}
+
 func (in *Input) opStepsKnown() check.Check {
 	op := in.operation()
 	if op == nil {
