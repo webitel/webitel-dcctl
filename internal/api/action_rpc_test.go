@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/bcrypt"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -138,6 +139,87 @@ func TestAbandonValidateOnlyAndStart(t *testing.T) {
 	}, env.engine.abandons[0])
 	assert.Equal(t, aliceUser, env.engine.abandons[0].Initiator.GetUser())
 	assert.Empty(t, env.forwarder.forwarded(), "any instance abandons")
+}
+
+// While the copy of dcctl/op of dc_a is not read, a resume and an abandon, and their
+// validate_only, need it confirmed: the refusal names the confirmation and shows the
+// check with the datacenter to confirm, and the confirmation goes to the preflight and
+// the engine without datacenters/.
+func TestResumeAbandonUnreadOperationCopies(t *testing.T) {
+	op7 := interrupted("node-a", "dc_a", "dc_b")
+	unread := preflight.CopiesRead(coord.OpView{Copies: []coord.OpCopy{
+		{Name: "dc_a", Status: coord.StatusUnreachable},
+		{Name: "dc_b", Status: coord.StatusPresent, Operation: op7},
+	}})
+
+	env := newActionEnv()
+	env.ops.put(op7)
+	env.preflight.refuse(preflight.Resume, unread)
+	env.preflight.refuse(preflight.Abandon, unread)
+	_, ops := env.servers(t)
+
+	etag := operation.Etag(op7)
+	confirmed := &dcctlv1.Confirmation{UnreadOperationCopies: []string{"datacenters/dc_a"}}
+
+	actions := map[string]func(conf *dcctlv1.Confirmation, validateOnly bool) (*dcctlv1.Operation, error){
+		"resume": func(conf *dcctlv1.Confirmation, validateOnly bool) (*dcctlv1.Operation, error) {
+			return ops.ResumeOperation(aliceCtx(t), &dcctlv1.ResumeOperationRequest{
+				Name: "operations/op7", Confirmation: conf, ValidateOnly: validateOnly, Etag: etag,
+			})
+		},
+		"abandon": func(conf *dcctlv1.Confirmation, validateOnly bool) (*dcctlv1.Operation, error) {
+			return ops.AbandonOperation(aliceCtx(t), &dcctlv1.AbandonOperationRequest{
+				Name: "operations/op7", Confirmation: conf, ValidateOnly: validateOnly, Etag: etag,
+			})
+		},
+	}
+
+	for name, act := range actions {
+		t.Run(name, func(t *testing.T) {
+			_, err := act(nil, true)
+			st := assertCode(t, codes.FailedPrecondition, err)
+			assert.Equal(t, errinfo.ReasonConfirmationRequired, reasonOf(st))
+
+			var violations []*errdetails.PreconditionFailure_Violation
+
+			for _, d := range st.Details() {
+				if pf, ok := d.(*errdetails.PreconditionFailure); ok {
+					violations = pf.GetViolations()
+				}
+			}
+
+			require.Len(t, violations, 1)
+			assert.Equal(t, "confirmation", violations[0].GetType())
+			assert.Equal(t, "unread_operation_copies", violations[0].GetSubject())
+
+			p := preflightOf(st)
+			require.NotNil(t, p)
+			require.Len(t, p.GetChecks(), 1)
+
+			c := p.GetChecks()[0]
+			assert.Equal(t, "op.copies_read", c.GetId())
+			assert.Equal(t, dcctlv1.Check_CONFIRM, c.GetEffect())
+			assert.Equal(t, "unread_operation_copies", c.GetConfirmation())
+			assert.Equal(t, []any{"dc_a"}, c.GetFacts().AsMap()["unread"])
+
+			dry, err := act(confirmed, true)
+			require.NoError(t, err)
+			require.Len(t, dry.GetChecks(), 1)
+			assert.Equal(t, "op.copies_read", dry.GetChecks()[0].GetId())
+
+			_, err = act(confirmed, false)
+			require.NoError(t, err)
+		})
+	}
+
+	for _, req := range env.preflight.requests() {
+		assert.Contains(t, [][]string{nil, {"dc_a"}}, req.Confirmations.UnreadCopies)
+	}
+
+	require.Len(t, env.engine.resumes, 1)
+	assert.Equal(t, []string{"dc_a"}, env.engine.resumes[0].Confirmations.UnreadCopies)
+	require.Len(t, env.engine.abandons, 1)
+	assert.Equal(t, []string{"dc_a"}, env.engine.abandons[0].Confirmations.UnreadCopies)
 }
 
 // requireEtagMismatch checks that err refuses an action on an operation that

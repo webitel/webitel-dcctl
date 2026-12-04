@@ -2,6 +2,7 @@ package validation_test
 
 import (
 	"context"
+	"strconv"
 	"testing"
 
 	"buf.build/go/protovalidate"
@@ -125,4 +126,41 @@ func TestStreamServerInterceptor(t *testing.T) {
 	t.Run("valid", func(t *testing.T) {
 		require.NoError(t, watch(t, "operations/op1"))
 	})
+}
+
+func TestConfirmationUnreadOperationCopies(t *testing.T) {
+	many := make([]string, 65)
+	for i := range many {
+		many[i] = "datacenters/dc_" + strconv.Itoa(i)
+	}
+
+	tests := []struct {
+		name  string
+		dcs   []string
+		valid bool
+	}{
+		{name: "datacenters", dcs: []string{"datacenters/dc_a", "datacenters/dc_b"}, valid: true},
+		{name: "without_prefix", dcs: []string{"dc_a"}},
+		{name: "repeated", dcs: []string{"datacenters/dc_a", "datacenters/dc_a"}},
+		{name: "too_many", dcs: many},
+	}
+
+	v := newValidator(t)
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := v.Validate(&dcctlv1.AbandonOperationRequest{
+				Name: "operations/op1", Etag: "Yt3mQ0bX9kLw2fRa",
+				Confirmation: &dcctlv1.Confirmation{UnreadOperationCopies: tt.dcs},
+			})
+
+			if tt.valid {
+				require.NoError(t, err)
+
+				return
+			}
+
+			require.Error(t, err)
+		})
+	}
 }
