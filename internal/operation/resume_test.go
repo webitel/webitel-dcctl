@@ -1323,6 +1323,52 @@ func TestResumePastUnreadCopyStopsOnFinishedCopy(t *testing.T) {
 	})
 }
 
+// The unread copy of dc_a, which holds the operation finished, answers after the read
+// under the lock and before the resume writes RUNNING: the resume fails as for an
+// operation that is not interrupted, and no step runs.
+func TestResumeFailsOnFinishedCopyAtFirstSave(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		w.consuls["dc_a"].setOp(t, finishedOp("op1", 12, dcctlv1.Operation_SUCCEEDED))
+		w.consuls["dc_b"].setOp(t, interruptedOp("op1", 7))
+		w.readCopies()
+		unreadOp(w.consuls["dc_a"])
+
+		var tr trace
+
+		// The steps are rebuilt after the read under the lock, before the first save.
+		w.resumers[dcctlv1.Operation_SWITCH] = resumerFunc(func(context.Context, *dcctlv1.Operation) ([]operation.Step, error) {
+			w.consuls["dc_a"].set(func(f *fakeConsul) { f.onGet = nil })
+
+			return switchSteps(&tr, map[string]bool{}), nil
+		})
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		_, err := e.Resume(t.Context(), operation.ResumeRequest{
+			Operation: "op1", Etag: operation.Etag(interruptedOp("op1", 7)), Initiator: &dcctlv1.Initiator{User: "admin"},
+			Confirmations: check.Confirmations{UnreadCopies: []string{"dc_a"}},
+		})
+
+		var notInterrupted *operation.NotInterruptedError
+		require.ErrorAs(t, err, &notInterrupted)
+		assert.Equal(t, dcctlv1.Operation_SUCCEEDED, notInterrupted.State)
+		assert.Equal(t, "OPERATION_NOT_INTERRUPTED", reasonOf(err))
+
+		synctest.Wait()
+
+		assert.Empty(t, tr.all())
+		assert.Equal(t, dcctlv1.Operation_SUCCEEDED, w.current("op1").GetState())
+		assert.NotEqual(t, dcctlv1.Operation_RUNNING, w.op("dc_b").GetState())
+		assert.True(t, w.lockFree())
+	})
+}
+
 // The unread copy of dc_a holds the operation finished at a higher revision. A
 // confirmed abandon is the last action under the lock and wins over it once dc_a
 // answers.

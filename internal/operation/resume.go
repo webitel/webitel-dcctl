@@ -134,8 +134,12 @@ func (e *Engine) Resume(ctx context.Context, req ResumeRequest) (*dcctlv1.Operat
 	case errors.Is(err, errNotRecorded):
 		err = &NotRecordedError{Name: name, Datacenters: notWritten(writes), Err: err}
 	case err == nil:
-		// A copy that did not answer the read may hold another operation.
+		// A copy that did not answer the read may hold another operation, or this
+		// one finished.
 		err = otherOperation(writes)
+		if finished := finishedCopy(writes); err == nil && finished != nil {
+			err = &NotInterruptedError{Name: name, State: finished.State}
+		}
 	}
 
 	e.journalStart(ctx, first, eventResume, req.Initiator, v)
