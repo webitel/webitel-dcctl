@@ -77,6 +77,9 @@ listed; their history is in the journal, entries with
 		);
 	};
 	/**
+	 * When the operation changed since the caller read it, as its etag tells,
+	 * the abandon fails with ABORTED, reason ETAG_MISMATCH, with the current
+	 * operation in the details.
 	 * @summary Gives up an INTERRUPTED operation.
 	 */
 	const abandonOperation = (
@@ -95,6 +98,11 @@ listed; their history is in the journal, entries with
 		);
 	};
 	/**
+	 * When the operation changed since the caller read it, as its etag tells,
+	 * for example it was resumed and interrupted again, the resume fails with
+	 * ABORTED, reason ETAG_MISMATCH, with the current operation in the
+	 * details. A late repeat of a resume so never resumes the operation again,
+	 * nor with a confirmation given for another situation.
 	 * @summary Continues an INTERRUPTED operation from the first unconfirmed step.
 	 */
 	const resumeOperation = (

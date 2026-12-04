@@ -18,8 +18,11 @@ import (
 )
 
 // jsonBody returns an empty JSON object padded with spaces to size bytes.
+// jsonBody returns a body of size bytes that a resume takes as valid.
 func jsonBody(size int) string {
-	return "{}" + strings.Repeat(" ", size-2)
+	const body = `{"etag":"e"}`
+
+	return body + strings.Repeat(" ", size-len(body))
 }
 
 // unsized hides the length of s, so the client sends it chunked.

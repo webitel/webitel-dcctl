@@ -3231,6 +3231,7 @@
     "/v1/operations/{operation}:abandon": {
       "post": {
         "summary": "Gives up an INTERRUPTED operation.",
+        "description": "When the operation changed since the caller read it, as its etag tells,\nthe abandon fails with ABORTED, reason ETAG_MISMATCH, with the current\noperation in the details.",
         "operationId": "AbandonOperation",
         "responses": {
           "200": {
@@ -3302,6 +3303,31 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict: `dcctl.etag.mismatch` with the current operation in `operation`, or `dcctl.lock.busy`.",
+            "schema": {
+              "$ref": "#/definitions/webitel.dcctl.v1.Error"
+            },
+            "examples": {
+              "application/json": {
+                "id": "dcctl.etag.mismatch",
+                "code": 409,
+                "status": "Conflict",
+                "detail": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 changed since it was read",
+                "metadata": {
+                  "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
+                },
+                "operation": {
+                  "name": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10",
+                  "type": "SWITCH",
+                  "state": "ABANDONED",
+                  "target": "datacenters/dc_b",
+                  "revision": "13",
+                  "etag": "pV7cN2sE0hJq4uGz"
+                }
+              }
+            }
+          },
           "413": {
             "description": "Request body larger than 1 MiB: `dcctl.request.invalid`.",
             "schema": {
@@ -3355,6 +3381,7 @@
     "/v1/operations/{operation}:resume": {
       "post": {
         "summary": "Continues an INTERRUPTED operation from the first unconfirmed step.",
+        "description": "When the operation changed since the caller read it, as its etag tells,\nfor example it was resumed and interrupted again, the resume fails with\nABORTED, reason ETAG_MISMATCH, with the current operation in the\ndetails. A late repeat of a resume so never resumes the operation again,\nnor with a confirmation given for another situation.",
         "operationId": "ResumeOperation",
         "responses": {
           "200": {
@@ -3427,20 +3454,26 @@
             }
           },
           "409": {
-            "description": "Conflict: `dcctl.lock.busy`.",
+            "description": "Conflict: `dcctl.etag.mismatch` with the current operation in `operation`, or `dcctl.lock.busy`.",
             "schema": {
               "$ref": "#/definitions/webitel.dcctl.v1.Error"
             },
             "examples": {
               "application/json": {
-                "id": "dcctl.lock.busy",
+                "id": "dcctl.etag.mismatch",
                 "code": 409,
                 "status": "Conflict",
-                "detail": "dcctl/lock in dc_a is held by instance dcctl-b1 of dc_b for operation 0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10",
+                "detail": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10 changed since it was read",
                 "metadata": {
-                  "holder": "dcctl-b1",
-                  "datacenter": "datacenters/dc_b",
                   "operation": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10"
+                },
+                "operation": {
+                  "name": "operations/0b9f3c2e-5d1a-4c55-9a7e-2f4d8c1b6a10",
+                  "type": "SWITCH",
+                  "state": "RUNNING",
+                  "target": "datacenters/dc_b",
+                  "revision": "12",
+                  "etag": "Yt3mQ0bX9kLw2fRa"
                 }
               }
             }
@@ -5033,9 +5066,14 @@
           "$ref": "#/definitions/webitel.dcctl.v1.Preflight",
           "description": "Full preflight result. Always present for `dcctl.preflight.failed` and\n`dcctl.confirmation.required`; may also come with any other refusal of a\npreflight, for example `dcctl.lock.busy`.",
           "readOnly": true
+        },
+        "operation": {
+          "$ref": "#/definitions/webitel.dcctl.v1.Operation",
+          "description": "The operation as it is now. Always present for `dcctl.etag.mismatch`.",
+          "readOnly": true
         }
       },
-      "description": "Error body of the HTTP gateway. gRPC clients get google.rpc.Status with\nErrorInfo (domain `dcctl.webitel.com`), BadRequest, PreconditionFailure\nand Preflight details instead. Clients tell errors apart by `id`, not by\nthe HTTP status."
+      "description": "Error body of the HTTP gateway. gRPC clients get google.rpc.Status with\nErrorInfo (domain `dcctl.webitel.com`), BadRequest, PreconditionFailure,\nPreflight and Operation details instead. Clients tell errors apart by\n`id`, not by the HTTP status."
     },
     "webitel.dcctl.v1.FailoverDatacenterRequest": {
       "type": "object",
@@ -5480,6 +5518,11 @@
           "description": "Revision of the operation: 1 when it is created and one more on every\nchange. Every copy of the same change carries the same revision, also\none that alignment writes to another Consul KV; an instance that takes\nthe operation over continues from the highest revision of the copies.\nA state resent as a WatchOperation keepalive keeps its revision. Order\nthe updates of an operation by revision, not by update_time: instances\nthat run it in turn do not share a clock.",
           "readOnly": true
         },
+        "etag": {
+          "type": "string",
+          "description": "Checksum of the operation, computed by the server from what `dcctl/op`\nstores: it changes with every change of the operation, and every\ninstance computes the same one for the same change. It is not stored\nitself. Pass it back in ResumeOperation and AbandonOperation to act only\non the operation as it was read. Empty in a validate_only response.",
+          "readOnly": true
+        },
         "switch_datacenter": {
           "$ref": "#/definitions/webitel.dcctl.v1.SwitchDatacenterRequest",
           "description": "SWITCH request.",
@@ -5536,7 +5579,7 @@
           "readOnly": true
         }
       },
-      "description": "An action started through the API. The same message is stored as protojson\nin the Consul KV key `dcctl/op`; field names are part of that KV format,\nand the Ansible role `topology` reads `state` from it. Each Consul KV keeps\nonly its current or last operation there; the history of operations is the\njournal, entries with `type = \"OPERATION\"`. Actions dcctl takes by itself\n(fencing, generation alignment) are not operations; they are journal\nentries of type SYSTEM."
+      "description": "An action started through the API. The same message, without `etag`, is\nstored as protojson in the Consul KV key `dcctl/op`; field names are part\nof that KV format, and the Ansible role `topology` reads `state` from it.\nEach Consul KV keeps only its current or last operation there; the history\nof operations is the journal, entries with `type = \"OPERATION\"`. Actions\ndcctl takes by itself (fencing, generation alignment) are not operations;\nthey are journal entries of type SYSTEM."
     },
     "webitel.dcctl.v1.Operation.Mode": {
       "type": "string",
@@ -5732,13 +5775,15 @@
           "type": "boolean",
           "description": "Run the preflight only."
         },
-        "request_id": {
+        "etag": {
           "type": "string",
-          "format": "uuid",
-          "description": "Idempotency key, UUID v4. A repeat with the same body returns the\noperation; with another body it fails with REQUEST_ID_MISMATCH. The\nserver does not serve it yet: a request with it, other than\nvalidate_only, is answered UNIMPLEMENTED."
+          "description": "Etag of the operation as the caller read it, Operation.etag. The abandon\nfails with ABORTED, reason ETAG_MISMATCH, when the operation changed\nsince, also with validate_only."
         }
       },
-      "description": "Request message for OperationService.AbandonOperation."
+      "description": "Request message for OperationService.AbandonOperation.",
+      "required": [
+        "etag"
+      ]
     },
     "webitel.dcctl.v1.OperationService.ResumeOperationBody": {
       "type": "object",
@@ -5751,13 +5796,15 @@
           "type": "boolean",
           "description": "Run the preflight only."
         },
-        "request_id": {
+        "etag": {
           "type": "string",
-          "format": "uuid",
-          "description": "Idempotency key, UUID v4. A repeat with the same body returns the\noperation; with another body it fails with REQUEST_ID_MISMATCH. The\nserver does not serve it yet: a request with it, other than\nvalidate_only, is answered UNIMPLEMENTED."
+          "description": "Etag of the operation as the caller read it, Operation.etag. The resume\nfails with ABORTED, reason ETAG_MISMATCH, when the operation changed\nsince, also with validate_only."
         }
       },
-      "description": "Request message for OperationService.ResumeOperation."
+      "description": "Request message for OperationService.ResumeOperation.",
+      "required": [
+        "etag"
+      ]
     },
     "webitel.dcctl.v1.Preflight": {
       "type": "object",

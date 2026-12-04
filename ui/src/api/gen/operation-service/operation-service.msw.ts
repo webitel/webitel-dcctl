@@ -636,6 +636,10 @@ export const getListOperationsResponseMock = (
 				},
 				undefined,
 			]),
+			etag: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
 			failover_datacenter: faker.helpers.arrayElement([
 				{
 					confirmation: faker.helpers.arrayElement([
@@ -2800,6 +2804,10 @@ export const getGetOperationResponseMock = (
 		},
 		undefined,
 	]),
+	etag: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
 	failover_datacenter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
@@ -4893,6 +4901,10 @@ export const getAbandonOperationResponseMock = (
 		},
 		undefined,
 	]),
+	etag: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
 	failover_datacenter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
@@ -6984,6 +6996,10 @@ export const getResumeOperationResponseMock = (
 				undefined,
 			]),
 		},
+		undefined,
+	]),
+	etag: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
 	failover_datacenter: faker.helpers.arrayElement([
@@ -9103,6 +9119,10 @@ export const getWatchOperationResponseMock = (
 						undefined,
 					]),
 				},
+				undefined,
+			]),
+			etag: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
 				undefined,
 			]),
 			failover_datacenter: faker.helpers.arrayElement([

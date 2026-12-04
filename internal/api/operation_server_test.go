@@ -326,6 +326,6 @@ func TestOperationActionsUnimplemented(t *testing.T) {
 	h := startAPI(t, testOptions())
 
 	_, err := dcctlv1.NewOperationServiceClient(h.conn).AbandonOperation(callCtx(t),
-		&dcctlv1.AbandonOperationRequest{Name: "operations/x"})
+		&dcctlv1.AbandonOperationRequest{Name: "operations/x", Etag: "Yt3mQ0bX9kLw2fRa"})
 	assertCode(t, codes.Unimplemented, err)
 }

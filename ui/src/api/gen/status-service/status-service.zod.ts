@@ -1796,6 +1796,12 @@ export const GetStatusResponse = zod
 					})
 					.optional()
 					.describe('Why the operation failed or was interrupted.'),
+				etag: zod
+					.string()
+					.optional()
+					.describe(
+						'Checksum of the operation, computed by the server from what `dcctl/op`\nstores: it changes with every change of the operation, and every\ninstance computes the same one for the same change. It is not stored\nitself. Pass it back in ResumeOperation and AbandonOperation to act only\non the operation as it was read. Empty in a validate_only response.',
+					),
 				failover_datacenter: zod
 					.object({
 						confirmation: zod

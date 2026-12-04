@@ -624,6 +624,10 @@ export const getInitializeArbiterResponseMock = (
 		},
 		undefined,
 	]),
+	etag: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
 	failover_datacenter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
@@ -3657,6 +3661,10 @@ export const getDemoteDatacenterResponseMock = (
 		},
 		undefined,
 	]),
+	etag: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
 	failover_datacenter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
@@ -5748,6 +5756,10 @@ export const getFailoverDatacenterResponseMock = (
 				undefined,
 			]),
 		},
+		undefined,
+	]),
+	etag: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
 	failover_datacenter: faker.helpers.arrayElement([
@@ -7843,6 +7855,10 @@ export const getMarkDatacenterRecoveredResponseMock = (
 		},
 		undefined,
 	]),
+	etag: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
 	failover_datacenter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
@@ -9934,6 +9950,10 @@ export const getRepointDatacenterResponseMock = (
 				undefined,
 			]),
 		},
+		undefined,
+	]),
+	etag: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
 	failover_datacenter: faker.helpers.arrayElement([
@@ -12029,6 +12049,10 @@ export const getReseedVoterResponseMock = (
 		},
 		undefined,
 	]),
+	etag: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
 	failover_datacenter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
@@ -14120,6 +14144,10 @@ export const getSwitchDatacenterResponseMock = (
 				undefined,
 			]),
 		},
+		undefined,
+	]),
+	etag: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
 	failover_datacenter: faker.helpers.arrayElement([
@@ -16215,6 +16243,10 @@ export const getChooseStateRecordResponseMock = (
 		},
 		undefined,
 	]),
+	etag: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
 	failover_datacenter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
@@ -18306,6 +18338,10 @@ export const getInitializeDatacentersResponseMock = (
 				undefined,
 			]),
 		},
+		undefined,
+	]),
+	etag: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
 	failover_datacenter: faker.helpers.arrayElement([
@@ -20401,6 +20437,10 @@ export const getResolveConflictResponseMock = (
 		},
 		undefined,
 	]),
+	etag: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
+		undefined,
+	]),
 	failover_datacenter: faker.helpers.arrayElement([
 		{
 			confirmation: faker.helpers.arrayElement([
@@ -22492,6 +22532,10 @@ export const getSyncAppsResponseMock = (
 				undefined,
 			]),
 		},
+		undefined,
+	]),
+	etag: faker.helpers.arrayElement([
+		faker.string.alpha({ length: { min: 10, max: 20 } }),
 		undefined,
 	]),
 	failover_datacenter: faker.helpers.arrayElement([

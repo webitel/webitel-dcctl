@@ -27,13 +27,13 @@ import type { WebitelDcctlV1SwitchDatacenterRequest } from './webitelDcctlV1Swit
 import type { WebitelDcctlV1SyncAppsRequest } from './webitelDcctlV1SyncAppsRequest';
 
 /**
- * An action started through the API. The same message is stored as protojson
- * in the Consul KV key `dcctl/op`; field names are part of that KV format,
- * and the Ansible role `topology` reads `state` from it. Each Consul KV keeps
- * only its current or last operation there; the history of operations is the
- * journal, entries with `type = "OPERATION"`. Actions dcctl takes by itself
- * (fencing, generation alignment) are not operations; they are journal
- * entries of type SYSTEM.
+ * An action started through the API. The same message, without `etag`, is
+ * stored as protojson in the Consul KV key `dcctl/op`; field names are part
+ * of that KV format, and the Ansible role `topology` reads `state` from it.
+ * Each Consul KV keeps only its current or last operation there; the history
+ * of operations is the journal, entries with `type = "OPERATION"`. Actions
+ * dcctl takes by itself (fencing, generation alignment) are not operations;
+ * they are journal entries of type SYSTEM.
  */
 export interface WebitelDcctlV1Operation {
 	/**
@@ -53,6 +53,14 @@ export interface WebitelDcctlV1Operation {
 	readonly end_time?: string;
 	/** Why the operation failed or was interrupted. */
 	readonly error?: WebitelDcctlV1OperationError;
+	/**
+	 * Checksum of the operation, computed by the server from what `dcctl/op`
+	 * stores: it changes with every change of the operation, and every
+	 * instance computes the same one for the same change. It is not stored
+	 * itself. Pass it back in ResumeOperation and AbandonOperation to act only
+	 * on the operation as it was read. Empty in a validate_only response.
+	 */
+	readonly etag?: string;
 	/** FAILOVER request. */
 	readonly failover_datacenter?: WebitelDcctlV1FailoverDatacenterRequest;
 	/** INITIALIZE_ARBITER request. */

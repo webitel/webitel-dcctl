@@ -47,8 +47,18 @@ type OperationServiceClient interface {
 	// disconnect, get the operation and watch again.
 	WatchOperation(ctx context.Context, in *WatchOperationRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Operation], error)
 	// Continues an INTERRUPTED operation from the first unconfirmed step.
+	//
+	// When the operation changed since the caller read it, as its etag tells,
+	// for example it was resumed and interrupted again, the resume fails with
+	// ABORTED, reason ETAG_MISMATCH, with the current operation in the
+	// details. A late repeat of a resume so never resumes the operation again,
+	// nor with a confirmation given for another situation.
 	ResumeOperation(ctx context.Context, in *ResumeOperationRequest, opts ...grpc.CallOption) (*Operation, error)
 	// Gives up an INTERRUPTED operation.
+	//
+	// When the operation changed since the caller read it, as its etag tells,
+	// the abandon fails with ABORTED, reason ETAG_MISMATCH, with the current
+	// operation in the details.
 	AbandonOperation(ctx context.Context, in *AbandonOperationRequest, opts ...grpc.CallOption) (*Operation, error)
 }
 
@@ -140,8 +150,18 @@ type OperationServiceServer interface {
 	// disconnect, get the operation and watch again.
 	WatchOperation(*WatchOperationRequest, grpc.ServerStreamingServer[Operation]) error
 	// Continues an INTERRUPTED operation from the first unconfirmed step.
+	//
+	// When the operation changed since the caller read it, as its etag tells,
+	// for example it was resumed and interrupted again, the resume fails with
+	// ABORTED, reason ETAG_MISMATCH, with the current operation in the
+	// details. A late repeat of a resume so never resumes the operation again,
+	// nor with a confirmation given for another situation.
 	ResumeOperation(context.Context, *ResumeOperationRequest) (*Operation, error)
 	// Gives up an INTERRUPTED operation.
+	//
+	// When the operation changed since the caller read it, as its etag tells,
+	// the abandon fails with ABORTED, reason ETAG_MISMATCH, with the current
+	// operation in the details.
 	AbandonOperation(context.Context, *AbandonOperationRequest) (*Operation, error)
 	mustEmbedUnimplementedOperationServiceServer()
 }

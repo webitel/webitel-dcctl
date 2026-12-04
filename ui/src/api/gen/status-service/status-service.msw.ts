@@ -1328,6 +1328,10 @@ export const getGetStatusResponseMock = (
 				},
 				undefined,
 			]),
+			etag: faker.helpers.arrayElement([
+				faker.string.alpha({ length: { min: 10, max: 20 } }),
+				undefined,
+			]),
 			failover_datacenter: faker.helpers.arrayElement([
 				{
 					confirmation: faker.helpers.arrayElement([

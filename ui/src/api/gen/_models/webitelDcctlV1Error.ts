@@ -6,14 +6,15 @@
  * OpenAPI spec version: v1
  */
 import type { WebitelDcctlV1ErrorMetadata } from './webitelDcctlV1ErrorMetadata';
+import type { WebitelDcctlV1Operation } from './webitelDcctlV1Operation';
 import type { WebitelDcctlV1Preflight } from './webitelDcctlV1Preflight';
 import type { WebitelDcctlV1Violation } from './webitelDcctlV1Violation';
 
 /**
  * Error body of the HTTP gateway. gRPC clients get google.rpc.Status with
- * ErrorInfo (domain `dcctl.webitel.com`), BadRequest, PreconditionFailure
- * and Preflight details instead. Clients tell errors apart by `id`, not by
- * the HTTP status.
+ * ErrorInfo (domain `dcctl.webitel.com`), BadRequest, PreconditionFailure,
+ * Preflight and Operation details instead. Clients tell errors apart by
+ * `id`, not by the HTTP status.
  */
 export interface WebitelDcctlV1Error {
 	/** HTTP status code. */
@@ -27,6 +28,8 @@ export interface WebitelDcctlV1Error {
 	 * `instance`, `state`.
 	 */
 	readonly metadata?: WebitelDcctlV1ErrorMetadata;
+	/** The operation as it is now. Always present for `dcctl.etag.mismatch`. */
+	readonly operation?: WebitelDcctlV1Operation;
 	/**
 	 * Full preflight result. Always present for `dcctl.preflight.failed` and
 	 * `dcctl.confirmation.required`; may also come with any other refusal of a

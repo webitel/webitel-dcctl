@@ -117,16 +117,11 @@ func (s *DatacenterServer) planners() Planners {
 
 // ResumeOperation resumes an interrupted operation. The instance that led it
 // resumes it, or one of its target when that one does not pass in Consul. The
-// isolation confirmation resumes it writing the generation forced. A
-// request_id is not served yet.
+// isolation confirmation resumes it writing the generation forced.
 func (s *OperationServer) ResumeOperation(ctx context.Context, req *dcctlv1.ResumeOperationRequest) (*dcctlv1.Operation, error) {
 	a := s.actions
 	if a == nil {
 		return nil, status.Error(codes.Unimplemented, "resume is not implemented")
-	}
-
-	if err := requestIDUnserved("resume", req); err != nil {
-		return nil, err
 	}
 
 	ini, forwarded, err := auth.Initiator(ctx, a.self)
@@ -166,16 +161,11 @@ func (s *OperationServer) ResumeOperation(ctx context.Context, req *dcctlv1.Resu
 	return op, nil
 }
 
-// AbandonOperation abandons an interrupted operation; any instance does. A
-// request_id is not served yet.
+// AbandonOperation abandons an interrupted operation; any instance does.
 func (s *OperationServer) AbandonOperation(ctx context.Context, req *dcctlv1.AbandonOperationRequest) (*dcctlv1.Operation, error) {
 	a := s.actions
 	if a == nil {
 		return nil, status.Error(codes.Unimplemented, "abandon is not implemented")
-	}
-
-	if err := requestIDUnserved("abandon", req); err != nil {
-		return nil, err
 	}
 
 	ini, _, err := auth.Initiator(ctx, a.self)
@@ -198,18 +188,6 @@ func (s *OperationServer) AbandonOperation(ctx context.Context, req *dcctlv1.Aba
 	}
 
 	return op, nil
-}
-
-// requestIDUnserved refuses with Unimplemented a request of action, resume or
-// abandon, that carries a request_id: the operation does not record the
-// requests that resumed or abandoned it, so a repeat cannot be told from
-// another request. validate_only starts nothing and ignores the id.
-func requestIDUnserved(action string, req actionRequest) error {
-	if req.GetRequestId() == "" || req.GetValidateOnly() {
-		return nil
-	}
-
-	return status.Errorf(codes.Unimplemented, "request_id of %s is not implemented", action)
 }
 
 // dryRunOf answers validate_only of an action that has no plan of its own:
