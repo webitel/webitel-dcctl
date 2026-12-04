@@ -934,6 +934,62 @@ func TestOpCopiesRead_confirmation(t *testing.T) {
 	}
 }
 
+// A resume refuses, as the engine does, a copy that holds another operation that is not
+// finished, or that cannot be decoded; a finished one, or the operation itself, does
+// not count.
+func TestNoOtherOperation(t *testing.T) {
+	name := "operations/op-2"
+	own := operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB)
+
+	tests := []struct {
+		name   string
+		other  coord.OpCopy
+		want   check.Result
+		facts  map[string]any
+		reason string
+	}{
+		{name: "own_operation", other: coord.OpCopy{Name: dcA, Status: coord.StatusPresent, Operation: own}, want: check.Pass},
+		{name: "absent", other: coord.OpCopy{Name: dcA, Status: coord.StatusAbsent}, want: check.Pass},
+		{name: "unreachable", other: coord.OpCopy{Name: dcA, Status: coord.StatusUnreachable}, want: check.Pass},
+		{
+			name:  "other_finished",
+			other: coord.OpCopy{Name: dcA, Status: coord.StatusPresent, Operation: operation("op-1", dcctlv1.Operation_SUCCEEDED, dcA, dcA)},
+			want:  check.Pass,
+		},
+		{
+			name:  "other_interrupted",
+			other: coord.OpCopy{Name: dcA, Status: coord.StatusPresent, Operation: operation("op-3", dcctlv1.Operation_INTERRUPTED, dcA, dcA)},
+			want:  check.Fail, facts: map[string]any{"op_id": "operations/op-3", "status": "interrupted", "kv": dcA},
+		},
+		{
+			name:  "invalid",
+			other: coord.OpCopy{Name: dcA, Status: coord.StatusInvalid, Reason: "invalid"},
+			want:  check.Fail, facts: map[string]any{"kv": dcA, "reason": "invalid"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			view := coord.OpView{Copies: []coord.OpCopy{tt.other, {Name: dcB, Status: coord.StatusPresent, Operation: own}}}
+			c := NoOtherOperation(view, name)
+
+			assert.Equal(t, tt.want, c.Result, c.Detail)
+			assert.Equal(t, check.Block, c.Effect)
+			assert.Equal(t, tt.facts, c.Facts)
+			requireStruct(t, c)
+		})
+	}
+}
+
+// The detail names one copy or several.
+func TestCopiesRead_detail(t *testing.T) {
+	one := CopiesRead(coord.OpView{Copies: []coord.OpCopy{{Name: dcA, Status: coord.StatusUnreachable}, {Name: dcB, Status: coord.StatusAbsent}}})
+	assert.Contains(t, one.Detail, "dcctl/op copy of dc_a is not read")
+
+	two := CopiesRead(coord.OpView{Copies: []coord.OpCopy{{Name: dcC, Status: coord.StatusInvalid}, {Name: dcA, Status: coord.StatusUnreachable}}})
+	assert.Contains(t, two.Detail, "dcctl/op copies of dc_a, dc_c are not read")
+}
+
 // Only a copy that answered with an operation or without the key was read. A stale or
 // uninitialized copy, which no reader of dcctl/op gives now, counts as not read: it may
 // hold any change.

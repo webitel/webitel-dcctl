@@ -54,7 +54,7 @@ func Checks(in *Input) ([]check.Check, error) {
 		}), nil
 	case Resume:
 		cs := []check.Check{
-			in.opInterrupted(), in.opCopiesRead(), in.opStepsKnown(), in.opNotRolledBack(), in.lockFree(), in.leaderReachable(),
+			in.opInterrupted(), in.noOtherOperation(), in.opCopiesRead(), in.opStepsKnown(), in.opNotRolledBack(), in.lockFree(), in.leaderReachable(),
 			in.noConflict(), in.quorum(check.WarnOnly),
 		}
 

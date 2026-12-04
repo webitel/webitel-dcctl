@@ -194,6 +194,7 @@ func TestChecks_sets(t *testing.T) {
 			name: "resume", snap: warm, action: Resume, params: Params{Operation: "op-2"},
 			want: []item{
 				{check.OpInterrupted, "", b},
+				{check.CoordNoOtherOperation, "", b},
 				{check.OpCopiesRead, "", c},
 				{check.OpStepsKnown, "", b},
 				{check.OpNotRolledBack, "", b},
@@ -207,6 +208,7 @@ func TestChecks_sets(t *testing.T) {
 			name: "resume_to_forced", snap: warm, action: Resume, params: Params{Operation: "op-2", ToForced: true},
 			want: []item{
 				{check.OpInterrupted, "", b},
+				{check.CoordNoOtherOperation, "", b},
 				{check.OpCopiesRead, "", c},
 				{check.OpStepsKnown, "", b},
 				{check.OpNotRolledBack, "", b},
@@ -484,6 +486,31 @@ func TestRefusal_factsOfCoordinationChecks(t *testing.T) {
 			}),
 			action: Abandon, params: Params{Operation: "op-2"},
 			code: codes.FailedPrecondition, reason: errinfo.ReasonConfirmationRequired,
+		},
+		{
+			name: "resume_with_invalid_copy",
+			snap: withOp(operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB), func(s *collect.Snapshot) {
+				s.Voters[0].KV.Data.Op = &consul.KVEntry{Key: kv.OpKey, Value: []byte("{")}
+			}),
+			action: Resume, params: Params{Operation: "op-2"},
+			code: codes.FailedPrecondition, reason: errinfo.ReasonOperationRunning,
+		},
+		{
+			name: "resume_with_other_operation",
+			snap: func(t *testing.T) *collect.Snapshot {
+				t.Helper()
+
+				s := withOp(operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB), nil)(t)
+				b, err := kv.EncodeProto(operation("op-3", dcctlv1.Operation_INTERRUPTED, dcA, dcA))
+				require.NoError(t, err)
+
+				s.Voters[0].KV.Data.Op.Value = b
+
+				return s
+			},
+			action: Resume, params: Params{Operation: "op-2"},
+			code: codes.FailedPrecondition, reason: errinfo.ReasonOperationRunning,
+			metadata: map[string]string{"operation": "operations/op-3"},
 		},
 		{
 			name: "resume_with_unread_copy",

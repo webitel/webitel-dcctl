@@ -2,11 +2,15 @@ package check
 
 // Coordination checks.
 const (
-	CoordStatePresent    ID = "coord.state_present"
-	CoordNoOperation     ID = "coord.no_operation"
-	CoordLockFree        ID = "coord.lock_free"
-	CoordLeaderReachable ID = "coord.leader_reachable"
-	CoordNoConflict      ID = "coord.no_conflict"
+	CoordStatePresent ID = "coord.state_present"
+	CoordNoOperation  ID = "coord.no_operation"
+	// CoordNoOtherOperation is coord.no_operation of a resume: it fails on a copy of
+	// dcctl/op that holds another operation that is not finished, or that cannot be
+	// decoded and so may hold one.
+	CoordNoOtherOperation ID = "coord.no_other_operation"
+	CoordLockFree         ID = "coord.lock_free"
+	CoordLeaderReachable  ID = "coord.leader_reachable"
+	CoordNoConflict       ID = "coord.no_conflict"
 	// CoordNoUncommitted also fails on a record that unreachable voters may have
 	// committed, except for a failover, which writes over the highest such record.
 	CoordNoUncommitted ID = "coord.no_uncommitted"

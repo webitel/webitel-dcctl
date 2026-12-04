@@ -13,6 +13,8 @@
 //     state;
 //  2. coord.no_operation found an operation: OPERATION_RUNNING. A copy of dcctl/op
 //     that cannot be read is not one, there is no operation to go to;
+//     coord.no_other_operation of a resume gives OPERATION_RUNNING for it too,
+//     without an operation, as the engine refuses the resume so;
 //  3. coord.lock_free found a holder: LOCK_BUSY;
 //  4. coord.lock_free or coord.no_operation got no answer from any Consul KV:
 //     LOCK_UNAVAILABLE;
@@ -136,6 +138,7 @@ func newRefusal(r errinfo.Reason, msg string, md map[string]string) error {
 func special(failed []check.Check) error {
 	op, hasOp := failedCheck(failed, check.OpInterrupted)
 	noOp, hasNoOp := failedCheck(failed, check.CoordNoOperation)
+	other, hasOther := failedCheck(failed, check.CoordNoOtherOperation)
 	lock, hasLock := failedCheck(failed, check.CoordLockFree)
 	leader, hasLeader := failedCheck(failed, check.CoordLeaderReachable)
 
@@ -148,6 +151,8 @@ func special(failed []check.Check) error {
 			map[string]string{"operation": fact(op, factOpName), "state": fact(op, factOpState)})
 	case hasNoOp && fact(noOp, factOperation) != "":
 		return operationRunning(noOp)
+	case hasOther:
+		return operationRunning(other)
 	case hasLock && !unreachable(lock):
 		return lockBusy(lock)
 	case hasLock && unreachable(lock):
@@ -186,9 +191,14 @@ func unreachable(c check.Check) bool {
 	return ok && !r
 }
 
+// operationRunning is OPERATION_RUNNING of c, with the operation when c names one.
 func operationRunning(c check.Check) error {
-	return newRefusal(errinfo.ReasonOperationRunning, c.Detail,
-		map[string]string{"operation": fact(c, factOperation)})
+	var md map[string]string
+	if op := fact(c, factOperation); op != "" {
+		md = map[string]string{"operation": op}
+	}
+
+	return newRefusal(errinfo.ReasonOperationRunning, c.Detail, md)
 }
 
 func lockBusy(c check.Check) error {

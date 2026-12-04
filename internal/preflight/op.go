@@ -783,9 +783,13 @@ func CopiesRead(view coord.OpView) check.Check {
 
 	facts["statuses"] = statuses
 
-	out := c.fail(fmt.Sprintf("%s of %s is not read and may hold a newer change of the operation, which the etag "+
-		"cannot see: retry once it answers, or confirm exactly them in unread_operation_copies", kv.OpKey,
-		strings.Join(unread, ", ")), facts)
+	what := fmt.Sprintf("%s copy of %s is", kv.OpKey, unread[0])
+	if len(unread) > 1 {
+		what = fmt.Sprintf("%s copies of %s are", kv.OpKey, strings.Join(unread, ", "))
+	}
+
+	out := c.fail(what+" not read and may hold a newer change of the operation, which the etag cannot see: retry "+
+		"once they answer, or confirm exactly them in unread_operation_copies", facts)
 	out.UnreadCopies = unread
 
 	return out
@@ -793,6 +797,39 @@ func CopiesRead(view coord.OpView) check.Check {
 
 func (in *Input) opCopiesRead() check.Check {
 	return CopiesRead(status.Operations(in.Snapshot))
+}
+
+// NoOtherOperation is coord.no_other_operation of a resume of the operation name on the
+// copies of dcctl/op in view: it fails on a copy that holds another operation that is
+// not finished, or that cannot be decoded and may hold one, as the engine refuses the
+// resume under the lock. Its facts name the other operation in op_id, as those of
+// coord.no_operation do.
+func NoOtherOperation(view coord.OpView, name string) check.Check {
+	c := block(check.CoordNoOtherOperation, "")
+
+	for _, cp := range view.Copies {
+		switch {
+		case cp.Status == coord.StatusInvalid:
+			return c.fail(fmt.Sprintf("%s in %s cannot be read and may hold another operation: %s", kv.OpKey, cp.Name, cp.Reason),
+				map[string]any{"kv": cp.Name, "reason": string(cp.Reason)})
+		case cp.Status != coord.StatusPresent || cp.Operation.GetName() == name:
+			continue
+		}
+
+		if of := view.Of(cp.Operation.GetName()); !coord.Finished(of.Operation.GetState()) {
+			op := of.Operation
+
+			return c.fail(fmt.Sprintf("operation %s is %s", op.GetName(), stateName(op.GetState())), map[string]any{
+				"op_id": op.GetName(), "status": stateName(op.GetState()), "kv": cp.Name,
+			})
+		}
+	}
+
+	return c.pass("no other operation is running or interrupted", nil)
+}
+
+func (in *Input) noOtherOperation() check.Check {
+	return NoOtherOperation(status.Operations(in.Snapshot), "operations/"+in.Params.Operation)
 }
 
 func (in *Input) opStepsKnown() check.Check {
