@@ -51,15 +51,16 @@ type ResumeRequest struct {
 // refused with [*EtagMismatchError] before its checks. Then the lock is taken.
 // Under the lock, an operation found in no copy is [*NotFoundError], one changed
 // since the caller read it [*EtagMismatchError], one in another state
-// [*NotInterruptedError]. A copy that was not read refuses it with the refusal
-// of op.copies_read unless the confirmations name exactly the datacenters of
-// such copies; the resume then goes on the copies that were read, as a change
-// only an unread copy holds is not seen. Another unfinished operation in a copy
-// refuses the resume with [*coord.OperationRunningError]. An operation with a
-// step of a type this dcctl does not know is refused with [ErrUnknownStepType], one
-// interrupted during or after its rollback with [ErrRolledBack], both with
-// the refusal of their preflight check; one whose type has no [Resumer] with
-// [ErrNoResumer].
+// [*NotInterruptedError]. Another unfinished operation in a copy, or a copy
+// that cannot be decoded, refuses the resume with
+// [*coord.OperationRunningError]. A copy that was not read refuses it with the
+// refusal of op.copies_read unless the confirmations name exactly the
+// datacenters of such copies; the resume then goes on the copies that were
+// read, a change only an unread copy holds lost to it, and its revision jumps
+// by [revisionJump]. An operation with a step of a type this dcctl does not
+// know is refused with [ErrUnknownStepType], one interrupted during or after
+// its rollback with [ErrRolledBack], both with the refusal of their preflight
+// check; one whose type has no [Resumer] with [ErrNoResumer].
 func (e *Engine) Resume(ctx context.Context, req ResumeRequest) (*dcctlv1.Operation, error) {
 	base, err := e.enter()
 	if err != nil {
@@ -107,15 +108,15 @@ func (e *Engine) Resume(ctx context.Context, req ResumeRequest) (*dcctlv1.Operat
 		return nil, err
 	}
 
-	r, from, err := e.resumable(ctx, name, lk, req)
+	r, from, unread, err := e.resumable(ctx, name, lk, req)
 	if err != nil {
 		e.release(ctx, lk, name)
 
 		return nil, err
 	}
 
-	// The unread copies are those the read under the lock accepted, see interrupted.
-	v.Confirmed.UnreadCopies = r.confirmed.UnreadCopies
+	// The read under the lock decides the unread copies, not the preflight.
+	v.Confirmed.UnreadCopies = unread
 	r.confirmed = v.Confirmed
 
 	first, writes, err := r.rec.save(ctx, func(op *dcctlv1.Operation) {
@@ -171,42 +172,50 @@ func generationWritten(op *dcctlv1.Operation) bool {
 }
 
 // resumable reads the operation name under the lock and returns the run that
-// resumes it and the step to resume from. The operation is claimed by this
-// engine when it returns no error.
-func (e *Engine) resumable(ctx context.Context, name string, lk *coord.Lock, req ResumeRequest) (*run, int, error) {
-	op, view, err := e.interrupted(ctx, name, req.Etag, req.Confirmations)
+// resumes it, the step to resume from and the datacenters whose copy of
+// dcctl/op the read did not read, which the confirmations named. The
+// operation is claimed by this engine when it returns no error.
+func (e *Engine) resumable(ctx context.Context, name string, lk *coord.Lock, req ResumeRequest) (*run, int, []string, error) {
+	op, view, err := e.interrupted(ctx, name, req.Etag)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, nil, err
 	}
 
+	// Before the unread copies: a copy that cannot be decoded is not read, and no
+	// confirmation lets a resume past it.
 	if err := otherUnfinished(view, name); err != nil {
-		return nil, 0, err
+		return nil, 0, nil, err
+	}
+
+	unread, err := confirmedUnread(name, view, req.Confirmations)
+	if err != nil {
+		return nil, 0, nil, err
 	}
 
 	if err := refusal(preflight.StepsKnown(op), req.Confirmations); err != nil {
-		return nil, 0, fmt.Errorf("%s: %w: %w", name, ErrUnknownStepType, err)
+		return nil, 0, nil, fmt.Errorf("%s: %w: %w", name, ErrUnknownStepType, err)
 	}
 
 	if err := refusal(preflight.NotRolledBack(op), req.Confirmations); err != nil {
-		return nil, 0, fmt.Errorf("%s: %w: %w", name, ErrRolledBack, err)
+		return nil, 0, nil, fmt.Errorf("%s: %w: %w", name, ErrRolledBack, err)
 	}
 
 	resumer := e.cfg.Resumers[op.GetType()]
 	if resumer == nil {
-		return nil, 0, fmt.Errorf("%s of type %s: %w", name, op.GetType(), ErrNoResumer)
+		return nil, 0, nil, fmt.Errorf("%s of type %s: %w", name, op.GetType(), ErrNoResumer)
 	}
 
 	steps, err := resumer.Resume(ctx, proto.CloneOf(op))
 	if err != nil {
-		return nil, 0, fmt.Errorf("rebuild the steps of %s: %w", name, err)
+		return nil, 0, nil, fmt.Errorf("rebuild the steps of %s: %w", name, err)
 	}
 
 	if err := matchSteps(op.GetSteps(), steps); err != nil {
-		return nil, 0, fmt.Errorf("rebuild the steps of %s: %w", name, err)
+		return nil, 0, nil, fmt.Errorf("rebuild the steps of %s: %w", name, err)
 	}
 
 	if !e.claim(name) {
-		return nil, 0, &coord.OperationRunningError{Name: copyName(view, op), Operation: op}
+		return nil, 0, nil, &coord.OperationRunningError{Name: copyName(view, op), Operation: op}
 	}
 
 	from := len(op.GetSteps())
@@ -225,24 +234,16 @@ func (e *Engine) resumable(ctx context.Context, name string, lk *coord.Lock, req
 
 	given := mergeConfirmations(answer.ConfirmationsOf(op.GetConfirmation()), req.Confirmations)
 
-	return &run{
-		e: e, rec: e.newRecord(op), lock: lk, steps: steps, given: given, resumed: resumed,
-		confirmed: check.Confirmations{UnreadCopies: unreadCopies(view)},
-	}, from, nil
+	jumpRevision(op, unread)
+
+	return &run{e: e, rec: e.newRecord(op), lock: lk, steps: steps, given: given, resumed: resumed}, from, unread, nil
 }
 
 // interrupted returns the operation name as [coord.OpView.Of] picks it from
 // the copies, and the copies it read. The operation must have etag, else
 // [*EtagMismatchError], and be INTERRUPTED. Call it under the lock: what it
-// returns is what the action decides on.
-//
-// Last, op.copies_read is decided on the copies it read with given: the etag
-// sees only the copies that were read, and one that was not may hold a newer
-// change, so a confirmation that no longer names exactly the datacenters of
-// those copies refuses the action, before anything acts on it. A mismatch or
-// another state refuses the action as well, and comes first as the more
-// precise answer, as the preflight gives it.
-func (e *Engine) interrupted(ctx context.Context, name, etag string, given check.Confirmations) (*dcctlv1.Operation, coord.OpView, error) {
+// returns is what the action decides on, after [confirmedUnread].
+func (e *Engine) interrupted(ctx context.Context, name, etag string) (*dcctlv1.Operation, coord.OpView, error) {
 	view, err := e.cfg.Ops.Read(ctx)
 	if err != nil {
 		return nil, view, err
@@ -269,17 +270,23 @@ func (e *Engine) interrupted(ctx context.Context, name, etag string, given check
 		return nil, view, &NotInterruptedError{Name: name, State: op.GetState()}
 	}
 
-	if err := refusal(preflight.CopiesRead(view), given); err != nil {
-		return nil, view, fmt.Errorf("%s: %w", name, err)
-	}
-
 	return op, view, nil
 }
 
-// unreadCopies returns the datacenters whose copy of dcctl/op in view was not read
-// where op.copies_read applies; after [Engine.interrupted], the ones confirmed.
-func unreadCopies(view coord.OpView) []string {
-	return preflight.CopiesRead(view).UnreadCopies
+// confirmedUnread decides op.copies_read of the operation name on view, the copies
+// read under the lock, with given, and returns the datacenters whose copy was not
+// read, which given then names. The etag sees only the copies that were read, and
+// one that was not may hold a newer change of the operation: a confirmation that
+// does not name exactly them refuses the action before anything acts on it. A
+// mismatch or another state, see [Engine.interrupted], refuses it first, as the
+// more precise answer, as the preflight gives it.
+func confirmedUnread(name string, view coord.OpView, given check.Confirmations) ([]string, error) {
+	c := preflight.CopiesRead(view)
+	if err := refusal(c, given); err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+
+	return c.UnreadCopies, nil
 }
 
 // copyName returns the KV whose copy holds op at its revision.

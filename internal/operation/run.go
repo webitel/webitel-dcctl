@@ -76,10 +76,17 @@ func (r *run) execute(ctx context.Context, from int) {
 // instance may interrupt the operation and resume it. The copies refuse a
 // change below the revision they hold; save also leaves alone a copy that
 // shows another leader, and returns [errSuperseded] with the change kept in
-// memory only.
+// memory only. A copy that holds the operation finished, as one that was not
+// read when the operation was resumed may, returns [errSuperseded] also under
+// the lock: a finished operation never changes, and the run stops.
 func (r *run) save(ctx context.Context, fn func(op *dcctlv1.Operation)) (*dcctlv1.Operation, []coord.OpWrite, error) {
 	if r.lock.Err() == nil {
-		return r.rec.save(ctx, fn)
+		op, writes, err := r.rec.save(ctx, fn)
+		if slices.ContainsFunc(writes, func(w coord.OpWrite) bool { return errors.Is(w.Err, coord.ErrOperationFinished) }) {
+			return op, writes, fmt.Errorf("%s is finished in a copy: %w", op.GetName(), errors.Join(errSuperseded, err))
+		}
+
+		return op, writes, err
 	}
 
 	cur := r.rec.snapshot()

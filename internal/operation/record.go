@@ -23,6 +23,22 @@ var errNotRecorded = errors.New("operation change written to no copy")
 // maxText bounds a detail or an error stored with the operation, in bytes.
 const maxText = 1 << 10
 
+// revisionJump is added to the revision of an operation that a resume or an abandon
+// writes past copies of dcctl/op the operator confirmed as not read: such a copy may
+// hold a higher revision than the copies read. Past it, the record of the action is
+// the one [coord.OpView.Of] picks, the copy is overwritten once it answers, and no
+// etag read before matches. Revisions stay far below 2^53, which JavaScript reads
+// exactly.
+const revisionJump int64 = 1 << 32
+
+// jumpRevision moves the revision of op by [revisionJump] when unread names copies of
+// dcctl/op that were not read.
+func jumpRevision(op *dcctlv1.Operation, unread []string) {
+	if len(unread) > 0 {
+		op.Revision += revisionJump
+	}
+}
+
 // record is the operation as one instance changes it. Every change is saved
 // to all copies of dcctl/op with the next revision; changes in between, as
 // the progress of a step, wait in memory for the next save.
