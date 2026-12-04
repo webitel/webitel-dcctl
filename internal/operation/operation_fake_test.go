@@ -45,6 +45,8 @@ type fakeConsul struct {
 	keys     map[string]*fakeKey
 	sessions map[string]bool
 	nextID   int
+	// acquires counts the calls that take a key under a session, as the lock.
+	acquires int
 	// down makes every call fail as an unreachable Consul.
 	down bool
 	// onGet runs at the start of KVGet, outside the lock, as another instance
@@ -149,6 +151,8 @@ func (f *fakeConsul) invalidate(id string) {
 func (f *fakeConsul) Acquire(ctx context.Context, key string, value []byte, session string) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+
+	f.acquires++
 
 	if err := f.check(ctx); err != nil {
 		return false, err
@@ -650,6 +654,19 @@ func start(t *testing.T, e *operation.Engine) (stop func()) {
 		cancel()
 		require.NoError(t, <-done)
 	}
+}
+
+// acquires returns how many times a key was taken under a session, in every KV.
+func (w *world) acquires() int {
+	n := 0
+
+	for _, c := range w.consuls {
+		c.mu.Lock()
+		n += c.acquires
+		c.mu.Unlock()
+	}
+
+	return n
 }
 
 // lockFree reports whether no session holds dcctl/lock in any KV.
