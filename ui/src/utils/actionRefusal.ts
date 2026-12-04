@@ -13,6 +13,7 @@ const REFUSAL_KEYS: Readonly<Record<string, string>> = {
 	'dcctl.lock.unavailable': 'lockUnavailable',
 	'dcctl.leader.unavailable': 'leaderUnavailable',
 	'dcctl.request_id.mismatch': 'requestIdMismatch',
+	'dcctl.etag.mismatch': 'etagMismatch',
 };
 
 /** The key of the message for an error id; `null` for an id the UI does not know, which shows the server text. */

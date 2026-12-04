@@ -350,6 +350,10 @@ const en = {
 				'The operation has no target datacenter, so its name cannot be asked. The action cannot run.',
 			factsChanged:
 				'The facts changed since the check. Read them again and confirm again.',
+			operationChanged:
+				'The operation changed while you were looking at it: now {state}. Read it and confirm again.',
+			operationFinal:
+				'The operation changed while you were looking at it: now {state}. The action cannot run.',
 			typeName: 'Type {name} to confirm',
 			typePlaceholder: 'Name of the datacenter',
 			typeMismatch: 'The name does not match',
@@ -396,6 +400,8 @@ const en = {
 			leaderUnavailable: 'The instance that leads this action does not answer.',
 			requestIdMismatch:
 				'This request id was used with another request. Close the dialog and start again.',
+			etagMismatch:
+				'The operation changed while you were looking at it. Close the dialog and open it again.',
 			unknown: 'The server refused the action.',
 			notImplemented: 'The server does not support this action yet.',
 			meta: {
@@ -1057,6 +1063,10 @@ const uk: typeof en = {
 				'В операції немає цільового датацентру, тож його назву не запитати. Дію не можна виконати.',
 			factsChanged:
 				'Факти змінилися з часу перевірки. Прочитайте їх ще раз і підтвердьте знову.',
+			operationChanged:
+				'Операцію змінено, поки ви її переглядали: тепер {state}. Перегляньте й підтвердьте ще раз.',
+			operationFinal:
+				'Операцію змінено, поки ви її переглядали: тепер {state}. Дію виконати не можна.',
 			typeName: 'Введіть {name} для підтвердження',
 			typePlaceholder: 'Назва датацентру',
 			typeMismatch: 'Назва не збігається',
@@ -1101,6 +1111,8 @@ const uk: typeof en = {
 			leaderUnavailable: 'Інстанція, що веде цю дію, не відповідає.',
 			requestIdMismatch:
 				'Цей ідентифікатор запиту вже використано з іншим запитом. Закрийте діалог і почніть знову.',
+			etagMismatch:
+				'Операцію змінено, поки ви її переглядали. Закрийте діалог і відкрийте знову.',
 			unknown: 'Сервер відхилив дію.',
 			notImplemented: 'Сервер ще не підтримує цю дію.',
 			meta: {

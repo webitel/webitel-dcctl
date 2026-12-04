@@ -21,6 +21,7 @@ const TOKEN = encodeBasicToken(MOCK_USER.name, MOCK_USER.password);
 
 const interrupted = (extra: Operation = {}): Operation => ({
 	name: 'operations/switch-interrupted',
+	etag: 'etag-1',
 	type: 'SWITCH',
 	state: 'INTERRUPTED',
 	target: 'datacenters/dc_b',

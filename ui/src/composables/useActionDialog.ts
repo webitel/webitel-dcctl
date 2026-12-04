@@ -11,6 +11,7 @@ import type {
 	WebitelDcctlV1Operation as Operation,
 	WebitelDcctlV1StateRecord as StateRecord,
 } from '@/api/gen/_models';
+import { getOperationService } from '@/api/gen/operation-service/operation-service';
 import { useStatusStore } from '@/stores/status';
 import { isAlwaysTyped } from '@/utils/actionAvailability';
 import {
@@ -70,6 +71,11 @@ export const useActionDialog = (
 	recordNeed: (
 		chosen: StateRecord | undefined,
 	) => ConfirmationNeed | null = () => null,
+	/**
+	 * `resume` and `abandon`: the operation the page shows now. The dialog sends
+	 * the etag of the one the operator saw, and starts over when this changes.
+	 */
+	watched?: () => Operation | undefined,
 ) => {
 	const statusStore = useStatusStore();
 	const isRecordKind = base.kind === 'chooseRecord' || base.kind === 'reseed';
@@ -88,6 +94,18 @@ export const useActionDialog = (
 	/** The real call found more to confirm than the dry run showed. */
 	const factsChanged = ref(false);
 	const result = ref<Operation | null>(null);
+	const isOperationKind = base.kind === 'resume' || base.kind === 'abandon';
+	/** The operation the operator is looking at: its etag goes to the dry run and to the real call. */
+	const shown = ref<Operation | undefined>(watched?.());
+	/** The operation changed while the dialog was open. */
+	const operationChanged = ref(false);
+	/** The operation is no longer interrupted: nothing is left to resume or abandon. */
+	const operationFinal = computed(
+		() =>
+			isOperationKind &&
+			!!shown.value?.state &&
+			shown.value.state !== 'INTERRUPTED',
+	);
 
 	// Generated once per dialog; a new one only when the body changes (`resolve`: another winner).
 	let requestId = newRequestId();
@@ -97,6 +115,7 @@ export const useActionDialog = (
 	const target = (): ActionTarget => {
 		if (base.kind === 'resolve') return { ...base, winner: winner.value };
 		if (base.kind === 'chooseRecord') return { ...base, record: chosen.value };
+		if (isOperationKind) return { ...base, etag: shown.value?.etag };
 		return base;
 	};
 
@@ -164,6 +183,7 @@ export const useActionDialog = (
 	const canSubmit = computed(
 		() =>
 			phase.value === 'ready' &&
+			!operationFinal.value &&
 			(outcome.value === 'ok' || outcome.value === 'confirm') &&
 			blockers.value.length === 0 &&
 			!recordMissing.value &&
@@ -277,9 +297,66 @@ export const useActionDialog = (
 		);
 	};
 
+	/** Another version of the operation: what the operator accepted was about the old one. */
+	const adopt = (next: Operation) => {
+		shown.value = next;
+		operationChanged.value = true;
+		accepted.value = [];
+		acceptedSignature.clear();
+		typed.value = '';
+		preview.value = null;
+		outcome.value = null;
+		factsChanged.value = false;
+	};
+
+	/**
+	 * The server holds another version of the operation. Shows it, from the
+	 * error or, without one, from a read, and checks again; the action is never
+	 * sent again on its own.
+	 */
+	const etagMismatch = async (
+		error: unknown,
+		api: ApiError | null,
+		sentEtag: string | undefined,
+		id: number,
+		signal: AbortSignal,
+	) => {
+		let current = api?.operation;
+		if (!current) {
+			try {
+				current = await getOperationService().getOperation(
+					base.operation ?? '',
+					{ signal },
+				);
+			} catch (reread) {
+				if (id !== sequence || isCancel(reread)) return;
+				if (isUnauthorized(reread)) return;
+				outcome.value = 'refused';
+				refuse(reread);
+				return;
+			}
+			if (id !== sequence) return;
+		}
+		// The same version again: there is nothing new to show, and no end to asking.
+		if (!current.etag || current.etag === sentEtag) {
+			outcome.value = 'refused';
+			refuse(error);
+			return;
+		}
+		adopt(current);
+		await check();
+	};
+
 	const check = async () => {
+		if (operationFinal.value) {
+			begin('ready');
+			preview.value = null;
+			outcome.value = null;
+			return;
+		}
 		const { id, signal } = begin('checking');
 		factsChanged.value = false;
+		const { etag } = target();
 		try {
 			const operation = await callAction(
 				target(),
@@ -294,6 +371,10 @@ export const useActionDialog = (
 			if (id !== sequence || isCancel(error)) return;
 			// A 401 opens the login form; the dialog goes away with the page.
 			if (isUnauthorized(error)) return;
+			if (getApiError(error)?.id === 'dcctl.etag.mismatch') {
+				await etagMismatch(error, getApiError(error), etag, id, signal);
+				return;
+			}
 			if (!isRefusedPreflight(error)) outcome.value = 'refused';
 			refuse(error);
 		}
@@ -307,6 +388,7 @@ export const useActionDialog = (
 			new Set(accepted.value),
 		);
 		const sent = new Set(Object.keys(confirmation ?? {}));
+		const { etag } = target();
 		try {
 			const operation = await callAction(
 				target(),
@@ -323,6 +405,10 @@ export const useActionDialog = (
 		} catch (error) {
 			if (id !== sequence || isCancel(error)) return;
 			if (isUnauthorized(error)) return;
+			if (getApiError(error)?.id === 'dcctl.etag.mismatch') {
+				await etagMismatch(error, getApiError(error), etag, id, signal);
+				return;
+			}
 			refuse(error, sent);
 		}
 	};
@@ -365,6 +451,17 @@ export const useActionDialog = (
 		},
 	);
 
+	// The page's operation moved on while the dialog is open: start over for it.
+	watch(
+		() => watched?.(),
+		(next) => {
+			if (!isOperationKind || !next || next.etag === shown.value?.etag) return;
+			if (phase.value === 'submitting' || phase.value === 'done') return;
+			adopt(next);
+			void check();
+		},
+	);
+
 	const dispose = () => {
 		sequence += 1;
 		controller?.abort();
@@ -388,6 +485,9 @@ export const useActionDialog = (
 		chosen,
 		recordMissing,
 		factsChanged,
+		shown,
+		operationChanged,
+		operationFinal,
 		result,
 		canSubmit,
 		check,

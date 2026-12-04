@@ -18,7 +18,7 @@ export interface ActionTarget {
 	record?: StateRecord;
 	/** `resume` and `abandon`. */
 	operation?: string;
-	/** `resume` and `abandon`: the etag of the operation as it was read. */
+	/** `resume` and `abandon`: the etag of the operation the operator saw. Required there. */
 	etag?: string;
 }
 
@@ -28,6 +28,13 @@ export interface ActionCall {
 	/** Idempotency key; `resume` and `abandon` have none. */
 	request_id?: string;
 }
+
+/** The server rejects an action on an operation without the etag; so does the client, before it sends one. */
+const requireEtag = (target: ActionTarget): string => {
+	if (!target.etag)
+		throw new Error(`${target.kind} needs the etag of the operation`);
+	return target.etag;
+};
 
 const datacenterName = (id: string | undefined) => `datacenters/${id ?? ''}`;
 
@@ -71,13 +78,13 @@ export const callAction = (
 		case 'resume':
 			return operations.resumeOperation(
 				target.operation ?? '',
-				{ validate_only, confirmation, etag: target.etag ?? '' },
+				{ validate_only, confirmation, etag: requireEtag(target) },
 				options,
 			);
 		case 'abandon':
 			return operations.abandonOperation(
 				target.operation ?? '',
-				{ validate_only, confirmation, etag: target.etag ?? '' },
+				{ validate_only, confirmation, etag: requireEtag(target) },
 				options,
 			);
 	}

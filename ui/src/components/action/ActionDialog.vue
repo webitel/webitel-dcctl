@@ -111,6 +111,16 @@
         </wt-message>
 
         <wt-message
+          v-if="operationChanged"
+          :color="operationFinal ? 'error' : 'warn'"
+          data-test="action-operation-changed"
+        >
+          {{ $t(operationFinal ? 'dcctl.action.dialog.operationFinal' : 'dcctl.action.dialog.operationChanged', {
+            state: enumLabel('operationState', shown?.state),
+          }) }}
+        </wt-message>
+
+        <wt-message
           v-if="refusal"
           color="error"
           data-test="action-refusal"
@@ -524,7 +534,15 @@ const {
 	chosen,
 	recordMissing,
 	chooseRecord,
-} = useActionDialog(base, resourceId(props.operation?.target), recordNeed);
+	shown,
+	operationChanged,
+	operationFinal,
+} = useActionDialog(
+	base,
+	resourceId(props.operation?.target),
+	recordNeed,
+	() => props.operation,
+);
 
 onMounted(() => {
 	if (props.kind !== 'resolve' && props.kind !== 'chooseRecord') void check();
@@ -549,7 +567,7 @@ const title = computed(() =>
 const isAbandon = computed(() => props.kind === 'abandon' && !!props.operation);
 const isResume = computed(() => props.kind === 'resume');
 const abandonLevel = computed(() =>
-	abandonWarning(props.operation ?? {}, preview.value?.checks),
+	abandonWarning(shown.value ?? {}, preview.value?.checks),
 );
 
 const steps = computed(() => orderedSteps({ steps: preview.value?.steps }));
