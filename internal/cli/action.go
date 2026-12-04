@@ -20,15 +20,16 @@ import (
 
 // Flag names of the actions.
 const (
-	flagYes               = "yes"
-	flagDetach            = "detach"
-	flagRequestID         = "request-id"
-	flagDryRun            = "dry-run"
-	flagEtag              = "etag"
-	flagConfirmIsolation  = "confirm-isolation"
-	flagConfirmNotMaxLSN  = "confirm-not-max-lsn"
-	flagConfirmLostVoters = "confirm-lost-voters"
-	flagMaxDiscard        = "max-discard-bytes"
+	flagYes                 = "yes"
+	flagDetach              = "detach"
+	flagRequestID           = "request-id"
+	flagDryRun              = "dry-run"
+	flagEtag                = "etag"
+	flagConfirmIsolation    = "confirm-isolation"
+	flagConfirmNotMaxLSN    = "confirm-not-max-lsn"
+	flagConfirmLostVoters   = "confirm-lost-voters"
+	flagConfirmUnreadCopies = "confirm-unread-copies"
+	flagMaxDiscard          = "max-discard-bytes"
 )
 
 const (
@@ -127,6 +128,11 @@ func lostVotersFlag() cli.Flag {
 	return &cli.BoolFlag{Name: flagConfirmLostVoters, Usage: "confirm as lost the voters the check names: the server cannot see whether they hold the write"}
 }
 
+func unreadCopiesFlag() cli.Flag {
+	return &cli.BoolFlag{Name: flagConfirmUnreadCopies, Usage: "go on without the copies of the operation that were not read " +
+		"(the check names the datacenters): a change only they hold is lost"}
+}
+
 func maxDiscardFlag() cli.Flag {
 	return &cli.Int64Flag{Name: flagMaxDiscard, Usage: "accept discarding up to this many bytes of data", Value: 0}
 }
@@ -193,7 +199,10 @@ func requestIDOf(c *cli.Context) (string, error) {
 }
 
 func offerOf(c *cli.Context) (offer, error) {
-	o := offer{isolation: c.Bool(flagConfirmIsolation), notMaxLSN: c.Bool(flagConfirmNotMaxLSN), lostVoters: c.Bool(flagConfirmLostVoters)}
+	o := offer{
+		isolation: c.Bool(flagConfirmIsolation), notMaxLSN: c.Bool(flagConfirmNotMaxLSN), lostVoters: c.Bool(flagConfirmLostVoters),
+		unreadCopies: c.Bool(flagConfirmUnreadCopies),
+	}
 
 	if c.IsSet(flagMaxDiscard) {
 		n := c.Int64(flagMaxDiscard)
@@ -215,9 +224,10 @@ func offerOf(c *cli.Context) (offer, error) {
 //
 // With --yes there is no dry-run and no question: the action starts with the
 // confirmations of the flags, and a refusal that asks for more fails with
-// the facts. The exception is --confirm-lost-voters: only the server knows
-// the voters, so a refusal that asks for them is answered once with the
-// voters it names, when the flags cover everything else it asks for. With
+// the facts. The exceptions are --confirm-lost-voters and
+// --confirm-unread-copies: only the server knows the voters and the copies, so
+// a refusal that asks for them is answered once with the ones it names, when
+// the flags cover everything else it asks for. With
 // --dry-run nothing starts.
 func (s *session) runAction(ctx context.Context, c *cli.Context, p plan) error {
 	err := s.act(ctx, c, p)
@@ -240,6 +250,7 @@ func (s *session) act(ctx context.Context, c *cli.Context, p plan) error {
 	}
 
 	off.base = p.confirmation
+	off.etagGiven = c.IsSet(flagEtag)
 
 	dryRun := c.Bool(flagDryRun)
 
@@ -288,9 +299,10 @@ func (s *session) act(ctx context.Context, c *cli.Context, p plan) error {
 }
 
 // startYes starts the action with the confirmations of the flags only. The
-// lost voters are the exception: only the server knows them, so with
-// --confirm-lost-voters a refusal that asks for them is answered once with the
-// voters it names, if the flags cover everything else the refusal asks for.
+// lost voters and the unread copies are the exception: only the server knows
+// them, so with --confirm-lost-voters or --confirm-unread-copies a refusal that
+// asks for them is answered once with the ones it names, if the flags cover
+// everything else the refusal asks for.
 func (s *session) startYes(ctx context.Context, p plan, off offer, reqID string) (*dcctlv1.Operation, error) {
 	conf := off.confirmation()
 
@@ -304,8 +316,10 @@ func (s *session) startYes(ctx context.Context, p plan, off offer, reqID string)
 		return nil, nerr
 	}
 
-	i := slices.IndexFunc(needs, func(n need) bool { return n.kind == confLostVoters })
-	if i < 0 {
+	iv := slices.IndexFunc(needs, func(n need) bool { return n.kind == confLostVoters })
+	ic := slices.IndexFunc(needs, func(n need) bool { return n.kind == confUnreadCopies })
+
+	if iv < 0 && ic < 0 {
 		return nil, err
 	}
 
@@ -323,6 +337,10 @@ func (s *session) startYes(ctx context.Context, p plan, off offer, reqID string)
 	}
 
 	if len(missing) > 0 {
+		if ic >= 0 && !off.etagGiven && slices.Contains(missing, confirmationFlag(confUnreadCopies)) {
+			return nil, withHint(err, "pass %s with --%s", strings.Join(missing, ", "), flagEtag)
+		}
+
 		return nil, withHint(err, "pass %s", strings.Join(missing, ", "))
 	}
 
@@ -330,9 +348,17 @@ func (s *session) startYes(ctx context.Context, p plan, off offer, reqID string)
 		conf = &dcctlv1.Confirmation{}
 	}
 
-	conf.LostVoters = needs[i].voters
+	if iv >= 0 {
+		conf.LostVoters = needs[iv].voters
 
-	_, _ = fmt.Fprintf(s.errOut, "Confirming as lost: %s.\n%s\n", voterLabels(conf.GetLostVoters()), lostVotersWarning)
+		_, _ = fmt.Fprintf(s.errOut, "Confirming as lost: %s.\n%s\n", voterLabels(conf.GetLostVoters()), lostVotersWarning)
+	}
+
+	if ic >= 0 {
+		conf.UnreadOperationCopies = needs[ic].copies
+
+		_, _ = fmt.Fprintf(s.errOut, "Confirming copies of the operation as not read: %s.\n%s\n", copyLabels(conf.GetUnreadOperationCopies()), unreadCopiesWarning)
+	}
 
 	return s.start(ctx, p, conf, reqID)
 }
@@ -418,6 +444,10 @@ func (s *session) settle(ctx context.Context, p plan, off offer, dec decisions, 
 				d.voters = n.voters
 			}
 
+			if n.kind == confUnreadCopies {
+				d.copies = n.copies
+			}
+
 			if n.kind == confMaxDiscard && !d.flag {
 				d.amount = n.amount
 			}
@@ -486,6 +516,10 @@ func (s *session) ask(ctx context.Context, n need) (decision, error) {
 		_, _ = fmt.Fprintln(w, lostVotersWarning)
 
 		question = "Confirm these voters as lost"
+	case confUnreadCopies:
+		_, _ = fmt.Fprintf(w, "Copies of the operation not read: %s.\n%s\n", copyLabels(n.copies), unreadCopiesWarning)
+
+		question = "Go on without these copies"
 	case confDiscardedRecords, confReseedRecord:
 		return decision{}, errors.New("the server asks to confirm state records, which this command does not read from the status")
 	case confMaxDiscard:
@@ -613,6 +647,10 @@ func confirmedText(c *dcctlv1.Confirmation) string {
 		parts = append(parts, "lost voters: "+voterLabels(vs))
 	}
 
+	if dcs := c.GetUnreadOperationCopies(); len(dcs) > 0 {
+		parts = append(parts, "without the operation copies of: "+copyLabels(dcs))
+	}
+
 	if n := len(c.GetDiscardedRecords()); n > 0 {
 		parts = append(parts, fmt.Sprintf("discarding %d other payload(s)", n))
 	}
@@ -721,11 +759,31 @@ func (s *session) showIsolationFacts(ctx context.Context, p plan, dec decisions,
 		conf.NotMaxLsn, conf.MaxDiscardBytes = c.GetNotMaxLsn(), c.GetMaxDiscardBytes()
 	}
 
+	// The unread copies go with it: without them the server refuses for those
+	// first and does not show the isolation facts.
+	if j := slices.IndexFunc(unmet, func(n need) bool { return n.kind == confUnreadCopies }); j >= 0 {
+		conf.UnreadOperationCopies = slices.Clone(unmet[j].copies)
+	} else if d, ok := dec[confUnreadCopies]; ok {
+		conf.UnreadOperationCopies = slices.Clone(d.copies)
+	}
+
 	op, err := call(ctx, s, func(ctx context.Context) (*dcctlv1.Operation, error) {
 		return p.invoke(ctx, true, conf, reqID)
 	})
 	if err != nil {
-		return unmet
+		if errinfo.ReasonOf(err) != errinfo.ReasonConfirmationRequired {
+			return unmet
+		}
+
+		// A refusal carries the checks that show the facts.
+		st, _ := statusOf(err)
+
+		pf, _ := detailsOf(st)
+		if pf == nil {
+			return unmet
+		}
+
+		op = &dcctlv1.Operation{Checks: pf.GetChecks()}
 	}
 
 	needs, err := needsOf(op.GetChecks(), true)

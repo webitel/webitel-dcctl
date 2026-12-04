@@ -26,6 +26,9 @@ const (
 	// confLostVoters names the voters that do not answer and that the operator
 	// gives up, so that an abandon goes on although they may hold its write.
 	confLostVoters = "lost_voters"
+	// confUnreadCopies names the datacenters whose copy of the operation was
+	// not read and that the operator agrees to go on without.
+	confUnreadCopies = "unread_operation_copies"
 )
 
 // checkQuorum is the check that tells whether a majority of voters answers.
@@ -41,6 +44,9 @@ type need struct {
 	// voters are the voters the checks of a lost_voters need ask to confirm as
 	// lost, as the checks give them.
 	voters []*dcctlv1.VoterRef
+	// copies are the datacenters (datacenters/{dc}) the checks of an
+	// unread_operation_copies need ask to confirm as not read.
+	copies []string
 	// facts identifies what the operator is shown: when it changes, an answer
 	// given to the earlier facts no longer counts.
 	facts string
@@ -80,7 +86,7 @@ func needsOf(checks []*dcctlv1.Check, resuming bool) ([]need, error) {
 		}
 
 		switch kind := c.GetConfirmation(); kind {
-		case confIsolation, confNotMaxLSN, confMaxDiscard, confDiscardedRecords, confReseedRecord, confLostVoters:
+		case confIsolation, confNotMaxLSN, confMaxDiscard, confDiscardedRecords, confReseedRecord, confLostVoters, confUnreadCopies:
 			add(kind, c)
 		default:
 			return nil, fmt.Errorf("the check %s asks for the confirmation %q, which this client does not know: "+
@@ -109,6 +115,15 @@ func needsOf(checks []*dcctlv1.Check, resuming bool) ([]need, error) {
 			}
 
 			n.voters = voters
+		}
+
+		if n.kind == confUnreadCopies {
+			copies, err := unreadCopiesOf(n.checks)
+			if err != nil {
+				return nil, err
+			}
+
+			n.copies = copies
 		}
 
 		needs = append(needs, *n)
@@ -192,6 +207,57 @@ func lostVotersOf(checks []*dcctlv1.Check) ([]*dcctlv1.VoterRef, error) {
 	return cloneVoters(first.GetLostVoters()), nil
 }
 
+// unreadCopiesOf returns the datacenters the checks ask to confirm as not
+// read. The client does not merge sets: checks that ask for different ones are
+// an error, and so is a check that names none.
+func unreadCopiesOf(checks []*dcctlv1.Check) ([]string, error) {
+	var first *dcctlv1.Check
+
+	for _, c := range checks {
+		if len(c.GetUnreadOperationCopies()) == 0 {
+			return nil, fmt.Errorf("the check %s asks to confirm unread operation copies but names none", c.GetId())
+		}
+
+		switch {
+		case first == nil:
+			first = c
+		case !sameCopies(first.GetUnreadOperationCopies(), c.GetUnreadOperationCopies()):
+			return nil, fmt.Errorf("the checks %s and %s ask to confirm different sets of unread operation copies: "+
+				"nothing is confirmed for you", first.GetId(), c.GetId())
+		}
+	}
+
+	if first == nil {
+		return nil, nil
+	}
+
+	return slices.Clone(first.GetUnreadOperationCopies()), nil
+}
+
+// sameCopies reports whether a and b are the same datacenters, in any order.
+func sameCopies(a, b []string) bool {
+	sa, sb := slices.Clone(a), slices.Clone(b)
+
+	slices.Sort(sa)
+	slices.Sort(sb)
+
+	return slices.Equal(sa, sb)
+}
+
+// unreadCopiesWarning is what the operator accepts by going on without the
+// copies.
+const unreadCopiesWarning = "A change only they hold is lost. If one of them holds the operation finished, that wins once it answers, and a resumed run stops."
+
+// copyLabels names the datacenters in one line.
+func copyLabels(dcs []string) string {
+	labels := make([]string, len(dcs))
+	for i, dc := range dcs {
+		labels[i] = shortName(dc)
+	}
+
+	return strings.Join(labels, ", ")
+}
+
 // voterKey is what the server tells a voter by.
 func voterKey(v *dcctlv1.VoterRef) string {
 	return fmt.Sprintf("%d/%s", v.GetType(), v.GetDatacenter())
@@ -257,6 +323,8 @@ type decision struct {
 	amount int64
 	// voters are the voters confirmed as lost.
 	voters []*dcctlv1.VoterRef
+	// copies are the datacenters confirmed as not read.
+	copies []string
 	// flag is set when the answer is a flag of the command, which stays given
 	// when the facts change: the operator sees the facts of the last dry-run
 	// before they type the name.
@@ -285,6 +353,12 @@ func (d decisions) covers(n need) bool {
 	if n.kind == confLostVoters && !sameVoters(dec.voters, n.voters) {
 		// A flag does not name the voters: they are those of the checks, and the
 		// ones that were confirmed are not those anymore.
+		return false
+	}
+
+	if n.kind == confUnreadCopies && !sameCopies(dec.copies, n.copies) {
+		// As with the voters: the flag gives the set of the checks, and a set that
+		// was confirmed is not the one asked for anymore.
 		return false
 	}
 
@@ -331,6 +405,10 @@ func (d decisions) confirmation(base *dcctlv1.Confirmation) *dcctlv1.Confirmatio
 		c.LostVoters = cloneVoters(dec.voters)
 	}
 
+	if dec, ok := d[confUnreadCopies]; ok {
+		c.UnreadOperationCopies = slices.Clone(dec.copies)
+	}
+
 	return c
 }
 
@@ -355,6 +433,11 @@ type offer struct {
 	// lostVoters is set by --confirm-lost-voters: the voters are those of the
 	// check, so the flag gives the answer only where the checks are known.
 	lostVoters bool
+	// unreadCopies is set by --confirm-unread-copies: the copies are those of
+	// the check, so the flag gives the answer only where the checks are known.
+	unreadCopies bool
+	// etagGiven is set when the command has --etag.
+	etagGiven bool
 	// discard is the bound of --max-discard-bytes, nil without the flag.
 	discard *int64
 	// base is the confirmation the command built from the status: the records
@@ -376,6 +459,8 @@ func (o offer) answer(n need) (decision, bool, error) {
 		return decision{flag: true}, o.notMaxLSN, nil
 	case confLostVoters:
 		return decision{flag: true}, o.lostVoters, nil
+	case confUnreadCopies:
+		return decision{flag: true}, o.unreadCopies, nil
 	case confDiscardedRecords:
 		return decision{flag: true}, len(o.base.GetDiscardedRecords()) > 0, nil
 	case confReseedRecord:

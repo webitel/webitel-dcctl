@@ -225,7 +225,7 @@ func (o Options) operationAction(name, usage string, abandoning bool, flags []cl
 	flags = append(flags, &cli.StringFlag{
 		Name: flagEtag,
 		Usage: "etag of the operation you reviewed, from \"ops get\"; without it the command reads the operation " +
-			"and uses its etag, which --yes with --confirm-isolation does not allow",
+			"and uses its etag, which --yes with --confirm-isolation or --confirm-unread-copies does not allow",
 	})
 
 	return o.action(actionSpec{
@@ -249,6 +249,9 @@ func (o Options) operationAction(name, usage string, abandoning bool, flags []cl
 			case c.Bool(flagYes) && !c.Bool(flagDryRun) && c.Bool(flagConfirmIsolation) && c.String(flagEtag) == "":
 				return usageErrorf("--%s with --%s needs --%s of the operation you reviewed; the operation may have changed since",
 					flagYes, flagConfirmIsolation, flagEtag)
+			case c.Bool(flagYes) && !c.Bool(flagDryRun) && c.Bool(flagConfirmUnreadCopies) && c.String(flagEtag) == "":
+				return usageErrorf("--%s with --%s needs --%s of the operation you reviewed; "+
+					"the operation you reviewed may have changed since", flagYes, flagConfirmUnreadCopies, flagEtag)
 			}
 
 			return nil
@@ -299,7 +302,7 @@ func (o Options) resumeCommand() *cli.Command {
 		Name: flagConfirmIsolation,
 		Usage: "the old primary is isolated; it is sent only when the check shows it is needed, " +
 			"but with --yes it is sent as given and puts the operation in FORCED mode",
-	}}, func(s *session, id, etag string) invoke {
+	}, unreadCopiesFlag()}, func(s *session, id, etag string) invoke {
 		return func(ctx context.Context, validateOnly bool, conf *dcctlv1.Confirmation, _ string) (*dcctlv1.Operation, error) {
 			return s.operations.ResumeOperation(ctx, &dcctlv1.ResumeOperationRequest{
 				Name: "operations/" + id, Etag: etag, Confirmation: conf, ValidateOnly: validateOnly,
@@ -309,7 +312,7 @@ func (o Options) resumeCommand() *cli.Command {
 }
 
 func (o Options) abandonCommand() *cli.Command {
-	return o.operationAction("abandon", "Give up an interrupted operation", true, []cli.Flag{isolationFlag(), lostVotersFlag()}, func(s *session, id, etag string) invoke {
+	return o.operationAction("abandon", "Give up an interrupted operation", true, []cli.Flag{isolationFlag(), lostVotersFlag(), unreadCopiesFlag()}, func(s *session, id, etag string) invoke {
 		return func(ctx context.Context, validateOnly bool, conf *dcctlv1.Confirmation, _ string) (*dcctlv1.Operation, error) {
 			return s.operations.AbandonOperation(ctx, &dcctlv1.AbandonOperationRequest{
 				Name: "operations/" + id, Etag: etag, Confirmation: conf, ValidateOnly: validateOnly,
