@@ -93,8 +93,12 @@ const (
 	// that answer hold, which is resumed instead.
 	OpGenerationDetermined ID = "op.generation_determined"
 	OpPointOfNoReturn      ID = "op.point_of_no_return"
-	ResolveConflict        ID = "resolve.conflict"
-	ResolveWinner          ID = "resolve.winner"
+	// OpCopiesRead needs [ConfirmUnreadOperationCopies] while the copy of dcctl/op in
+	// the Consul KV of some datacenter is not read: it may hold a newer change of the
+	// operation, which the etag cannot see. It never applies with one KV, as in stretch.
+	OpCopiesRead    ID = "op.copies_read"
+	ResolveConflict ID = "resolve.conflict"
+	ResolveWinner   ID = "resolve.winner"
 	// ChooseRecordSplit fails unless the payload to keep is one of a record whose voters
 	// hold different payloads of its revision, none of them on a majority.
 	ChooseRecordSplit ID = "choose.record_split"

@@ -748,6 +748,53 @@ func recoveryAbandonable(op *dcctlv1.Operation, view coord.View) check.Check {
 	return c.fail(held, facts)
 }
 
+// CopiesRead is op.copies_read on the copies of dcctl/op in view. The etag of a resume
+// or an abandon is checked against the copies that were read, and a copy that was not,
+// as its Consul KV does not answer or it cannot be decoded, may hold a newer change of
+// the operation. The check fails on such copies, asking to confirm exactly their
+// datacenters as not read. A copy that answers without the key, or with another
+// operation, was read. With one KV, as in stretch, it does not apply: a copy not read
+// there leaves no copy to act on. The engine decides it again under the lock.
+func CopiesRead(view coord.OpView) check.Check {
+	c := confirm(check.OpCopiesRead, check.ConfirmUnreadOperationCopies, "")
+
+	if len(view.Copies) < 2 {
+		return c.skip("there is one copy of " + kv.OpKey)
+	}
+
+	var unread []string
+
+	statuses := make(map[string]any)
+
+	for _, cp := range view.Copies {
+		if cp.Status != coord.StatusPresent && cp.Status != coord.StatusAbsent {
+			unread = append(unread, cp.Name)
+			statuses[cp.Name] = string(cp.Status)
+		}
+	}
+
+	slices.Sort(unread)
+
+	facts := map[string]any{"unread": strs(unread)}
+
+	if len(unread) == 0 {
+		return c.pass("every copy of "+kv.OpKey+" is read", facts)
+	}
+
+	facts["statuses"] = statuses
+
+	out := c.fail(fmt.Sprintf("%s of %s is not read and may hold a newer change of the operation, which the etag "+
+		"cannot see: retry once it answers, or confirm exactly them in unread_operation_copies", kv.OpKey,
+		strings.Join(unread, ", ")), facts)
+	out.UnreadCopies = unread
+
+	return out
+}
+
+func (in *Input) opCopiesRead() check.Check {
+	return CopiesRead(status.Operations(in.Snapshot))
+}
+
 func (in *Input) opStepsKnown() check.Check {
 	op := in.operation()
 	if op == nil {

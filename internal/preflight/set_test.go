@@ -194,6 +194,7 @@ func TestChecks_sets(t *testing.T) {
 			name: "resume", snap: warm, action: Resume, params: Params{Operation: "op-2"},
 			want: []item{
 				{check.OpInterrupted, "", b},
+				{check.OpCopiesRead, "", c},
 				{check.OpStepsKnown, "", b},
 				{check.OpNotRolledBack, "", b},
 				{check.CoordLockFree, "", b},
@@ -206,6 +207,7 @@ func TestChecks_sets(t *testing.T) {
 			name: "resume_to_forced", snap: warm, action: Resume, params: Params{Operation: "op-2", ToForced: true},
 			want: []item{
 				{check.OpInterrupted, "", b},
+				{check.OpCopiesRead, "", c},
 				{check.OpStepsKnown, "", b},
 				{check.OpNotRolledBack, "", b},
 				{check.CoordLockFree, "", b},
@@ -217,7 +219,12 @@ func TestChecks_sets(t *testing.T) {
 		},
 		{
 			name: "abandon", snap: warm, action: Abandon, params: Params{Operation: "op-2"},
-			want: []item{{check.OpInterrupted, "", b}, {check.OpGenerationDetermined, "", c}, {check.OpPointOfNoReturn, "", w}},
+			want: []item{
+				{check.OpInterrupted, "", b},
+				{check.OpCopiesRead, "", c},
+				{check.OpGenerationDetermined, "", c},
+				{check.OpPointOfNoReturn, "", w},
+			},
 		},
 		{
 			name: "resolve", snap: warm, action: Resolve, params: Params{Datacenter: dcB},
@@ -469,6 +476,22 @@ func TestRefusal_factsOfCoordinationChecks(t *testing.T) {
 			}),
 			action: Abandon, params: Params{Operation: "op-2"},
 			code: codes.FailedPrecondition, reason: errinfo.ReasonPreflightFailed,
+		},
+		{
+			name: "abandon_with_unread_copy",
+			snap: withOp(operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB), func(s *collect.Snapshot) {
+				s.Voters[0].KV = down[collect.KV]()
+			}),
+			action: Abandon, params: Params{Operation: "op-2"},
+			code: codes.FailedPrecondition, reason: errinfo.ReasonConfirmationRequired,
+		},
+		{
+			name: "resume_with_unread_copy",
+			snap: withOp(operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB), func(s *collect.Snapshot) {
+				s.Voters[0].KV = down[collect.KV]()
+			}),
+			action: Resume, params: Params{Operation: "op-2"},
+			code: codes.FailedPrecondition, reason: errinfo.ReasonConfirmationRequired,
 		},
 		{
 			name: "another_datacenter_leads",

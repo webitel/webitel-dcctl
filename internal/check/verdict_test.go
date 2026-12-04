@@ -283,10 +283,64 @@ func TestDecide_lostVoters(t *testing.T) {
 	}
 }
 
+// An unread copies confirmation covers its check only when it names exactly the
+// datacenters of the check, each once, in any order.
+func TestDecide_unreadCopies(t *testing.T) {
+	unread := confirm(check.OpCopiesRead, check.ConfirmUnreadOperationCopies)
+	unread.UnreadCopies = []string{"dc_a", "dc_c"}
+	none := confirm(check.OpCopiesRead, check.ConfirmUnreadOperationCopies)
+
+	needs := func(c check.Check) check.Verdict {
+		return check.Verdict{Outcome: check.NeedsConfirmation, Unconfirmed: []check.Check{c}}
+	}
+
+	tests := []struct {
+		name   string
+		checks []check.Check
+		given  check.Confirmations
+		want   check.Verdict
+	}{
+		{
+			name: "exact_any_order", checks: []check.Check{unread},
+			given: check.Confirmations{UnreadCopies: []string{"dc_c", "dc_a"}},
+			want:  check.Verdict{Outcome: check.Allowed, Confirmed: check.Confirmations{UnreadCopies: []string{"dc_c", "dc_a"}}},
+		},
+		{name: "none", checks: []check.Check{unread}, want: needs(unread)},
+		{name: "subset", checks: []check.Check{unread}, given: check.Confirmations{UnreadCopies: []string{"dc_a"}}, want: needs(unread)},
+		{
+			name: "superset", checks: []check.Check{unread},
+			given: check.Confirmations{UnreadCopies: []string{"dc_a", "dc_b", "dc_c"}}, want: needs(unread),
+		},
+		{
+			name: "repeated", checks: []check.Check{unread},
+			given: check.Confirmations{UnreadCopies: []string{"dc_a", "dc_a"}}, want: needs(unread),
+		},
+		{
+			name: "lost_voters_do_not_cover", checks: []check.Check{unread},
+			given: check.Confirmations{LostVoters: []check.Voter{{Datacenter: "dc_a"}, {Datacenter: "dc_c"}}}, want: needs(unread),
+		},
+		{
+			name: "without_datacenters_blocks", checks: []check.Check{none},
+			given: check.Confirmations{UnreadCopies: []string{"dc_a"}},
+			want:  check.Verdict{Outcome: check.Blocked, Failed: []check.Check{none}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := check.Decide(tt.checks, tt.given)
+
+			tt.want.Checks = tt.checks
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
 func TestConfirmationsIsZero(t *testing.T) {
 	assert.True(t, check.Confirmations{}.IsZero())
 	assert.False(t, check.Confirmations{DiscardedRecords: []kv.State{{Generation: 1}}}.IsZero())
 	assert.False(t, check.Confirmations{ReseedRecord: &kv.State{}}.IsZero())
 	assert.False(t, check.Confirmations{MaxDiscardBytes: 1}.IsZero())
 	assert.False(t, check.Confirmations{LostVoters: []check.Voter{{Arbiter: true}}}.IsZero())
+	assert.False(t, check.Confirmations{UnreadCopies: []string{"dc_a"}}.IsZero())
 }

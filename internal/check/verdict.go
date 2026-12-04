@@ -20,12 +20,15 @@ type Confirmations struct {
 	ReseedRecord *kv.State
 	// LostVoters are the voters the operator confirms as lost, each once.
 	LostVoters []Voter
+	// UnreadCopies are the datacenters whose copy of dcctl/op the operator confirms
+	// as not read, each once.
+	UnreadCopies []string
 }
 
 // IsZero reports whether c confirms nothing.
 func (c Confirmations) IsZero() bool {
 	return !c.Isolation && !c.NotMaxLSN && c.MaxDiscardBytes == 0 && len(c.DiscardedRecords) == 0 &&
-		c.ReseedRecord == nil && len(c.LostVoters) == 0
+		c.ReseedRecord == nil && len(c.LostVoters) == 0 && len(c.UnreadCopies) == 0
 }
 
 // Outcome is what the checks allow.
@@ -62,10 +65,12 @@ type Verdict struct {
 // check with a result it does not know blocks, and so does a failed check unless its
 // effect is [Confirm] with a known confirmation. A [ConfirmMaxDiscardBytes] check that
 // does not know the amount blocks as well, since no bound can cover it, and so does a
-// record check without its records and a lost voters check without its voters;
-// otherwise a confirm check is covered by its confirmation, a discard one when the
-// bound is not smaller than the amount, a record one when the confirmation lists
-// exactly its records, and a lost voters one when it lists exactly its voters.
+// record check without its records, a lost voters check without its voters and an
+// unread copies check without its datacenters; otherwise a confirm check is covered by
+// its confirmation, a discard one when the bound is not smaller than the amount, a
+// record one when the confirmation lists exactly its records, a lost voters one when it
+// lists exactly its voters, and an unread copies one when it lists exactly its
+// datacenters.
 func Decide(checks []Check, given Confirmations) Verdict {
 	v := Verdict{Checks: checks}
 
@@ -115,6 +120,8 @@ func confirmable(c Check) bool {
 		return len(c.Records) == 1
 	case ConfirmLostVoters:
 		return len(c.LostVoters) > 0
+	case ConfirmUnreadOperationCopies:
+		return len(c.UnreadCopies) > 0
 	}
 
 	return false
@@ -156,11 +163,19 @@ func covered(c Check, given Confirmations, used *Confirmations) bool {
 
 		return true
 	case ConfirmLostVoters:
-		if !sameVoters(given.LostVoters, c.LostVoters) {
+		if !sameSet(given.LostVoters, c.LostVoters) {
 			return false
 		}
 
 		used.LostVoters = given.LostVoters
+
+		return true
+	case ConfirmUnreadOperationCopies:
+		if !sameSet(given.UnreadCopies, c.UnreadCopies) {
+			return false
+		}
+
+		used.UnreadCopies = given.UnreadCopies
 
 		return true
 	}
@@ -168,28 +183,28 @@ func covered(c Check, given Confirmations, used *Confirmations) bool {
 	return false
 }
 
-// sameVoters reports whether a and b name the same voters, each once, in any order.
-func sameVoters(a, b []Voter) bool {
-	set, ok := voterSet(a)
+// sameSet reports whether a and b hold the same items, each once, in any order.
+func sameSet[T comparable](a, b []T) bool {
+	set, ok := setOf(a)
 	if !ok || len(a) != len(b) {
 		return false
 	}
 
-	other, ok := voterSet(b)
+	other, ok := setOf(b)
 
 	return ok && maps.Equal(set, other)
 }
 
-// voterSet returns vs as a set, and false when vs names a voter twice.
-func voterSet(vs []Voter) (map[Voter]bool, bool) {
-	out := make(map[Voter]bool, len(vs))
+// setOf returns xs as a set, and false when xs holds an item twice.
+func setOf[T comparable](xs []T) (map[T]bool, bool) {
+	out := make(map[T]bool, len(xs))
 
-	for _, v := range vs {
-		if out[v] {
+	for _, x := range xs {
+		if out[x] {
 			return nil, false
 		}
 
-		out[v] = true
+		out[x] = true
 	}
 
 	return out, true

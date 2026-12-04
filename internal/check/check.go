@@ -57,6 +57,10 @@ const (
 	// ConfirmLostVoters names the voters the operator confirms as lost; they must be
 	// the [Check.LostVoters] of the check, exactly.
 	ConfirmLostVoters Confirmation = "lost_voters"
+	// ConfirmUnreadOperationCopies names the datacenters whose copy of dcctl/op the
+	// operator confirms as not read; they must be the [Check.UnreadCopies] of the check,
+	// exactly.
+	ConfirmUnreadOperationCopies Confirmation = "unread_operation_copies"
 )
 
 // Voter is a voter as a confirmation names it: the arbiter, or the Consul KV of
@@ -89,4 +93,8 @@ type Check struct {
 	// LostVoters are the voters a failed [ConfirmLostVoters] check needs confirmed as
 	// lost; such a check without them cannot be confirmed. The facts show them too.
 	LostVoters []Voter
+	// UnreadCopies are the datacenters whose copy of dcctl/op a failed
+	// [ConfirmUnreadOperationCopies] check needs confirmed as not read; such a check
+	// without them cannot be confirmed. The facts show them too.
+	UnreadCopies []string
 }

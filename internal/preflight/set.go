@@ -54,7 +54,7 @@ func Checks(in *Input) ([]check.Check, error) {
 		}), nil
 	case Resume:
 		cs := []check.Check{
-			in.opInterrupted(), in.opStepsKnown(), in.opNotRolledBack(), in.lockFree(), in.leaderReachable(),
+			in.opInterrupted(), in.opCopiesRead(), in.opStepsKnown(), in.opNotRolledBack(), in.lockFree(), in.leaderReachable(),
 			in.noConflict(), in.quorum(check.WarnOnly),
 		}
 
@@ -74,7 +74,7 @@ func Checks(in *Input) ([]check.Check, error) {
 
 		return append(cs, in.resumeAnew(in.operation())...), nil
 	case Abandon:
-		return []check.Check{in.opInterrupted(), in.opGenerationDetermined(), in.pointOfNoReturn()}, nil
+		return []check.Check{in.opInterrupted(), in.opCopiesRead(), in.opGenerationDetermined(), in.pointOfNoReturn()}, nil
 	case Resolve:
 		return []check.Check{
 			in.resolveConflict(), in.resolveWinner(), in.noOperation(), in.lockFree(), in.leaderReachable(),

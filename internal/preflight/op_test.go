@@ -16,6 +16,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/kv"
 	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
+	"github.com/webitel/webitel-dcctl/internal/source/consul"
 	"github.com/webitel/webitel-dcctl/internal/source/patroni"
 	"github.com/webitel/webitel-dcctl/internal/status"
 )
@@ -809,4 +810,140 @@ func TestOpGenerationDetermined(t *testing.T) {
 	assert.Equal(t, check.Confirm, c.Effect)
 	assert.Equal(t, check.ConfirmIsolation, c.Confirmation)
 	assert.Equal(t, check.Allowed, check.Decide([]check.Check{c}, check.Confirmations{Isolation: true}).Outcome)
+}
+
+// A copy of dcctl/op that was not read may hold a newer change of the operation, which
+// the etag cannot see: a resume or an abandon needs exactly those datacenters confirmed.
+func TestOpCopiesRead(t *testing.T) {
+	op := operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB)
+	invalid := func(s *collect.Snapshot) { s.Voters[0].KV.Data.Op = &consul.KVEntry{Key: kv.OpKey, Value: []byte("{")} }
+
+	tests := []struct {
+		name     string
+		snap     func(t *testing.T) *collect.Snapshot
+		want     check.Result
+		unread   []string
+		statuses map[string]any
+	}{
+		{name: "all_read", snap: withOp(op, nil), want: check.Pass},
+		{name: "absent_is_read", snap: withOp(op, func(s *collect.Snapshot) { s.Voters[0].KV.Data.Op = nil }), want: check.Pass},
+		{
+			name: "other_operation_is_read",
+			snap: func(t *testing.T) *collect.Snapshot {
+				t.Helper()
+
+				s := withOp(op, nil)(t)
+				b, err := kv.EncodeProto(operation("op-1", dcctlv1.Operation_SUCCEEDED, dcA, dcA))
+				require.NoError(t, err)
+
+				s.Voters[0].KV.Data.Op.Value = b
+
+				return s
+			},
+			want: check.Pass,
+		},
+		{
+			name: "dc_a_unreachable", snap: withOp(op, func(s *collect.Snapshot) { s.Voters[0].KV = down[collect.KV]() }),
+			want: check.Fail, unread: []string{dcA}, statuses: map[string]any{dcA: "unreachable"},
+		},
+		{
+			name: "invalid", snap: withOp(op, invalid),
+			want: check.Fail, unread: []string{dcA}, statuses: map[string]any{dcA: "invalid"},
+		},
+		{
+			name: "sorted",
+			snap: func(t *testing.T) *collect.Snapshot {
+				t.Helper()
+
+				s := withC(warm(), 4900)
+				setOp(t, s, op)
+				s.Voters[2].KV = down[collect.KV]()
+				invalid(s)
+
+				return s
+			},
+			want: check.Fail, unread: []string{dcA, dcC}, statuses: map[string]any{dcA: "invalid", dcC: "unreachable"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, action := range []Action{Resume, Abandon} {
+				cs, err := Checks(newInput(tt.snap(t), action, Params{Operation: "op-2"}))
+				require.NoError(t, err)
+
+				c := find(t, cs, check.OpCopiesRead, "")
+				assert.Equal(t, tt.want, c.Result, c.Detail)
+				assert.Equal(t, check.Confirm, c.Effect)
+				assert.Equal(t, check.ConfirmUnreadOperationCopies, c.Confirmation)
+				assert.Equal(t, tt.unread, c.UnreadCopies)
+				assert.Equal(t, strs(tt.unread), c.Facts["unread"])
+				requireStruct(t, c)
+
+				if tt.statuses != nil {
+					assert.Equal(t, tt.statuses, c.Facts["statuses"])
+				}
+			}
+		})
+	}
+}
+
+// Stretch has one Consul, so one copy: the check never applies there.
+func TestOpCopiesRead_stretch(t *testing.T) {
+	s := stretch()
+	setOp(t, s, operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB))
+	s.Voters[0].KV = down[collect.KV]()
+
+	for _, action := range []Action{Resume, Abandon} {
+		cs, err := Checks(newInput(s, action, Params{Operation: "op-2"}))
+		require.NoError(t, err)
+
+		c := find(t, cs, check.OpCopiesRead, "")
+		assert.Equal(t, check.Skip, c.Result, c.Detail)
+	}
+}
+
+// The confirmation covers op.copies_read only with exactly the datacenters not read.
+func TestOpCopiesRead_confirmation(t *testing.T) {
+	s := withC(warm(), 4900)
+	setOp(t, s, operation("op-2", dcctlv1.Operation_INTERRUPTED, dcB, dcB))
+	s.Voters[0].KV = down[collect.KV]()
+	s.Voters[2].KV = down[collect.KV]()
+
+	tests := []struct {
+		name  string
+		given []string
+		want  check.Outcome
+	}{
+		{name: "none", want: check.NeedsConfirmation},
+		{name: "exact", given: []string{dcC, dcA}, want: check.Allowed},
+		{name: "subset", given: []string{dcA}, want: check.NeedsConfirmation},
+		{name: "superset", given: []string{dcA, dcB, dcC}, want: check.NeedsConfirmation},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			v := check.Decide([]check.Check{CopiesRead(status.Operations(s))}, check.Confirmations{UnreadCopies: tt.given})
+
+			assert.Equal(t, tt.want, v.Outcome)
+
+			if tt.want == check.Allowed {
+				assert.Equal(t, tt.given, v.Confirmed.UnreadCopies)
+			}
+		})
+	}
+}
+
+// Only a copy that answered with an operation or without the key was read. A stale or
+// uninitialized copy, which no reader of dcctl/op gives now, counts as not read: it may
+// hold any change.
+func TestCopiesRead_statuses(t *testing.T) {
+	for _, st := range []coord.Status{coord.StatusUnreachable, coord.StatusInvalid, coord.StatusStale, coord.StatusUninitialized} {
+		t.Run(string(st), func(t *testing.T) {
+			c := CopiesRead(coord.OpView{Copies: []coord.OpCopy{{Name: dcA, Status: st}, {Name: dcB, Status: coord.StatusAbsent}}})
+
+			assert.Equal(t, check.Fail, c.Result)
+			assert.Equal(t, []string{dcA}, c.UnreadCopies)
+		})
+	}
 }

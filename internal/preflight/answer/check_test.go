@@ -146,12 +146,14 @@ func TestConfirmationsOf(t *testing.T) {
 			{Type: dcctlv1.VoterRef_ARBITER},
 			{Type: dcctlv1.VoterRef_DATACENTER},
 		},
+		UnreadOperationCopies: []string{"datacenters/dc_c", "datacenters/dc_a"},
 	}
 
 	got := answer.ConfirmationsOf(api)
 	assert.Equal(t, check.Confirmations{
 		Isolation: true, DiscardedRecords: []kv.State{x}, ReseedRecord: &y,
-		LostVoters: []check.Voter{{Datacenter: "dc_b"}, {Arbiter: true}, {}},
+		LostVoters:   []check.Voter{{Datacenter: "dc_b"}, {Arbiter: true}, {}},
+		UnreadCopies: []string{"dc_c", "dc_a"},
 	}, got)
 
 	back := answer.Confirmation(got)
