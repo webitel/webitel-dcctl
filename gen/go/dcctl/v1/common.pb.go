@@ -258,9 +258,22 @@ type Confirmation struct {
 	// these names are unambiguous. A lost voter that comes back with its copy
 	// may bring the abandoned write back over the record; that is what the
 	// operator accepts.
-	LostVoters    []*VoterRef `protobuf:"bytes,6,rep,name=lost_voters,json=lostVoters,proto3" json:"lost_voters,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	LostVoters []*VoterRef `protobuf:"bytes,6,rep,name=lost_voters,json=lostVoters,proto3" json:"lost_voters,omitempty"`
+	// ResumeOperation and AbandonOperation in warm_standby: the datacenters
+	// whose copy of `dcctl/op` the operator confirms as not read, as their
+	// Consul KV does not answer or the copy cannot be decoded. The etag is
+	// checked against the copies that were read, and an unread copy may hold
+	// a newer change of the operation. It applies only when `op.copies_read`
+	// fails asking for it, and is ignored otherwise; never in stretch, which
+	// has one Consul. The action is then rejected with CONFIRMATION_REQUIRED
+	// unless these are exactly the datacenters whose copy the server did not
+	// read, each once, in any order, and no other; the server checks it again
+	// under the lock. Take them from the facts `unread` of the failing check,
+	// which name them without `datacenters/`. The action goes on the copies
+	// that were read: a change that only an unread copy holds is lost to it.
+	UnreadOperationCopies []string `protobuf:"bytes,7,rep,name=unread_operation_copies,json=unreadOperationCopies,proto3" json:"unread_operation_copies,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *Confirmation) Reset() {
@@ -331,6 +344,13 @@ func (x *Confirmation) GetReseedRecord() *StateRecord {
 func (x *Confirmation) GetLostVoters() []*VoterRef {
 	if x != nil {
 		return x.LostVoters
+	}
+	return nil
+}
+
+func (x *Confirmation) GetUnreadOperationCopies() []string {
+	if x != nil {
+		return x.UnreadOperationCopies
 	}
 	return nil
 }
@@ -604,7 +624,7 @@ const file_webitel_dcctl_v1_common_proto_rawDesc = "" +
 	"\x04user\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x04user\x12\x1e\n" +
 	"\aaddress\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\aaddress\x12<\n" +
 	"\binstance\x18\x03 \x01(\v2\x1a.webitel.dcctl.v1.InstanceB\x04\xe2A\x01\x03R\binstance\x12\x1c\n" +
-	"\x06system\x18\x04 \x01(\bB\x04\xe2A\x01\x03R\x06system\"\x88\x04\n" +
+	"\x06system\x18\x04 \x01(\bB\x04\xe2A\x01\x03R\x06system\"\x99\x05\n" +
 	"\fConfirmation\x12\"\n" +
 	"\tisolation\x18\x01 \x01(\bB\x04\xe2A\x01\x01R\tisolation\x12$\n" +
 	"\vnot_max_lsn\x18\x02 \x01(\bB\x04\xe2A\x01\x01R\tnotMaxLsn\x127\n" +
@@ -613,7 +633,9 @@ const file_webitel_dcctl_v1_common_proto_rawDesc = "" +
 	"\rreseed_record\x18\x05 \x01(\v2\x1d.webitel.dcctl.v1.StateRecordB\x04\xe2A\x01\x01R\freseedRecord\x12\xd0\x01\n" +
 	"\vlost_voters\x18\x06 \x03(\v2\x1a.webitel.dcctl.v1.VoterRefB\x92\x01\xe2A\x01\x01\xbaH\x8a\x01\xba\x01\x81\x01\n" +
 	"\x1fconfirmation.lost_voters_unique\x12#lost_voters must not repeat a voter\x1a9this.map(v, string(v.type) + '/' + v.datacenter).unique()\x92\x01\x02\x10@R\n" +
-	"lostVoters\"\xbd\x05\n" +
+	"lostVoters\x12\x8e\x01\n" +
+	"\x17unread_operation_copies\x18\a \x03(\tBV\xe2A\x01\x01\xfaA\x1e\n" +
+	"\x1cdcctl.webitel.com/Datacenter\xbaH.\x92\x01+\x10@\x18\x01\"%r#2!^datacenters/[A-Za-z0-9_-]{1,63}$R\x15unreadOperationCopies\"\xbd\x05\n" +
 	"\vStateRecord\x12+\n" +
 	"\n" +
 	"generation\x18\x01 \x01(\x03B\v\xe2A\x01\x02\xbaH\x04\"\x02 \x00R\n" +

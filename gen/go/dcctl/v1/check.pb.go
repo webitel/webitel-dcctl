@@ -152,7 +152,7 @@ type Check struct {
 	Effect Check_Effect `protobuf:"varint,3,opt,name=effect,proto3,enum=webitel.dcctl.v1.Check_Effect" json:"effect,omitempty"`
 	// Confirmation field that accepts the failure, set when effect is CONFIRM:
 	// `isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,
-	// `reseed_record` or `lost_voters`.
+	// `reseed_record`, `lost_voters` or `unread_operation_copies`.
 	Confirmation string `protobuf:"bytes,4,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// Datacenter the check is about, when it is about one.
 	Datacenter string `protobuf:"bytes,5,opt,name=datacenter,proto3" json:"datacenter,omitempty"`

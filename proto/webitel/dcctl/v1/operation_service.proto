@@ -269,7 +269,10 @@ service OperationService {
   // for example it was resumed and interrupted again, the resume fails with
   // ABORTED, reason ETAG_MISMATCH, with the current operation in the
   // details. A late repeat of a resume so never resumes the operation again,
-  // nor with a confirmation given for another situation.
+  // nor with a confirmation given for another situation. The etag sees only
+  // the copies of `dcctl/op` that were read: while a copy is not read, the
+  // resume needs Confirmation.unread_operation_copies, which a repeat made
+  // when other copies were not read does not give.
   rpc ResumeOperation(ResumeOperationRequest) returns (Operation) {
     option (google.api.http) = {
       post: "/v1/{name=operations/*}:resume"
@@ -351,7 +354,8 @@ service OperationService {
   //
   // When the operation changed since the caller read it, as its etag tells,
   // the abandon fails with ABORTED, reason ETAG_MISMATCH, with the current
-  // operation in the details.
+  // operation in the details. As with a resume, while a copy of `dcctl/op`
+  // is not read, the abandon needs Confirmation.unread_operation_copies.
   rpc AbandonOperation(AbandonOperationRequest) returns (Operation) {
     option (google.api.http) = {
       post: "/v1/{name=operations/*}:abandon"
@@ -471,7 +475,13 @@ message ResumeOperationRequest {
     (buf.validate.field).string.pattern = "^operations/[A-Za-z0-9._-]{1,128}$"
   ];
 
-  // Confirmations: `isolation` to continue in FORCED mode.
+  // Confirmations:
+  // - `isolation` to continue in FORCED mode;
+  // - `unread_operation_copies` (`op.copies_read`) to resume while the copy
+  //   of `dcctl/op` in the Consul KV of some datacenter is not read: exactly
+  //   those datacenters. Such a copy may hold a newer change of the
+  //   operation, which the etag cannot see; the resume goes on the copies
+  //   that were read.
   Confirmation confirmation = 2 [(google.api.field_behavior) = OPTIONAL];
 
   // Run the preflight only.
@@ -531,6 +541,12 @@ message AbandonOperationRequest {
   // target when it does not answer. Holders that answer keep the write.
   // Otherwise, while a voter that answers holds the write, the abandon is
   // refused; it passes when no voter holds the write or may hold it.
+  //
+  // Whatever the type, `unread_operation_copies` (`op.copies_read`) is
+  // needed while the copy of `dcctl/op` in the Consul KV of some datacenter
+  // is not read: exactly those datacenters. Such a copy may hold a newer
+  // change of the operation, which the etag cannot see; the abandon goes on
+  // the copies that were read.
   Confirmation confirmation = 2 [(google.api.field_behavior) = OPTIONAL];
 
   // Run the preflight only.

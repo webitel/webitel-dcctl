@@ -11,7 +11,15 @@ import type { WebitelDcctlV1Confirmation } from './webitelDcctlV1Confirmation';
  * Request message for OperationService.ResumeOperation.
  */
 export interface WebitelDcctlV1OperationServiceResumeOperationBody {
-	/** Confirmations: `isolation` to continue in FORCED mode. */
+	/**
+	 * Confirmations:
+	 * - `isolation` to continue in FORCED mode;
+	 * - `unread_operation_copies` (`op.copies_read`) to resume while the copy
+	 *   of `dcctl/op` in the Consul KV of some datacenter is not read: exactly
+	 *   those datacenters. Such a copy may hold a newer change of the
+	 *   operation, which the etag cannot see; the resume goes on the copies
+	 *   that were read.
+	 */
 	confirmation?: WebitelDcctlV1Confirmation;
 	/**
 	 * Etag of the operation as the caller read it, Operation.etag. The resume

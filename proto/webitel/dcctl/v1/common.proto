@@ -101,6 +101,30 @@ message Confirmation {
       expression: "this.map(v, string(v.type) + '/' + v.datacenter).unique()"
     }
   ];
+
+  // ResumeOperation and AbandonOperation in warm_standby: the datacenters
+  // whose copy of `dcctl/op` the operator confirms as not read, as their
+  // Consul KV does not answer or the copy cannot be decoded. The etag is
+  // checked against the copies that were read, and an unread copy may hold
+  // a newer change of the operation. It applies only when `op.copies_read`
+  // fails asking for it, and is ignored otherwise; never in stretch, which
+  // has one Consul. The action is then rejected with CONFIRMATION_REQUIRED
+  // unless these are exactly the datacenters whose copy the server did not
+  // read, each once, in any order, and no other; the server checks it again
+  // under the lock. Take them from the facts `unread` of the failing check,
+  // which name them without `datacenters/`. The action goes on the copies
+  // that were read: a change that only an unread copy holds is lost to it.
+  repeated string unread_operation_copies = 7 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference).type = "dcctl.webitel.com/Datacenter",
+    (buf.validate.field).repeated = {
+      max_items: 64
+      unique: true
+      items: {
+        string: {pattern: "^datacenters/[A-Za-z0-9_-]{1,63}$"}
+      }
+    }
+  ];
 }
 
 // A `dcctl/state` record as voters hold it: one payload of one revision of a

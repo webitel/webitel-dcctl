@@ -245,6 +245,13 @@ export const getInitializeArbiterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -436,6 +443,13 @@ export const getInitializeArbiterResponseMock = (
 				},
 				undefined,
 			]),
+			unread_operation_copies: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+				undefined,
+			]),
 		},
 		undefined,
 	]),
@@ -581,6 +595,13 @@ export const getInitializeArbiterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -768,6 +789,13 @@ export const getInitializeArbiterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -920,6 +948,13 @@ export const getInitializeArbiterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -1070,6 +1105,13 @@ export const getInitializeArbiterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -1271,6 +1313,13 @@ export const getInitializeArbiterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -1439,6 +1488,13 @@ export const getInitializeArbiterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -1595,6 +1651,13 @@ export const getInitializeArbiterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -1745,6 +1808,13 @@ export const getInitializeArbiterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -1962,6 +2032,13 @@ export const getInitializeArbiterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -2112,6 +2189,13 @@ export const getInitializeArbiterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -3282,6 +3366,13 @@ export const getDemoteDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -3473,6 +3564,13 @@ export const getDemoteDatacenterResponseMock = (
 				},
 				undefined,
 			]),
+			unread_operation_copies: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+				undefined,
+			]),
 		},
 		undefined,
 	]),
@@ -3618,6 +3716,13 @@ export const getDemoteDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -3805,6 +3910,13 @@ export const getDemoteDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -3957,6 +4069,13 @@ export const getDemoteDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -4107,6 +4226,13 @@ export const getDemoteDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -4308,6 +4434,13 @@ export const getDemoteDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -4476,6 +4609,13 @@ export const getDemoteDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -4632,6 +4772,13 @@ export const getDemoteDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -4782,6 +4929,13 @@ export const getDemoteDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -4999,6 +5153,13 @@ export const getDemoteDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -5149,6 +5310,13 @@ export const getDemoteDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -5379,6 +5547,13 @@ export const getFailoverDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -5570,6 +5745,13 @@ export const getFailoverDatacenterResponseMock = (
 				},
 				undefined,
 			]),
+			unread_operation_copies: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+				undefined,
+			]),
 		},
 		undefined,
 	]),
@@ -5715,6 +5897,13 @@ export const getFailoverDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -5902,6 +6091,13 @@ export const getFailoverDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -6054,6 +6250,13 @@ export const getFailoverDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -6204,6 +6407,13 @@ export const getFailoverDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -6405,6 +6615,13 @@ export const getFailoverDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -6573,6 +6790,13 @@ export const getFailoverDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -6729,6 +6953,13 @@ export const getFailoverDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -6879,6 +7110,13 @@ export const getFailoverDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -7096,6 +7334,13 @@ export const getFailoverDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -7246,6 +7491,13 @@ export const getFailoverDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -7476,6 +7728,13 @@ export const getMarkDatacenterRecoveredResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -7667,6 +7926,13 @@ export const getMarkDatacenterRecoveredResponseMock = (
 				},
 				undefined,
 			]),
+			unread_operation_copies: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+				undefined,
+			]),
 		},
 		undefined,
 	]),
@@ -7812,6 +8078,13 @@ export const getMarkDatacenterRecoveredResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -7999,6 +8272,13 @@ export const getMarkDatacenterRecoveredResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -8151,6 +8431,13 @@ export const getMarkDatacenterRecoveredResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -8301,6 +8588,13 @@ export const getMarkDatacenterRecoveredResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -8502,6 +8796,13 @@ export const getMarkDatacenterRecoveredResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -8670,6 +8971,13 @@ export const getMarkDatacenterRecoveredResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -8826,6 +9134,13 @@ export const getMarkDatacenterRecoveredResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -8976,6 +9291,13 @@ export const getMarkDatacenterRecoveredResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -9193,6 +9515,13 @@ export const getMarkDatacenterRecoveredResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -9343,6 +9672,13 @@ export const getMarkDatacenterRecoveredResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -9573,6 +9909,13 @@ export const getRepointDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -9764,6 +10107,13 @@ export const getRepointDatacenterResponseMock = (
 				},
 				undefined,
 			]),
+			unread_operation_copies: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+				undefined,
+			]),
 		},
 		undefined,
 	]),
@@ -9909,6 +10259,13 @@ export const getRepointDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -10096,6 +10453,13 @@ export const getRepointDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -10248,6 +10612,13 @@ export const getRepointDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -10398,6 +10769,13 @@ export const getRepointDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -10599,6 +10977,13 @@ export const getRepointDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -10767,6 +11152,13 @@ export const getRepointDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -10923,6 +11315,13 @@ export const getRepointDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -11073,6 +11472,13 @@ export const getRepointDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -11290,6 +11696,13 @@ export const getRepointDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -11440,6 +11853,13 @@ export const getRepointDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -11670,6 +12090,13 @@ export const getReseedVoterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -11861,6 +12288,13 @@ export const getReseedVoterResponseMock = (
 				},
 				undefined,
 			]),
+			unread_operation_copies: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+				undefined,
+			]),
 		},
 		undefined,
 	]),
@@ -12006,6 +12440,13 @@ export const getReseedVoterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -12193,6 +12634,13 @@ export const getReseedVoterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -12345,6 +12793,13 @@ export const getReseedVoterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -12495,6 +12950,13 @@ export const getReseedVoterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -12696,6 +13158,13 @@ export const getReseedVoterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -12864,6 +13333,13 @@ export const getReseedVoterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -13020,6 +13496,13 @@ export const getReseedVoterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -13170,6 +13653,13 @@ export const getReseedVoterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -13387,6 +13877,13 @@ export const getReseedVoterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -13537,6 +14034,13 @@ export const getReseedVoterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -13767,6 +14271,13 @@ export const getSwitchDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -13958,6 +14469,13 @@ export const getSwitchDatacenterResponseMock = (
 				},
 				undefined,
 			]),
+			unread_operation_copies: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+				undefined,
+			]),
 		},
 		undefined,
 	]),
@@ -14103,6 +14621,13 @@ export const getSwitchDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -14290,6 +14815,13 @@ export const getSwitchDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -14442,6 +14974,13 @@ export const getSwitchDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -14592,6 +15131,13 @@ export const getSwitchDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -14793,6 +15339,13 @@ export const getSwitchDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -14961,6 +15514,13 @@ export const getSwitchDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -15117,6 +15677,13 @@ export const getSwitchDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -15267,6 +15834,13 @@ export const getSwitchDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -15484,6 +16058,13 @@ export const getSwitchDatacenterResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -15634,6 +16215,13 @@ export const getSwitchDatacenterResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -15864,6 +16452,13 @@ export const getChooseStateRecordResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -16055,6 +16650,13 @@ export const getChooseStateRecordResponseMock = (
 				},
 				undefined,
 			]),
+			unread_operation_copies: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+				undefined,
+			]),
 		},
 		undefined,
 	]),
@@ -16200,6 +16802,13 @@ export const getChooseStateRecordResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -16387,6 +16996,13 @@ export const getChooseStateRecordResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -16539,6 +17155,13 @@ export const getChooseStateRecordResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -16689,6 +17312,13 @@ export const getChooseStateRecordResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -16890,6 +17520,13 @@ export const getChooseStateRecordResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -17058,6 +17695,13 @@ export const getChooseStateRecordResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -17214,6 +17858,13 @@ export const getChooseStateRecordResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -17364,6 +18015,13 @@ export const getChooseStateRecordResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -17581,6 +18239,13 @@ export const getChooseStateRecordResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -17731,6 +18396,13 @@ export const getChooseStateRecordResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -17961,6 +18633,13 @@ export const getInitializeDatacentersResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -18152,6 +18831,13 @@ export const getInitializeDatacentersResponseMock = (
 				},
 				undefined,
 			]),
+			unread_operation_copies: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+				undefined,
+			]),
 		},
 		undefined,
 	]),
@@ -18297,6 +18983,13 @@ export const getInitializeDatacentersResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -18484,6 +19177,13 @@ export const getInitializeDatacentersResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -18636,6 +19336,13 @@ export const getInitializeDatacentersResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -18786,6 +19493,13 @@ export const getInitializeDatacentersResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -18987,6 +19701,13 @@ export const getInitializeDatacentersResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -19155,6 +19876,13 @@ export const getInitializeDatacentersResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -19311,6 +20039,13 @@ export const getInitializeDatacentersResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -19461,6 +20196,13 @@ export const getInitializeDatacentersResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -19678,6 +20420,13 @@ export const getInitializeDatacentersResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -19828,6 +20577,13 @@ export const getInitializeDatacentersResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -20058,6 +20814,13 @@ export const getResolveConflictResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -20249,6 +21012,13 @@ export const getResolveConflictResponseMock = (
 				},
 				undefined,
 			]),
+			unread_operation_copies: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+				undefined,
+			]),
 		},
 		undefined,
 	]),
@@ -20394,6 +21164,13 @@ export const getResolveConflictResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -20581,6 +21358,13 @@ export const getResolveConflictResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -20733,6 +21517,13 @@ export const getResolveConflictResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -20883,6 +21674,13 @@ export const getResolveConflictResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -21084,6 +21882,13 @@ export const getResolveConflictResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -21252,6 +22057,13 @@ export const getResolveConflictResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -21408,6 +22220,13 @@ export const getResolveConflictResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -21558,6 +22377,13 @@ export const getResolveConflictResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -21775,6 +22601,13 @@ export const getResolveConflictResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -21925,6 +22758,13 @@ export const getResolveConflictResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -22155,6 +22995,13 @@ export const getSyncAppsResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -22346,6 +23193,13 @@ export const getSyncAppsResponseMock = (
 				},
 				undefined,
 			]),
+			unread_operation_copies: faker.helpers.arrayElement([
+				Array.from(
+					{ length: faker.number.int({ min: 1, max: 10 }) },
+					(_, i) => i + 1,
+				).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+				undefined,
+			]),
 		},
 		undefined,
 	]),
@@ -22491,6 +23345,13 @@ export const getSyncAppsResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -22678,6 +23539,13 @@ export const getSyncAppsResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -22830,6 +23698,13 @@ export const getSyncAppsResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -22980,6 +23855,13 @@ export const getSyncAppsResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -23181,6 +24063,13 @@ export const getSyncAppsResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -23349,6 +24238,13 @@ export const getSyncAppsResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -23505,6 +24401,13 @@ export const getSyncAppsResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -23655,6 +24558,13 @@ export const getSyncAppsResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},
@@ -23872,6 +24782,13 @@ export const getSyncAppsResponseMock = (
 						},
 						undefined,
 					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+						undefined,
+					]),
 				},
 				undefined,
 			]),
@@ -24022,6 +24939,13 @@ export const getSyncAppsResponseMock = (
 								undefined,
 							]),
 						},
+						undefined,
+					]),
+					unread_operation_copies: faker.helpers.arrayElement([
+						Array.from(
+							{ length: faker.number.int({ min: 1, max: 10 }) },
+							(_, i) => i + 1,
+						).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
 						undefined,
 					]),
 				},

@@ -191,6 +191,12 @@ export const InitializeArbiterBody = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe('Confirmations. Arbiter initialization needs none.'),
@@ -264,7 +270,7 @@ export const InitializeArbiterResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record`, `lost_voters` or `unread_operation_copies`.',
 							),
 						datacenter: zod
 							.string()
@@ -516,6 +522,12 @@ export const InitializeArbiterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -769,6 +781,12 @@ export const InitializeArbiterResponse = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe(
@@ -962,6 +980,12 @@ export const InitializeArbiterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -1199,6 +1223,12 @@ export const InitializeArbiterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -1405,6 +1435,12 @@ export const InitializeArbiterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Arbiter initialization needs none.'),
@@ -1610,6 +1646,12 @@ export const InitializeArbiterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -1869,6 +1911,12 @@ export const InitializeArbiterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Mark recovered needs none.'),
@@ -2091,6 +2139,12 @@ export const InitializeArbiterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -2303,6 +2357,12 @@ export const InitializeArbiterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations: `reseed_record`.'),
@@ -2508,6 +2568,12 @@ export const InitializeArbiterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -2815,6 +2881,12 @@ export const InitializeArbiterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Switch needs none.'),
@@ -3019,6 +3091,12 @@ export const InitializeArbiterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Sync needs none.'),
@@ -3126,7 +3204,7 @@ export const ListDatacentersResponse = zod
 											.string()
 											.optional()
 											.describe(
-												'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
+												'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record`, `lost_voters` or `unread_operation_copies`.',
 											),
 										datacenter: zod
 											.string()
@@ -3800,7 +3878,7 @@ export const GetDatacenterResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record`, `lost_voters` or `unread_operation_copies`.',
 							),
 						datacenter: zod
 							.string()
@@ -4529,6 +4607,12 @@ export const DemoteDatacenterBody = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe(
@@ -4604,7 +4688,7 @@ export const DemoteDatacenterResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record`, `lost_voters` or `unread_operation_copies`.',
 							),
 						datacenter: zod
 							.string()
@@ -4856,6 +4940,12 @@ export const DemoteDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -5109,6 +5199,12 @@ export const DemoteDatacenterResponse = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe(
@@ -5302,6 +5398,12 @@ export const DemoteDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -5539,6 +5641,12 @@ export const DemoteDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -5745,6 +5853,12 @@ export const DemoteDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Arbiter initialization needs none.'),
@@ -5950,6 +6064,12 @@ export const DemoteDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -6209,6 +6329,12 @@ export const DemoteDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Mark recovered needs none.'),
@@ -6431,6 +6557,12 @@ export const DemoteDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -6643,6 +6775,12 @@ export const DemoteDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations: `reseed_record`.'),
@@ -6848,6 +6986,12 @@ export const DemoteDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -7155,6 +7299,12 @@ export const DemoteDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Switch needs none.'),
@@ -7358,6 +7508,12 @@ export const DemoteDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -7601,6 +7757,12 @@ export const FailoverDatacenterBody = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe(
@@ -7676,7 +7838,7 @@ export const FailoverDatacenterResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record`, `lost_voters` or `unread_operation_copies`.',
 							),
 						datacenter: zod
 							.string()
@@ -7928,6 +8090,12 @@ export const FailoverDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -8181,6 +8349,12 @@ export const FailoverDatacenterResponse = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe(
@@ -8374,6 +8548,12 @@ export const FailoverDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -8611,6 +8791,12 @@ export const FailoverDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -8817,6 +9003,12 @@ export const FailoverDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Arbiter initialization needs none.'),
@@ -9022,6 +9214,12 @@ export const FailoverDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -9281,6 +9479,12 @@ export const FailoverDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Mark recovered needs none.'),
@@ -9503,6 +9707,12 @@ export const FailoverDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -9715,6 +9925,12 @@ export const FailoverDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations: `reseed_record`.'),
@@ -9920,6 +10136,12 @@ export const FailoverDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -10227,6 +10449,12 @@ export const FailoverDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Switch needs none.'),
@@ -10430,6 +10658,12 @@ export const FailoverDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -10673,6 +10907,12 @@ export const MarkDatacenterRecoveredBody = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe('Confirmations. Mark recovered needs none.'),
@@ -10746,7 +10986,7 @@ export const MarkDatacenterRecoveredResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record`, `lost_voters` or `unread_operation_copies`.',
 							),
 						datacenter: zod
 							.string()
@@ -10998,6 +11238,12 @@ export const MarkDatacenterRecoveredResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -11251,6 +11497,12 @@ export const MarkDatacenterRecoveredResponse = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe(
@@ -11444,6 +11696,12 @@ export const MarkDatacenterRecoveredResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -11681,6 +11939,12 @@ export const MarkDatacenterRecoveredResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -11887,6 +12151,12 @@ export const MarkDatacenterRecoveredResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Arbiter initialization needs none.'),
@@ -12092,6 +12362,12 @@ export const MarkDatacenterRecoveredResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -12351,6 +12627,12 @@ export const MarkDatacenterRecoveredResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Mark recovered needs none.'),
@@ -12573,6 +12855,12 @@ export const MarkDatacenterRecoveredResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -12785,6 +13073,12 @@ export const MarkDatacenterRecoveredResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations: `reseed_record`.'),
@@ -12990,6 +13284,12 @@ export const MarkDatacenterRecoveredResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -13297,6 +13597,12 @@ export const MarkDatacenterRecoveredResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Switch needs none.'),
@@ -13500,6 +13806,12 @@ export const MarkDatacenterRecoveredResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -13743,6 +14055,12 @@ export const RepointDatacenterBody = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe(
@@ -13818,7 +14136,7 @@ export const RepointDatacenterResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record`, `lost_voters` or `unread_operation_copies`.',
 							),
 						datacenter: zod
 							.string()
@@ -14070,6 +14388,12 @@ export const RepointDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -14323,6 +14647,12 @@ export const RepointDatacenterResponse = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe(
@@ -14516,6 +14846,12 @@ export const RepointDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -14753,6 +15089,12 @@ export const RepointDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -14959,6 +15301,12 @@ export const RepointDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Arbiter initialization needs none.'),
@@ -15164,6 +15512,12 @@ export const RepointDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -15423,6 +15777,12 @@ export const RepointDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Mark recovered needs none.'),
@@ -15645,6 +16005,12 @@ export const RepointDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -15857,6 +16223,12 @@ export const RepointDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations: `reseed_record`.'),
@@ -16062,6 +16434,12 @@ export const RepointDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -16369,6 +16747,12 @@ export const RepointDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Switch needs none.'),
@@ -16572,6 +16956,12 @@ export const RepointDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -16819,6 +17209,12 @@ export const ReseedVoterBody = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe('Confirmations: `reseed_record`.'),
@@ -16892,7 +17288,7 @@ export const ReseedVoterResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record`, `lost_voters` or `unread_operation_copies`.',
 							),
 						datacenter: zod
 							.string()
@@ -17144,6 +17540,12 @@ export const ReseedVoterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -17397,6 +17799,12 @@ export const ReseedVoterResponse = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe(
@@ -17590,6 +17998,12 @@ export const ReseedVoterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -17827,6 +18241,12 @@ export const ReseedVoterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -18033,6 +18453,12 @@ export const ReseedVoterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Arbiter initialization needs none.'),
@@ -18238,6 +18664,12 @@ export const ReseedVoterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -18497,6 +18929,12 @@ export const ReseedVoterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Mark recovered needs none.'),
@@ -18719,6 +19157,12 @@ export const ReseedVoterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -18931,6 +19375,12 @@ export const ReseedVoterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations: `reseed_record`.'),
@@ -19136,6 +19586,12 @@ export const ReseedVoterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -19443,6 +19899,12 @@ export const ReseedVoterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Switch needs none.'),
@@ -19646,6 +20108,12 @@ export const ReseedVoterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -19889,6 +20357,12 @@ export const SwitchDatacenterBody = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe('Confirmations. Switch needs none.'),
@@ -19962,7 +20436,7 @@ export const SwitchDatacenterResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record`, `lost_voters` or `unread_operation_copies`.',
 							),
 						datacenter: zod
 							.string()
@@ -20214,6 +20688,12 @@ export const SwitchDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -20467,6 +20947,12 @@ export const SwitchDatacenterResponse = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe(
@@ -20660,6 +21146,12 @@ export const SwitchDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -20897,6 +21389,12 @@ export const SwitchDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -21103,6 +21601,12 @@ export const SwitchDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Arbiter initialization needs none.'),
@@ -21308,6 +21812,12 @@ export const SwitchDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -21567,6 +22077,12 @@ export const SwitchDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Mark recovered needs none.'),
@@ -21789,6 +22305,12 @@ export const SwitchDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -22001,6 +22523,12 @@ export const SwitchDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations: `reseed_record`.'),
@@ -22206,6 +22734,12 @@ export const SwitchDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -22513,6 +23047,12 @@ export const SwitchDatacenterResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Switch needs none.'),
@@ -22716,6 +23256,12 @@ export const SwitchDatacenterResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -22960,6 +23506,12 @@ export const ChooseStateRecordBody = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe('Confirmations: `discarded_records`.'),
@@ -23089,7 +23641,7 @@ export const ChooseStateRecordResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record`, `lost_voters` or `unread_operation_copies`.',
 							),
 						datacenter: zod
 							.string()
@@ -23341,6 +23893,12 @@ export const ChooseStateRecordResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -23594,6 +24152,12 @@ export const ChooseStateRecordResponse = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe(
@@ -23787,6 +24351,12 @@ export const ChooseStateRecordResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -24024,6 +24594,12 @@ export const ChooseStateRecordResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -24230,6 +24806,12 @@ export const ChooseStateRecordResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Arbiter initialization needs none.'),
@@ -24435,6 +25017,12 @@ export const ChooseStateRecordResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -24694,6 +25282,12 @@ export const ChooseStateRecordResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Mark recovered needs none.'),
@@ -24916,6 +25510,12 @@ export const ChooseStateRecordResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -25128,6 +25728,12 @@ export const ChooseStateRecordResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations: `reseed_record`.'),
@@ -25333,6 +25939,12 @@ export const ChooseStateRecordResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -25640,6 +26252,12 @@ export const ChooseStateRecordResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Switch needs none.'),
@@ -25843,6 +26461,12 @@ export const ChooseStateRecordResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -26085,6 +26709,12 @@ export const InitializeDatacentersBody = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe('Confirmations. Initialization needs none.'),
@@ -26158,7 +26788,7 @@ export const InitializeDatacentersResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record`, `lost_voters` or `unread_operation_copies`.',
 							),
 						datacenter: zod
 							.string()
@@ -26410,6 +27040,12 @@ export const InitializeDatacentersResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -26663,6 +27299,12 @@ export const InitializeDatacentersResponse = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe(
@@ -26856,6 +27498,12 @@ export const InitializeDatacentersResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -27093,6 +27741,12 @@ export const InitializeDatacentersResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -27299,6 +27953,12 @@ export const InitializeDatacentersResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Arbiter initialization needs none.'),
@@ -27504,6 +28164,12 @@ export const InitializeDatacentersResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -27763,6 +28429,12 @@ export const InitializeDatacentersResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Mark recovered needs none.'),
@@ -27985,6 +28657,12 @@ export const InitializeDatacentersResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -28197,6 +28875,12 @@ export const InitializeDatacentersResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations: `reseed_record`.'),
@@ -28402,6 +29086,12 @@ export const InitializeDatacentersResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -28709,6 +29399,12 @@ export const InitializeDatacentersResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Switch needs none.'),
@@ -28912,6 +29608,12 @@ export const InitializeDatacentersResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -29151,6 +29853,12 @@ export const ResolveConflictBody = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe('Confirmations: `isolation`.'),
@@ -29229,7 +29937,7 @@ export const ResolveConflictResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record`, `lost_voters` or `unread_operation_copies`.',
 							),
 						datacenter: zod
 							.string()
@@ -29481,6 +30189,12 @@ export const ResolveConflictResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -29734,6 +30448,12 @@ export const ResolveConflictResponse = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe(
@@ -29927,6 +30647,12 @@ export const ResolveConflictResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -30164,6 +30890,12 @@ export const ResolveConflictResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -30370,6 +31102,12 @@ export const ResolveConflictResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Arbiter initialization needs none.'),
@@ -30575,6 +31313,12 @@ export const ResolveConflictResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -30834,6 +31578,12 @@ export const ResolveConflictResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Mark recovered needs none.'),
@@ -31056,6 +31806,12 @@ export const ResolveConflictResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -31268,6 +32024,12 @@ export const ResolveConflictResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations: `reseed_record`.'),
@@ -31473,6 +32235,12 @@ export const ResolveConflictResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -31780,6 +32548,12 @@ export const ResolveConflictResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Switch needs none.'),
@@ -31983,6 +32757,12 @@ export const ResolveConflictResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -32220,6 +33000,12 @@ export const SyncAppsBody = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe('Confirmations. Sync needs none.'),
@@ -32293,7 +33079,7 @@ export const SyncAppsResponse = zod
 							.string()
 							.optional()
 							.describe(
-								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record` or `lost_voters`.',
+								'Confirmation field that accepts the failure, set when effect is CONFIRM:\n`isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,\n`reseed_record`, `lost_voters` or `unread_operation_copies`.',
 							),
 						datacenter: zod
 							.string()
@@ -32545,6 +33331,12 @@ export const SyncAppsResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -32798,6 +33590,12 @@ export const SyncAppsResponse = zod
 					.describe(
 						'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 					),
+				unread_operation_copies: zod
+					.array(zod.string())
+					.optional()
+					.describe(
+						'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+					),
 			})
 			.optional()
 			.describe(
@@ -32991,6 +33789,12 @@ export const SyncAppsResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -33228,6 +34032,12 @@ export const SyncAppsResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -33434,6 +34244,12 @@ export const SyncAppsResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Arbiter initialization needs none.'),
@@ -33639,6 +34455,12 @@ export const SyncAppsResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -33898,6 +34720,12 @@ export const SyncAppsResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Mark recovered needs none.'),
@@ -34120,6 +34948,12 @@ export const SyncAppsResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe(
@@ -34332,6 +35166,12 @@ export const SyncAppsResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations: `reseed_record`.'),
@@ -34537,6 +35377,12 @@ export const SyncAppsResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()
@@ -34844,6 +35690,12 @@ export const SyncAppsResponse = zod
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
 							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
+							),
 					})
 					.optional()
 					.describe('Confirmations. Switch needs none.'),
@@ -35047,6 +35899,12 @@ export const SyncAppsResponse = zod
 							.optional()
 							.describe(
 								'ReseedVoter: the record to copy, copied from Status.effective_record or,\nwithout an effective record, from the only entry of\nStatus.uncommitted_records. The reseed is rejected with\nCONFIRMATION_REQUIRED unless every voter that holds `dcctl/state` holds\nexactly this payload. Compared by every field but `update_time` and\n`voters`.',
+							),
+						unread_operation_copies: zod
+							.array(zod.string())
+							.optional()
+							.describe(
+								'ResumeOperation and AbandonOperation in warm_standby: the datacenters\nwhose copy of `dcctl/op` the operator confirms as not read, as their\nConsul KV does not answer or the copy cannot be decoded. The etag is\nchecked against the copies that were read, and an unread copy may hold\na newer change of the operation. It applies only when `op.copies_read`\nfails asking for it, and is ignored otherwise; never in stretch, which\nhas one Consul. The action is then rejected with CONFIRMATION_REQUIRED\nunless these are exactly the datacenters whose copy the server did not\nread, each once, in any order, and no other; the server checks it again\nunder the lock. Take them from the facts `unread` of the failing check,\nwhich name them without `datacenters/`. The action goes on the copies\nthat were read: a change that only an unread copy holds is lost to it.',
 							),
 					})
 					.optional()

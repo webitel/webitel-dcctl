@@ -52,13 +52,17 @@ type OperationServiceClient interface {
 	// for example it was resumed and interrupted again, the resume fails with
 	// ABORTED, reason ETAG_MISMATCH, with the current operation in the
 	// details. A late repeat of a resume so never resumes the operation again,
-	// nor with a confirmation given for another situation.
+	// nor with a confirmation given for another situation. The etag sees only
+	// the copies of `dcctl/op` that were read: while a copy is not read, the
+	// resume needs Confirmation.unread_operation_copies, which a repeat made
+	// when other copies were not read does not give.
 	ResumeOperation(ctx context.Context, in *ResumeOperationRequest, opts ...grpc.CallOption) (*Operation, error)
 	// Gives up an INTERRUPTED operation.
 	//
 	// When the operation changed since the caller read it, as its etag tells,
 	// the abandon fails with ABORTED, reason ETAG_MISMATCH, with the current
-	// operation in the details.
+	// operation in the details. As with a resume, while a copy of `dcctl/op`
+	// is not read, the abandon needs Confirmation.unread_operation_copies.
 	AbandonOperation(ctx context.Context, in *AbandonOperationRequest, opts ...grpc.CallOption) (*Operation, error)
 }
 
@@ -155,13 +159,17 @@ type OperationServiceServer interface {
 	// for example it was resumed and interrupted again, the resume fails with
 	// ABORTED, reason ETAG_MISMATCH, with the current operation in the
 	// details. A late repeat of a resume so never resumes the operation again,
-	// nor with a confirmation given for another situation.
+	// nor with a confirmation given for another situation. The etag sees only
+	// the copies of `dcctl/op` that were read: while a copy is not read, the
+	// resume needs Confirmation.unread_operation_copies, which a repeat made
+	// when other copies were not read does not give.
 	ResumeOperation(context.Context, *ResumeOperationRequest) (*Operation, error)
 	// Gives up an INTERRUPTED operation.
 	//
 	// When the operation changed since the caller read it, as its etag tells,
 	// the abandon fails with ABORTED, reason ETAG_MISMATCH, with the current
-	// operation in the details.
+	// operation in the details. As with a resume, while a copy of `dcctl/op`
+	// is not read, the abandon needs Confirmation.unread_operation_copies.
 	AbandonOperation(context.Context, *AbandonOperationRequest) (*Operation, error)
 	mustEmbedUnimplementedOperationServiceServer()
 }

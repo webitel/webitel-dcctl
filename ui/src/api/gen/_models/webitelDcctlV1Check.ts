@@ -17,7 +17,7 @@ export interface WebitelDcctlV1Check {
 	/**
 	 * Confirmation field that accepts the failure, set when effect is CONFIRM:
 	 * `isolation`, `not_max_lsn`, `max_discard_bytes`, `discarded_records`,
-	 * `reseed_record` or `lost_voters`.
+	 * `reseed_record`, `lost_voters` or `unread_operation_copies`.
 	 */
 	readonly confirmation?: string;
 	/** Datacenter the check is about, when it is about one. */
