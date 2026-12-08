@@ -729,7 +729,9 @@ service DatacenterService {
     };
   }
 
-  // Creates the initial dcctl state in every datacenter.
+  // Creates the initial dcctl state on every voter: the Consul KV of every
+  // datacenter and, when one is configured, the arbiter, which also gets the
+  // lease. Once the operation succeeds every voter holds the state.
   // (-- api-linter: core::0136::response-message-name=disabled
   //     aip.dev/not-precedent: actions return the own Operation resource
   //     instead of google.longrunning.Operation. --)
@@ -861,7 +863,10 @@ service DatacenterService {
     };
   }
 
-  // Copies the dcctl state to an empty arbiter.
+  // Copies the dcctl state to an empty arbiter. InitializeDatacenters fills
+  // the arbiter configured at that time; this is for an arbiter added or
+  // replaced later, or left empty by an abandoned initialization. Rejected
+  // while the arbiter holds a state.
   // (-- api-linter: core::0136::response-message-name=disabled
   //     aip.dev/not-precedent: actions return the own Operation resource
   //     instead of google.longrunning.Operation. --)

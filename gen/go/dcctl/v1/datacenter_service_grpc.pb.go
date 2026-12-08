@@ -85,7 +85,9 @@ type DatacenterServiceClient interface {
 	//	aip.dev/not-precedent: actions return the own Operation resource
 	//	instead of google.longrunning.Operation. --)
 	ResolveConflict(ctx context.Context, in *ResolveConflictRequest, opts ...grpc.CallOption) (*Operation, error)
-	// Creates the initial dcctl state in every datacenter.
+	// Creates the initial dcctl state on every voter: the Consul KV of every
+	// datacenter and, when one is configured, the arbiter, which also gets the
+	// lease. Once the operation succeeds every voter holds the state.
 	// (-- api-linter: core::0136::response-message-name=disabled
 	//
 	//	aip.dev/not-precedent: actions return the own Operation resource
@@ -97,7 +99,10 @@ type DatacenterServiceClient interface {
 	//	aip.dev/not-precedent: actions return the own Operation resource
 	//	instead of google.longrunning.Operation. --)
 	SyncApps(ctx context.Context, in *SyncAppsRequest, opts ...grpc.CallOption) (*Operation, error)
-	// Copies the dcctl state to an empty arbiter.
+	// Copies the dcctl state to an empty arbiter. InitializeDatacenters fills
+	// the arbiter configured at that time; this is for an arbiter added or
+	// replaced later, or left empty by an abandoned initialization. Rejected
+	// while the arbiter holds a state.
 	// (-- api-linter: core::0136::response-message-name=disabled
 	//
 	//	aip.dev/not-precedent: actions return the own Operation resource
@@ -316,7 +321,9 @@ type DatacenterServiceServer interface {
 	//	aip.dev/not-precedent: actions return the own Operation resource
 	//	instead of google.longrunning.Operation. --)
 	ResolveConflict(context.Context, *ResolveConflictRequest) (*Operation, error)
-	// Creates the initial dcctl state in every datacenter.
+	// Creates the initial dcctl state on every voter: the Consul KV of every
+	// datacenter and, when one is configured, the arbiter, which also gets the
+	// lease. Once the operation succeeds every voter holds the state.
 	// (-- api-linter: core::0136::response-message-name=disabled
 	//
 	//	aip.dev/not-precedent: actions return the own Operation resource
@@ -328,7 +335,10 @@ type DatacenterServiceServer interface {
 	//	aip.dev/not-precedent: actions return the own Operation resource
 	//	instead of google.longrunning.Operation. --)
 	SyncApps(context.Context, *SyncAppsRequest) (*Operation, error)
-	// Copies the dcctl state to an empty arbiter.
+	// Copies the dcctl state to an empty arbiter. InitializeDatacenters fills
+	// the arbiter configured at that time; this is for an arbiter added or
+	// replaced later, or left empty by an abandoned initialization. Rejected
+	// while the arbiter holds a state.
 	// (-- api-linter: core::0136::response-message-name=disabled
 	//
 	//	aip.dev/not-precedent: actions return the own Operation resource
