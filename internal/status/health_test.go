@@ -233,6 +233,16 @@ func TestBuild_health(t *testing.T) {
 			dc:   dcB, health: status.HealthDegraded, reasons: []status.HealthReason{status.ReasonTimelineMismatch},
 		},
 		{
+			name: "warm_standby_timeline_not_reported",
+			snap: with(warm, editProbe("pg-b1", func(p *patroni.State) { p.Timeline = nil })),
+			dc:   dcB, health: status.HealthUnknown, reasons: []status.HealthReason{status.ReasonTimelineUnknown},
+		},
+		{
+			name: "warm_standby_active_timeline_not_reported",
+			snap: with(warm, editProbe("pg-a1", func(p *patroni.State) { p.Timeline = nil })),
+			dc:   dcB, health: status.HealthUnknown, reasons: []status.HealthReason{status.ReasonTimelineUnknown},
+		},
+		{
 			name: "warm_standby_lag_exceeded",
 			snap: with(warm, editProbe("pg-a1", func(p *patroni.State) { p.Xlog.Location = i64(4900 + maxLag + 1) })),
 			dc:   dcB, health: status.HealthDegraded, reasons: []status.HealthReason{status.ReasonLagExceeded},

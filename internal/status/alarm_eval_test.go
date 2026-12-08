@@ -373,6 +373,11 @@ func TestEvaluateAlarms(t *testing.T) {
 			key:  key(status.AlarmStandbyNotFollowing, dcB), want: status.SignalUnknown,
 		},
 		{
+			name: "standby_not_following_unknown_timeline",
+			snap: with(warm, editProbe("pg-b1", func(p *patroni.State) { p.Timeline = nil })),
+			key:  key(status.AlarmStandbyNotFollowing, dcB), want: status.SignalUnknown,
+		},
+		{
 			name: "standby_not_following_unknown_patroni_down",
 			snap: with(warm, patroniDown(dcB)),
 			key:  key(status.AlarmStandbyNotFollowing, dcB), want: status.SignalUnknown,

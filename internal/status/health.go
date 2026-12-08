@@ -1,10 +1,6 @@
 package status
 
-import (
-	"slices"
-
-	"github.com/webitel/webitel-dcctl/internal/collect"
-)
+import "slices"
 
 // Health is whether a datacenter works in its role.
 type Health string
@@ -53,6 +49,9 @@ const (
 	// known datacenter.
 	ReasonUpstreamUnknown HealthReason = "upstream_unknown"
 	ReasonLagUnknown      HealthReason = "lag_unknown"
+	// ReasonTimelineUnknown: the timeline of the standby leader or of the active
+	// leader is not known, so whether the standby follows it is not told.
+	ReasonTimelineUnknown HealthReason = "timeline_unknown"
 	// ReasonLeaderDatacenterUnknown: stretch, it is not known where the leader runs.
 	ReasonLeaderDatacenterUnknown HealthReason = "leader_datacenter_unknown"
 	// ReasonMemberDatacenterUnknown: stretch, a member of the cluster runs in no known
@@ -90,7 +89,8 @@ func (r HealthReason) Health() Health {
 		return HealthDown
 	case ReasonDatacenterUnreachable, ReasonUninitialized, ReasonRoleUndetermined, ReasonPatroniUnreachable,
 		ReasonNomadUnreachable, ReasonPatroniConfigUnreachable, ReasonActivePatroniUnreachable,
-		ReasonUpstreamUnknown, ReasonLagUnknown, ReasonLeaderDatacenterUnknown, ReasonMemberDatacenterUnknown:
+		ReasonUpstreamUnknown, ReasonLagUnknown, ReasonTimelineUnknown, ReasonLeaderDatacenterUnknown,
+		ReasonMemberDatacenterUnknown:
 		return HealthUnknown
 	case ReasonJobsNotHealthy, ReasonNoManagedJobs, ReasonJobsNotStopped, ReasonLeaderNotInDatacenter, ReasonLeaderInDatacenter,
 		ReasonLeaderNotStandbyLeader, ReasonNotStreaming, ReasonNotFollowingActive, ReasonTimelineMismatch,
@@ -295,8 +295,13 @@ func (b *builder) standbyHealth(rs *reasons, pp dcPatroni, p Patroni) {
 		return
 	}
 
-	if a.leader != nil && timelinesDiffer(a.leader, l) {
-		rs.add(ReasonTimelineMismatch)
+	if a.leader != nil {
+		switch ta, tl := memberTimeline(a.leader), memberTimeline(l); {
+		case ta == nil || tl == nil:
+			rs.add(ReasonTimelineUnknown)
+		case *ta != *tl:
+			rs.add(ReasonTimelineMismatch)
+		}
 	}
 
 	switch {
@@ -305,10 +310,4 @@ func (b *builder) standbyHealth(rs *reasons, pp dcPatroni, p Patroni) {
 	case *p.LagBytes > b.cfg.PlannedMaxLagBytes:
 		rs.add(ReasonLagExceeded)
 	}
-}
-
-func timelinesDiffer(a, b *collect.Member) bool {
-	ta, tb := memberTimeline(a), memberTimeline(b)
-
-	return ta != nil && tb != nil && *ta != *tb
 }

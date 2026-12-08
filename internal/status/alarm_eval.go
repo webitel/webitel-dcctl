@@ -632,7 +632,9 @@ var (
 		ReasonTimelineMismatch,
 	}
 	// followingUnknown are the health reasons that leave it untold.
-	followingUnknown = []HealthReason{ReasonPatroniConfigUnreachable, ReasonUpstreamUnknown, ReasonActivePatroniUnreachable}
+	followingUnknown = []HealthReason{
+		ReasonPatroniConfigUnreachable, ReasonUpstreamUnknown, ReasonActivePatroniUnreachable, ReasonTimelineUnknown,
+	}
 )
 
 func (e *evaluator) standbyNotFollowing(d *Datacenter) Finding {

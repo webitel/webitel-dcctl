@@ -221,7 +221,63 @@ func TestTargetFollowsSource(t *testing.T) {
 			cl.Patroni.Data.Config = down[map[string]any]()
 		}), want: check.Fail},
 		{name: "source_unreachable", snap: snap(func(s *collect.Snapshot) { cutPatroni(s, dcA) }), want: check.Fail},
+		{name: "timeline_not_reported", snap: snap(func(s *collect.Snapshot) {
+			editProbe(s, dcB, "pg-dc_b-1", func(p *patroni.State) { p.Timeline = nil })
+		}), want: check.Fail},
 	})
+}
+
+// onTimeline1 puts every member on timeline 1, by GET /patroni and GET /cluster, as on a
+// fresh installation.
+func onTimeline1(s *collect.Snapshot) {
+	for _, dc := range []string{dcA, dcB} {
+		editPatroni(s, dc, func(p *collect.Patroni) {
+			for i := range p.Members {
+				m := &p.Members[i]
+				m.Timeline = i64(1)
+
+				pr := *m.Probe
+				pr.Timeline = i64(1)
+				m.Probe = &pr
+			}
+		})
+	}
+}
+
+// A standby leader that answers GET /patroni with a null timeline, while GET /cluster
+// still shows one, refuses the switch: the timeline of the DCS does not stand in for it.
+func TestChecks_switchRefusedWhileTargetTimelineNotReported(t *testing.T) {
+	tests := []struct {
+		name string
+		snap func() *collect.Snapshot
+	}{
+		{name: "cluster_on_the_same_timeline", snap: warm},
+		{name: "fresh_installation_on_timeline_1", snap: func() *collect.Snapshot {
+			s := warm()
+			onTimeline1(s)
+
+			return s
+		}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := tt.snap()
+
+			v := verdict(t, newInput(s, Switch, Params{Datacenter: dcB}), check.Confirmations{})
+			require.Equal(t, check.Allowed, v.Outcome, "with the timeline reported: %v", v.Failed)
+
+			editProbe(s, dcB, "pg-dc_b-1", func(p *patroni.State) { p.Timeline = nil })
+
+			v = verdict(t, newInput(s, Switch, Params{Datacenter: dcB}), check.Confirmations{})
+			assert.Equal(t, check.Blocked, v.Outcome)
+
+			c := find(t, v.Checks, check.PatroniTargetFollowsSource, dcB)
+			assert.Contains(t, v.Failed, c)
+			assert.Equal(t, "the timeline of the leader of dc_b is not known", c.Detail)
+			assert.NotContains(t, c.Facts, "timeline")
+		})
+	}
 }
 
 func TestTargetLag(t *testing.T) {
