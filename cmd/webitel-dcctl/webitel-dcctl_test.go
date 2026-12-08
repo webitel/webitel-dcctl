@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"io/fs"
 	"maps"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/goleak"
 
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 	"github.com/webitel/webitel-go-kit/pkg/logging/logtest"
@@ -19,8 +21,10 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/api"
 	"github.com/webitel/webitel-dcctl/internal/buildinfo"
 	dcctlcli "github.com/webitel/webitel-dcctl/internal/cli"
+	"github.com/webitel/webitel-dcctl/internal/collect"
 	"github.com/webitel/webitel-dcctl/internal/config"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/fencing"
 	"github.com/webitel/webitel-dcctl/internal/preflight"
 	"github.com/webitel/webitel-dcctl/internal/scenario"
 	"github.com/webitel/webitel-dcctl/internal/source/nomad"
@@ -198,5 +202,67 @@ func TestNewScenariosByProfile(t *testing.T) {
 			assert.ElementsMatch(t, tt.resumed, slices.Collect(maps.Keys(resumers)))
 			assert.Same(t, planners.Switch, resumers[dcctlv1.Operation_SWITCH])
 		})
+	}
+}
+
+// Serve fences its own datacenter from the snapshots it collects: the fencer evaluates
+// every new snapshot, here one that does not show the datacenter, so it stops nothing,
+// and its Run ends with the context of serve without leaving a goroutine behind.
+func TestNewFencerRunsUntilShutdown(t *testing.T) {
+	defer goleak.VerifyNone(t, goleak.IgnoreCurrent())
+
+	cfg, err := config.LoadServe("../../examples/config.yaml")
+	require.NoError(t, err)
+
+	cfg.TLS = testpki.New(t, "dcctl").Files(t)
+
+	clients, err := consulClients(cfg)
+	require.NoError(t, err)
+
+	log := logging.New(logging.WithProvider(logtest.NewRecorder()))
+
+	state, err := coord.New([]coord.Voter{silentVoter{}}, time.Second, log)
+	require.NoError(t, err)
+
+	kvs, err := coord.NewKVs(cfg.Profile, clients)
+	require.NoError(t, err)
+
+	ops, err := coord.NewOpStore(kvs, time.Second, log)
+	require.NoError(t, err)
+
+	j, err := newJournal(cfg, clients)
+	require.NoError(t, err)
+
+	snaps := &fakeSnapshots{snap: &collect.Snapshot{Seq: 1, ObserveTime: time.Now()}, watched: make(chan struct{}, 2)}
+
+	f, err := newFencer(cfg, clients, fencing.Deps{Snapshots: snaps, State: state, Ops: ops, Journal: j})
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		f.Run(ctx)
+	}()
+
+	// The second call comes once the first snapshot is evaluated.
+	for range 2 {
+		select {
+		case <-snaps.watched:
+		case <-time.After(5 * time.Second):
+			t.Fatal("the fencer does not watch the snapshots")
+		}
+	}
+
+	cancel()
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the fencer does not stop with its context")
 	}
 }
