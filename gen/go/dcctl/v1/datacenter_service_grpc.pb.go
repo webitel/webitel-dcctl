@@ -85,9 +85,12 @@ type DatacenterServiceClient interface {
 	//	aip.dev/not-precedent: actions return the own Operation resource
 	//	instead of google.longrunning.Operation. --)
 	ResolveConflict(ctx context.Context, in *ResolveConflictRequest, opts ...grpc.CallOption) (*Operation, error)
-	// Creates the initial dcctl state on every voter: the Consul KV of every
-	// datacenter and, when one is configured, the arbiter, which also gets the
-	// lease. Once the operation succeeds every voter holds the state.
+	// Creates the initial dcctl state and the lease of the active datacenter on
+	// every voter: the Consul KV of every datacenter and, when one is
+	// configured, the arbiter. Once the operation succeeds every voter holds
+	// the state. The arbiter is written after the state is committed on the Consul
+	// KVs; when that write fails the operation is interrupted with the state
+	// kept: resume it, or abandon it and call InitializeArbiter.
 	// (-- api-linter: core::0136::response-message-name=disabled
 	//
 	//	aip.dev/not-precedent: actions return the own Operation resource
@@ -321,9 +324,12 @@ type DatacenterServiceServer interface {
 	//	aip.dev/not-precedent: actions return the own Operation resource
 	//	instead of google.longrunning.Operation. --)
 	ResolveConflict(context.Context, *ResolveConflictRequest) (*Operation, error)
-	// Creates the initial dcctl state on every voter: the Consul KV of every
-	// datacenter and, when one is configured, the arbiter, which also gets the
-	// lease. Once the operation succeeds every voter holds the state.
+	// Creates the initial dcctl state and the lease of the active datacenter on
+	// every voter: the Consul KV of every datacenter and, when one is
+	// configured, the arbiter. Once the operation succeeds every voter holds
+	// the state. The arbiter is written after the state is committed on the Consul
+	// KVs; when that write fails the operation is interrupted with the state
+	// kept: resume it, or abandon it and call InitializeArbiter.
 	// (-- api-linter: core::0136::response-message-name=disabled
 	//
 	//	aip.dev/not-precedent: actions return the own Operation resource

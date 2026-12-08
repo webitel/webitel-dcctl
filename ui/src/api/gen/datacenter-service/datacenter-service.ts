@@ -239,9 +239,12 @@ of that revision are lost.
 		);
 	};
 	/**
- * @summary Creates the initial dcctl state on every voter: the Consul KV of every
-datacenter and, when one is configured, the arbiter, which also gets the
-lease. Once the operation succeeds every voter holds the state.
+ * @summary Creates the initial dcctl state and the lease of the active datacenter on
+every voter: the Consul KV of every datacenter and, when one is
+configured, the arbiter. Once the operation succeeds every voter holds
+the state. The arbiter is written after the state is committed on the Consul
+KVs; when that write fails the operation is interrupted with the state
+kept: resume it, or abandon it and call InitializeArbiter.
  */
 	const initializeDatacenters = (
 		webitelDcctlV1InitializeDatacentersRequest: NonReadonly<WebitelDcctlV1InitializeDatacentersRequest>,

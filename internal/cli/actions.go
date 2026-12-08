@@ -168,7 +168,7 @@ func (o Options) initCommand() *cli.Command {
 func (o Options) initArbiterCommand() *cli.Command {
 	return o.action(actionSpec{
 		name:   "init-arbiter",
-		usage:  "Record the state of the installation in an empty arbiter, one added or replaced after init",
+		usage:  "Record the state of the installation in an empty arbiter, one added or replaced after init or left empty by an abandoned init",
 		before: noArgs,
 		plan: func(_ context.Context, _ *cli.Context, s *session) (plan, error) {
 			return plan{
