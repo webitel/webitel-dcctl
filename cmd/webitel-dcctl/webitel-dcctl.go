@@ -443,6 +443,7 @@ func newFencer(cfg *config.Serve, clients *consul.Clients, deps fencing.Deps) (*
 
 	f, err := fencing.New(fencing.Config{
 		Datacenter:     apps.Datacenter{Name: cfg.Datacenter, Nomad: nc},
+		Profile:        cfg.Profile,
 		Status:         status.ConfigFrom(cfg),
 		RequestTimeout: cfg.Status.RequestTimeout,
 	}, deps, logging.New(logging.WithComponent("dcctl.fencing")))

@@ -115,6 +115,7 @@ func newWorld(t *testing.T) *world {
 
 	w.fencer, err = fencing.New(fencing.Config{
 		Datacenter:     apps.Datacenter{Name: dcB, Nomad: w.nomad},
+		Profile:        config.ProfileWarmStandby,
 		Status:         status.Config{Interval: interval, MinHealthyTime: 10 * time.Second},
 		RequestTimeout: requestTimeout,
 	}, fencing.Deps{
