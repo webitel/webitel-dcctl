@@ -14,7 +14,16 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	goleak.VerifyTestMain(m)
+	goleak.VerifyTestMain(run{m})
+}
+
+// run removes what the tests built once for the whole run.
+type run struct{ m *testing.M }
+
+func (r run) Run() int {
+	defer removeDcctlBinary()
+
+	return r.m.Run()
 }
 
 // startConsul runs `consul agent -dev` in a container and returns its HTTP
