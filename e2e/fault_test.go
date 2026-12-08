@@ -1,11 +1,9 @@
 package e2e
 
 import (
-	"context"
 	"io"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/moby/moby/api/types/container"
 	dockernetwork "github.com/moby/moby/api/types/network"
@@ -87,36 +85,6 @@ func rootExec(t *testing.T, n *node, script string) {
 	out, err := io.ReadAll(r)
 	require.NoError(t, err)
 	require.Zero(t, code, "%s in %s: %s", script, n.name, out)
-}
-
-// pause freezes the containers of nodes: they stop answering, and their connections
-// stay open, as with a datacenter cut off. Whatever is still paused is unpaused when
-// the test ends, so that it can be removed.
-func (tp *topology) pause(t *testing.T, nodes ...*node) {
-	t.Helper()
-
-	for _, n := range nodes {
-		_, err := tp.provider.Client().ContainerPause(t.Context(), n.c.GetContainerID(), client.ContainerPauseOptions{})
-		require.NoError(t, err, "pause %s", n.name)
-
-		t.Cleanup(func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel()
-
-			// Unpaused already, unless the test failed on the way.
-			_, _ = tp.provider.Client().ContainerUnpause(ctx, n.c.GetContainerID(), client.ContainerUnpauseOptions{})
-		})
-	}
-}
-
-// unpause thaws the containers of nodes.
-func (tp *topology) unpause(t *testing.T, nodes ...*node) {
-	t.Helper()
-
-	for _, n := range nodes {
-		_, err := tp.provider.Client().ContainerUnpause(t.Context(), n.c.GetContainerID(), client.ContainerUnpauseOptions{})
-		require.NoError(t, err, "unpause %s", n.name)
-	}
 }
 
 // kill kills the container of n with SIGKILL, as a host that crashes: nothing it holds

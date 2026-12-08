@@ -7,14 +7,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/encoding/protojson"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 )
 
-// TestFailoverWarmStandby fails over from the active datacenter, frozen as if cut off,
-// to the standby one through the API of the standby, then brings the old active
-// datacenter back: dcctl raises the alarm of its primary, and the operator demotes it
-// and marks it recovered.
+// TestFailoverWarmStandby cuts the active datacenter off, fails over to the standby one
+// through the API of the standby, then restores the links: dcctl raises the alarms of
+// the old primary and its apps, and the operator demotes it and marks it recovered.
 func TestFailoverWarmStandby(t *testing.T) {
 	t.Parallel()
 
@@ -33,14 +33,31 @@ func TestFailoverWarmStandby(t *testing.T) {
 		assert.True(c, hasMarker(t, b, marker), "%s replays the row written on %s", b.name, a.name)
 	}, within(t, statusWait), time.Second)
 
-	tp.pause(t, a.nodes()...)
+	tp.cut(t, a)
 
-	preview, op, asked := startConfirmed(t, func(ctx context.Context, c *dcctlv1.Confirmation, validateOnly bool, id string) (*dcctlv1.Operation, error) {
+	failover := func(ctx context.Context, c *dcctlv1.Confirmation, validateOnly bool, id string) (*dcctlv1.Operation, error) {
 		return apiB.datacenters.FailoverDatacenter(ctx, &dcctlv1.FailoverDatacenterRequest{
 			Name: dcName(b), Confirmation: c, ValidateOnly: validateOnly, RequestId: id,
 		})
-	})
-	assert.Contains(t, asked, "isolation", "a failover needs the isolation of %s confirmed", a.name)
+	}
+
+	// The standby notices the lost primary only after the receiver timeout: until then
+	// the primary may be alive, and a failover would make two.
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+		defer cancel()
+
+		_, err := failover(ctx, &dcctlv1.Confirmation{Isolation: true}, true, "")
+		r := refusalOf(err)
+
+		if assert.Equal(c, "PREFLIGHT_FAILED", r.reason, "%v", err) {
+			ch := r.checkOf("patroni.target_not_streaming")
+			assert.Equal(c, dcctlv1.Check_FAIL.String(), ch.GetResult().String(), "%s", protojson.Format(ch))
+		}
+	}, within(t, walReceiverTimeout), 500*time.Millisecond)
+
+	preview, op, asked := startConfirmed(t, failover)
+	assert.ElementsMatch(t, []string{"isolation"}, asked)
 	assert.Equal(t, dcctlv1.Operation_QUORUM.String(), preview.GetMode().String(), "the KV of %s and the arbiter are a majority", b.name)
 
 	op = waitOperation(t, apiB, op)
@@ -49,10 +66,18 @@ func TestFailoverWarmStandby(t *testing.T) {
 	assert.Equal(t, gen, op.GetPreviousGeneration())
 	assert.Equal(t, gen+1, op.GetNewGeneration())
 	assert.True(t, op.GetConfirmation().GetIsolation(), "the operation keeps the isolation it was confirmed with")
+	assertWarnings(t, warningsOf(op),
+		"APPS_STOP: the Nomad of the old active datacenter does not answer, its apps are not stopped",
+		"PATRONI_DEMOTE: dc_a is not read, it is not demoted: ",
+		"PATRONI_PROMOTE: dc_a is not read, it is not known whether it is primary",
+		"VERIFY: the stop of the apps of the old active datacenter is not confirmed",
+		"VERIFY: verify.patroni: Patroni of dc_a does not answer",
+		"VERIFY: verify.jobs: Nomad of dc_a does not answer",
+	)
 
 	after := tp.waitRole(t, b, roleOf(patroniPrimary))
 	assert.Equal(t, before.Timeline+1, after.Timeline, "the promotion starts a new timeline")
-	assert.True(t, hasMarker(t, b, marker), "the row %s replayed before it was lost", b.name)
+	assert.True(t, hasMarker(t, b, marker), "the row %s replayed before it was cut off", b.name)
 
 	running, err := jobOf(t.Context(), b, appJobID)
 	require.NoError(t, err)
@@ -67,10 +92,18 @@ func TestFailoverWarmStandby(t *testing.T) {
 		assert.Equal(c, dcctlv1.Datacenter_UNREACHABLE.String(), dcState(st, a).String(), "state of %s", a.name)
 	})
 
-	tp.unpause(t, a.nodes()...)
+	// The cut off side keeps running on its own: its instance sees no quorum, and its
+	// primary takes writes the failover does not have.
+	waitStatus(t, apiA, statusWait, func(c *assert.CollectT, st *dcctlv1.Status) {
+		assert.False(c, st.GetQuorum().GetAvailable(), "quorum")
+		assert.Equal(c, dcctlv1.Datacenter_UNREACHABLE.String(), dcState(st, b).String(), "state of %s", b.name)
+	})
+	tp.waitRole(t, a, roleOf(patroniPrimary))
 
-	// The old primary is still primary, and its apps still run: dcctl raises the alarms
-	// and touches neither.
+	lost := writeMarker(t, a)
+
+	tp.restore(t)
+
 	for _, api := range apis {
 		waitStatus(t, api, statusWait, func(c *assert.CollectT, st *dcctlv1.Status) {
 			assert.Equal(c, dcName(b), st.GetActiveDatacenter(), "active datacenter")
@@ -84,8 +117,12 @@ func TestFailoverWarmStandby(t *testing.T) {
 
 	tp.waitRole(t, a, roleOf(patroniPrimary))
 
-	// serve does not run the fencing rules yet, which would stop these apps: the
-	// operator does.
+	// serve does not fence yet; once it does, wait for these apps to be stopped
+	// instead of stopping them here.
+	old, err := jobOf(t.Context(), a, appJobID)
+	require.NoError(t, err)
+	assert.False(t, old.stop, "%s is started in %s", appJobID, a.name)
+	assert.Positive(t, old.running, "running allocations of %s in %s", appJobID, a.name)
 	stopJob(t, a, appJobID)
 
 	for _, api := range apis {
@@ -101,10 +138,12 @@ func TestFailoverWarmStandby(t *testing.T) {
 			Name: dcName(a), Confirmation: c, ValidateOnly: validateOnly, RequestId: id,
 		})
 	})
-	assert.Contains(t, asked, "max_discard_bytes", "%s wrote WAL past the history of %s", a.name, b.name)
+	assert.ElementsMatch(t, []string{"max_discard_bytes"}, asked, "%s took writes past the history of %s", a.name, b.name)
 	waitOperation(t, apiB, demote)
 
 	tp.waitRole(t, a, standbyOf(b))
+	assert.False(t, hasMarker(t, a, lost), "the demotion discards the row written on %s while it was cut off", a.name)
+	assert.False(t, hasMarker(t, b, lost), "%s never had the row written on %s while it was cut off", b.name, a.name)
 
 	for _, api := range apis {
 		waitStatus(t, api, statusWait, func(c *assert.CollectT, st *dcctlv1.Status) {
@@ -113,11 +152,12 @@ func TestFailoverWarmStandby(t *testing.T) {
 		})
 	}
 
-	_, recovered, _ := startConfirmed(t, func(ctx context.Context, c *dcctlv1.Confirmation, validateOnly bool, id string) (*dcctlv1.Operation, error) {
+	_, recovered, asked := startConfirmed(t, func(ctx context.Context, c *dcctlv1.Confirmation, validateOnly bool, id string) (*dcctlv1.Operation, error) {
 		return apiB.datacenters.MarkDatacenterRecovered(ctx, &dcctlv1.MarkDatacenterRecoveredRequest{
 			Name: dcName(a), Confirmation: c, ValidateOnly: validateOnly, RequestId: id,
 		})
 	})
+	assert.Empty(t, asked, "mark-recovered needs no confirmation")
 	waitOperation(t, apiB, recovered)
 
 	st := tp.waitRoles(t, apis, b, a)
