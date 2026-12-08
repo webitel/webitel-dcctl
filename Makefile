@@ -53,5 +53,6 @@ test:
 
 ## e2e: end-to-end tests in Docker, see the doc of package e2e; with OrbStack run
 ##   DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock make e2e
+# Ryuk is off: its port is open on every interface and removes containers by label.
 e2e:
-	go test -race -count=1 -timeout 15m ./e2e/
+	TESTCONTAINERS_RYUK_DISABLED=true go test -race -count=1 -timeout 15m ./e2e/

@@ -8,6 +8,7 @@ import (
 	"io"
 	"maps"
 	"net/netip"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -23,7 +24,17 @@ import (
 	"github.com/webitel/webitel-go-kit/pkg/logging/logtest"
 )
 
+// ryukDisabled is the variable that turns off Ryuk, the testcontainers reaper: it
+// publishes its port on every interface of the host, and anyone who reaches it can
+// have containers removed by label.
+const ryukDisabled = "TESTCONTAINERS_RYUK_DISABLED"
+
 func TestMain(m *testing.M) {
+	// testcontainers reads it once, at its first use.
+	if _, ok := os.LookupEnv(ryukDisabled); !ok {
+		_ = os.Setenv(ryukDisabled, "true")
+	}
+
 	goleak.VerifyTestMain(run{m})
 }
 
