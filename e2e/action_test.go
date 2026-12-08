@@ -5,10 +5,9 @@ import (
 	"maps"
 	"slices"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
-	"github.com/stretchr/testify/assert"
+	"github.com/hashicorp/consul/api"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
@@ -56,8 +55,11 @@ func (r refusal) checkOf(id string) *dcctlv1.Check {
 }
 
 // confirm adds to c what the failed checks of effect CONFIRM ask for, as the CLI
-// takes it from a refusal, and returns the confirmations they ask for.
-func confirm(c *dcctlv1.Confirmation, checks []*dcctlv1.Check) []string {
+// takes it from a refusal, and returns the confirmations they ask for. A confirmation
+// this test does not know fails it.
+func confirm(t *testing.T, c *dcctlv1.Confirmation, checks []*dcctlv1.Check) []string {
+	t.Helper()
+
 	var asked []string
 
 	for _, ch := range checks {
@@ -76,6 +78,8 @@ func confirm(c *dcctlv1.Confirmation, checks []*dcctlv1.Check) []string {
 			c.LostVoters = ch.GetLostVoters()
 		case "unread_operation_copies":
 			c.UnreadOperationCopies = ch.GetUnreadOperationCopies()
+		default:
+			require.FailNow(t, "unknown confirmation", "%s asks for %q", ch.GetId(), ch.GetConfirmation())
 		}
 
 		asked = append(asked, ch.GetConfirmation())
@@ -102,42 +106,36 @@ func startConfirmed(t *testing.T, call actionCall) (preview, op *dcctlv1.Operati
 		requestID = uuid.NewString()
 	)
 
-	require.EventuallyWithT(t, func(c *assert.CollectT) {
-		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-		defer cancel()
+	retry(t, func(ctx context.Context) error {
+		var (
+			got *dcctlv1.Operation
+			err error
+		)
 
-		validateOnly := preview == nil
-
-		id := requestID
-		if validateOnly {
-			id = ""
+		if preview == nil {
+			if got, err = call(ctx, conf, true, ""); err == nil {
+				preview = got
+			}
 		}
 
-		got, err := call(ctx, conf, validateOnly, id)
-		if err != nil {
-			if r := refusalOf(err); r.reason == "CONFIRMATION_REQUIRED" {
-				for _, k := range confirm(conf, r.preflight.GetChecks()) {
-					seen[k] = true
-				}
+		if err == nil {
+			if got, err = call(ctx, conf, false, requestID); err == nil {
+				op = got
 
-				requestID = uuid.NewString()
+				return nil
+			}
+		}
+
+		if r := refusalOf(err); r.reason == "CONFIRMATION_REQUIRED" {
+			for _, k := range confirm(t, conf, r.preflight.GetChecks()) {
+				seen[k] = true
 			}
 
-			assert.NoError(c, err, "%s", violations(err))
-
-			return
+			requestID = uuid.NewString()
 		}
 
-		if validateOnly {
-			preview = got
-
-			assert.Fail(c, "previewed, not started yet")
-
-			return
-		}
-
-		op = got
-	}, within(t, statusWait), time.Second)
+		return refused(err)
+	})
 
 	asked = slices.Sorted(maps.Keys(seen))
 	t.Logf("%s %s started with confirmations %v", op.GetType(), op.GetName(), asked)
@@ -163,14 +161,9 @@ func dcState(st *dcctlv1.Status, dc *datacenter) dcctlv1.Datacenter_State {
 	return dcctlv1.Datacenter_STATE_UNSPECIFIED
 }
 
-// opCopy reads the copy of dcctl/op the Consul KV of dc holds.
-func opCopy(ctx context.Context, dc *datacenter) (*dcctlv1.Operation, error) {
-	c, err := consulClient(ctx, dc)
-	if err != nil {
-		return nil, err
-	}
-
-	e, _, err := c.KV().Get(kv.OpKey, nil)
+// opCopy reads the copy of dcctl/op a Consul KV holds through c.
+func opCopy(ctx context.Context, c *api.Client) (*dcctlv1.Operation, error) {
+	e, _, err := c.KV().Get(kv.OpKey, (&api.QueryOptions{}).WithContext(ctx))
 	if err != nil || e == nil {
 		return nil, err
 	}

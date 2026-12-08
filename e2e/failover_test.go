@@ -124,5 +124,5 @@ func TestFailoverWarmStandby(t *testing.T) {
 	assert.Equal(t, gen+1, st.GetGeneration(), "the recovery keeps the generation")
 	assert.Empty(t, st.GetNeedsRecoveryDatacenters(), "needs recovery")
 
-	checkJournal(t, apiB, op)
+	checkJournal(t, apiB, op, dcctlv1.JournalEntry_WARNING)
 }
