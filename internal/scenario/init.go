@@ -148,7 +148,10 @@ func initArbiter(ctx context.Context, x *operation.Exec) error {
 
 		return nil
 	case stopping(ctx, err):
-		return interrupt(err)
+		return interrupt(fmt.Errorf("arbiter is not initialized: %w", err))
+	case errors.Is(err, coord.ErrArbiterInitialized):
+		return interrupt(fmt.Errorf("generation 1 is committed on the Consul KVs, but the arbiter holds records from before: %w; "+
+			"clear the data_dir of the arbiter, then resume, or abandon and initialize the arbiter on its own", err))
 	}
 
 	return interrupt(fmt.Errorf("generation 1 is committed on the Consul KVs, but the arbiter is not initialized: %w; resume "+

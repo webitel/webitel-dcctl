@@ -144,32 +144,40 @@ func (x *Exec) Reseed(ctx context.Context, voter string, confirmed kv.State) (co
 
 // InitializeArbiter gives the empty arbiter the state every KV holds and the current
 // lease, see [coord.Coordinator.InitializeArbiter], after checking that the lock is
-// held, and journals the result.
+// held, and journals the result: written, skipped when the arbiter held both already,
+// unknown or failed.
 func (x *Exec) InitializeArbiter(ctx context.Context) (coord.ArbiterInit, error) {
 	if err := x.Guard(ctx); err != nil {
-		return coord.ArbiterInit{}, fmt.Errorf("initialize arbiter: %w", err)
+		return coord.ArbiterInit{}, err
 	}
 
 	res, err := x.r.e.cfg.Coordinator.InitializeArbiter(ctx)
 
-	outcome := "written"
+	outcome := coord.AlignWritten
 
 	switch {
 	case errors.Is(err, coord.ErrOutcomeUnknown):
-		outcome = "unknown"
+		outcome = coord.AlignUnknown
 	case err != nil:
-		outcome = "failed"
+		outcome = coord.AlignFailed
 	case !res.StateCreated && !res.LeaseCreated:
-		outcome = "held"
+		outcome = coord.AlignSkipped
 	}
 
 	extra := map[string]any{
-		"write": "initialize arbiter", "voter": coord.ArbiterName, "outcome": outcome,
-		"generation": res.State.Generation, "active_datacenter": res.State.ActiveDatacenter, "revision": res.State.Revision,
-		"state_created": res.StateCreated, "lease_created": res.LeaseCreated, "lease_counter": res.Lease.Counter,
+		"write": "initialize arbiter", "voter": coord.ArbiterName, "outcome": string(outcome),
+		"state_created": res.StateCreated, "lease_created": res.LeaseCreated,
 	}
 
-	x.journal(ctx, eventWrite, "initialize arbiter: "+outcome, err, extra)
+	if s := res.State; s.Generation > 0 {
+		extra["generation"], extra["active_datacenter"], extra["revision"] = s.Generation, s.ActiveDatacenter, s.Revision
+	}
+
+	if l := res.Lease; l.Counter > 0 {
+		extra["lease_counter"] = l.Counter
+	}
+
+	x.journal(ctx, eventWrite, "initialize arbiter: "+string(outcome), err, extra)
 
 	return res, err
 }

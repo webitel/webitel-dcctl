@@ -2,12 +2,14 @@ package scenario_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"testing"
 	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
@@ -108,7 +110,9 @@ func TestInitialize_createsState(t *testing.T) {
 
 		arb := w.journal.write(op.GetName(), "initialize arbiter")
 		assert.Equal(t, coord.ArbiterName, arb["voter"])
-		assert.Equal(t, "written", arb["outcome"])
+		assert.Equal(t, string(coord.AlignWritten), arb["outcome"])
+		assert.Equal(t, float64(1), arb["generation"])
+		assert.Equal(t, float64(1), arb["lease_counter"])
 		assert.True(t, w.lockFree())
 	})
 }
@@ -144,8 +148,8 @@ func TestInitialize_arbiterWriteFails(t *testing.T) {
 		err     error
 		outcome string
 	}{
-		{name: "refused", err: unreachable(), outcome: "failed"},
-		{name: "outcome unknown", err: fmt.Errorf("%w: connection reset", coord.ErrOutcomeUnknown), outcome: "unknown"},
+		{name: "refused", err: unreachable(), outcome: string(coord.AlignFailed)},
+		{name: "outcome unknown", err: fmt.Errorf("%w: connection reset", coord.ErrOutcomeUnknown), outcome: string(coord.AlignUnknown)},
 	}
 
 	for _, tt := range tests {
@@ -153,7 +157,7 @@ func TestInitialize_arbiterWriteFails(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				w, e, id := arbiterFailed(t, tt.err, tt.outcome)
 
-				if tt.outcome == "unknown" {
+				if tt.outcome == string(coord.AlignUnknown) {
 					// The state had landed; the answer was lost.
 					w.voters[2].setState(t, w.voters[0].state(t))
 				}
@@ -240,7 +244,68 @@ func TestInitialize_arbiterInitRefusedAfter(t *testing.T) {
 
 		_, err = w.startPlan(w.arbiterPlan())
 		require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
+		assert.Equal(t, []string{string(check.ArbiterEmpty)}, failedChecks(t, err))
 	})
+}
+
+// An arbiter that shows records from before only once its state is created, as a store
+// with a lease left from an old installation does, refuses its lease after the KVs
+// committed: the operation is interrupted, telling to clear its data_dir; the resume
+// then initializes it.
+func TestInitialize_arbiterHoldsRecordsFromBefore(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newBlankWorld(t)
+
+		old, err := json.Marshal(kv.Lease{Holder: dcB, Generation: 7, Counter: 40})
+		require.NoError(t, err)
+
+		w.voters[2].set(func(v *fakeVoter) { v.store(coord.KeyLease, old) })
+
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		first, err := e.Start(t.Context(), w.initPlan(dcA))
+		require.NoError(t, err)
+
+		synctest.Wait()
+
+		op := w.op()
+		require.Equal(t, dcctlv1.Operation_INTERRUPTED, op.GetState(), op.GetError().GetDetail())
+		assert.Contains(t, op.GetError().GetDetail(), "the arbiter holds records from before")
+		assert.Contains(t, op.GetError().GetDetail(), "clear the data_dir of the arbiter, then resume")
+
+		w.voters[2].set(func(v *fakeVoter) { clear(v.entries) })
+
+		op = w.resume(e, operationID(first), operation.ResumeRequest{})
+
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
+		assert.Equal(t, w.voters[0].state(t), w.voters[2].state(t))
+		assert.Equal(t, w.voters[0].lease(t), w.voters[2].lease(t))
+	})
+}
+
+// failedChecks returns the IDs of the checks the refusal err names.
+func failedChecks(t *testing.T, err error) []string {
+	t.Helper()
+
+	st, ok := errinfo.Status(err)
+	require.True(t, ok, "%v", err)
+
+	var out []string
+
+	for _, d := range st.Details() {
+		if pf, ok := d.(*errdetails.PreconditionFailure); ok {
+			for _, v := range pf.GetViolations() {
+				out = append(out, v.GetSubject())
+			}
+		}
+	}
+
+	return out
 }
 
 // The step reads where the primary runs again: it is not created while the cluster of
