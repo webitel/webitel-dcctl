@@ -274,6 +274,7 @@ func TestChecks_switchRefusedWhileTargetTimelineNotReported(t *testing.T) {
 
 			c := find(t, v.Checks, check.PatroniTargetFollowsSource, dcB)
 			assert.Contains(t, v.Failed, c)
+			assert.Equal(t, "the timeline of the leader of dc_b is not known", c.Detail)
 			assert.NotContains(t, c.Facts, "timeline")
 		})
 	}

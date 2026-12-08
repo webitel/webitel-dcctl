@@ -435,7 +435,12 @@ func (in *Input) follows(dc, a string) ([]string, map[string]any) {
 		facts["source_timeline"] = *ta
 	}
 
-	if tl == nil || ta == nil || *tl != *ta {
+	switch {
+	case tl == nil:
+		why = append(why, "the timeline of the leader of "+dc+" is not known")
+	case ta == nil:
+		why = append(why, "the timeline of the leader of "+a+" is not known")
+	case *tl != *ta:
 		why = append(why, fmt.Sprintf("the timeline of %s is not the one of %s", dc, a))
 	}
 
