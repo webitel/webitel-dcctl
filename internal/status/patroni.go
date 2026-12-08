@@ -96,7 +96,9 @@ type Member struct {
 	Role      Role
 	// PatroniState is the state the member reports, or the one of GET /cluster when it
 	// does not answer.
-	PatroniState     string
+	PatroniState string
+	// Timeline is the one the member reports, nil when it reports none, or the one of
+	// GET /cluster when it does not answer.
 	Timeline         *int64
 	ReplicationState string
 	Xlog             Xlog
@@ -183,8 +185,12 @@ func memberReachable(m collect.Member) bool {
 	return m.Err == nil && m.Probe != nil
 }
 
+// memberTimeline is the timeline the member reports by GET /patroni, nil when it reports
+// none, or the one of GET /cluster when the member itself does not answer. GET /cluster
+// comes from the DCS and may be stale, so it never stands in for a timeline the member
+// does not know.
 func memberTimeline(m *collect.Member) *int64 {
-	if m.Probe != nil && m.Probe.Timeline != nil {
+	if m.Probe != nil {
 		return m.Probe.Timeline
 	}
 

@@ -57,6 +57,20 @@ func TestBuild_patroniUnreachableMember(t *testing.T) {
 	assert.False(t, m.Usable)
 	assert.Equal(t, patroni.UnusableUnreachable, m.UnusableReason)
 	assert.Equal(t, "streaming", m.PatroniState, "the state of /cluster stays")
+	assert.Equal(t, i64(3), m.Timeline, "the timeline of /cluster stays")
+}
+
+// A member that answers GET /patroni without a timeline has none: the timeline 3 of
+// GET /cluster comes from the DCS and may be stale.
+func TestBuild_patroniTimelineNotReported(t *testing.T) {
+	s := warm()
+	editProbe("pg-b1", func(p *patroni.State) { p.Timeline = nil })(s)
+
+	b := patroniOf(t, s, dcB)
+	assert.Nil(t, b.Timeline)
+	assert.Nil(t, b.Members[0].Timeline)
+	assert.True(t, b.Members[0].Reachable)
+	assert.False(t, b.Divergence.Known, "a divergence is not told without the timeline")
 }
 
 func TestBuild_patroniLag(t *testing.T) {
