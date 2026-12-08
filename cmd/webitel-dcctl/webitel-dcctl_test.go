@@ -235,7 +235,10 @@ func TestNewFencerRunsUntilShutdown(t *testing.T) {
 
 	snaps := &fakeSnapshots{snap: &collect.Snapshot{Seq: 1, ObserveTime: time.Now()}, watched: make(chan struct{}, 2)}
 
-	f, err := newFencer(cfg, clients, fencing.Deps{Snapshots: snaps, State: state, Ops: ops, Journal: j})
+	nomads, err := consistentNomads(cfg, clients)
+	require.NoError(t, err)
+
+	f, err := newFencer(cfg, nomads[cfg.Datacenter], fencing.Deps{Snapshots: snaps, State: state, Ops: ops, Journal: j})
 	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(t.Context())

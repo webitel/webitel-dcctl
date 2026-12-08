@@ -189,15 +189,20 @@ func runServe(ctx context.Context, cfg *config.Serve) (err error) {
 		return err
 	}
 
+	nomads, err := consistentNomads(cfg, clients)
+	if err != nil {
+		return err
+	}
+
 	engine, checks, planners, err := newEngine(cfg, operationDeps{
 		self: self, kvs: kvs, ops: ops, coordinator: coordinator, journal: j,
-		clients: clients, arb: arb, last: collector.Snapshot,
+		clients: clients, arb: arb, last: collector.Snapshot, nomads: nomads,
 	})
 	if err != nil {
 		return err
 	}
 
-	fencer, err := newFencer(cfg, clients, fencing.Deps{
+	fencer, err := newFencer(cfg, nomads[cfg.Datacenter], fencing.Deps{
 		Snapshots: collector, State: coordinator, Ops: ops, Journal: j, MeterProvider: otel.GetMeterProvider(),
 	})
 	if err != nil {
@@ -341,6 +346,8 @@ type operationDeps struct {
 	clients     *consul.Clients
 	arb         *arbiter.Client
 	last        func() *collect.Snapshot
+	// nomads are the Nomad clients of every datacenter, see consistentNomads.
+	nomads map[string]*nomad.Client
 }
 
 // newEngine returns the operation engine, the preflight of the actions and their
@@ -363,16 +370,9 @@ func newEngine(cfg *config.Serve, d operationDeps) (*operation.Engine, *prefligh
 		return nil, nil, api.Planners{}, err
 	}
 
-	planners := make(map[string]preflight.Planner, len(d.clients.Datacenters()))
-	nomads := make(map[string]*nomad.Client, len(d.clients.Datacenters()))
-
-	for _, dc := range d.clients.Datacenters() {
-		nc, err := consistentNomad(cfg, d.clients, dc)
-		if err != nil {
-			return nil, nil, api.Planners{}, err
-		}
-
-		planners[dc], nomads[dc] = nc, nc
+	planners := make(map[string]preflight.Planner, len(d.nomads))
+	for dc, nc := range d.nomads {
+		planners[dc] = nc
 	}
 
 	recorder, err := telemetry.NewOperationRecorder(otel.GetMeterProvider())
@@ -382,7 +382,7 @@ func newEngine(cfg *config.Serve, d operationDeps) (*operation.Engine, *prefligh
 
 	runner := preflight.New(preflight.ConfigFrom(cfg), consistent, planners, d.last)
 
-	actions, resumers, err := newScenarios(cfg, d, runner, nomads)
+	actions, resumers, err := newScenarios(cfg, d, runner, d.nomads)
 	if err != nil {
 		return nil, nil, api.Planners{}, err
 	}
@@ -406,35 +406,42 @@ func newEngine(cfg *config.Serve, d operationDeps) (*operation.Engine, *prefligh
 	return e, runner, actions, nil
 }
 
-// consistentNomad returns the client of the Nomad of datacenter dc for what acts on the
-// apps: it reads consistently.
-func consistentNomad(cfg *config.Serve, clients *consul.Clients, dc string) (*nomad.Client, error) {
-	nc, err := nomad.New(nomad.Options{
-		Datacenter:      dc,
-		Service:         nomad.ServiceName(cfg.Profile, dc),
-		CAFile:          cfg.TLS.CA,
-		CertFile:        cfg.TLS.Cert,
-		KeyFile:         cfg.TLS.Key,
-		Resolver:        clients,
-		RequestTimeout:  cfg.Status.RequestTimeout,
-		ConsistentReads: true,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("nomad of %s: %w", dc, err)
+// consistentNomads returns the clients of the Nomad of every datacenter for what acts
+// on the apps: the operations and fencing. They read consistently.
+func consistentNomads(cfg *config.Serve, clients *consul.Clients) (map[string]*nomad.Client, error) {
+	nomads := make(map[string]*nomad.Client, len(clients.Datacenters()))
+
+	for _, dc := range clients.Datacenters() {
+		nc, err := nomad.New(nomad.Options{
+			Datacenter:      dc,
+			Service:         nomad.ServiceName(cfg.Profile, dc),
+			CAFile:          cfg.TLS.CA,
+			CertFile:        cfg.TLS.Cert,
+			KeyFile:         cfg.TLS.Key,
+			Resolver:        clients,
+			RequestTimeout:  cfg.Status.RequestTimeout,
+			ConsistentReads: true,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("nomad of %s: %w", dc, err)
+		}
+
+		nomads[dc] = nc
 	}
 
-	return nc, nil
+	return nomads, nil
 }
 
 // newFencer returns the fencing of the datacenter of serve, which stops its managed jobs
 // while the effective state names another datacenter active. It evaluates the snapshots
-// of deps and stops the jobs through a Nomad client that reads consistently; deps.State
-// and deps.Ops must not read stale either.
-func newFencer(cfg *config.Serve, clients *consul.Clients, deps fencing.Deps) (*fencing.Fencer, error) {
-	nc, err := consistentNomad(cfg, clients, cfg.Datacenter)
-	if err != nil {
-		return nil, err
+// of deps and stops the jobs through nc, the Nomad client of the datacenter, which must
+// read consistently; deps.State and deps.Ops must not read stale either.
+func newFencer(cfg *config.Serve, nc *nomad.Client, deps fencing.Deps) (*fencing.Fencer, error) {
+	if nc == nil {
+		return nil, fmt.Errorf("fencing: no nomad client of %s", cfg.Datacenter)
 	}
+
+	var err error
 
 	deps.Apps, err = apps.New(cfg.Apps, logging.New(logging.WithComponent("dcctl.apps")))
 	if err != nil {
