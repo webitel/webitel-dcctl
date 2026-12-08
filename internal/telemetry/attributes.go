@@ -28,6 +28,7 @@ const (
 	voterOK            = "ok"
 	voterUnreachable   = "unreachable"
 	voterUninitialized = "uninitialized"
+	voterInvalid       = "invalid"
 )
 
 // The values of webitel.dcctl.patroni.role.

@@ -94,12 +94,12 @@ func TestStatusMetrics_representative(t *testing.T) {
 		count      int
 		nonZero    map[string]float64
 	}{
-		"webitel.dcctl.voter.status": {kind: kindUpDownCounter, unit: "1", count: 9, nonZero: map[string]float64{
+		"webitel.dcctl.voter.status": {kind: kindUpDownCounter, unit: "1", count: 3 * 4, nonZero: map[string]float64{
 			"webitel.dcctl.voter.name=dc_a,webitel.dcctl.voter.state=ok":             1,
 			"webitel.dcctl.voter.name=dc_b,webitel.dcctl.voter.state=ok":             1,
 			"webitel.dcctl.voter.name=arbiter,webitel.dcctl.voter.state=unreachable": 1,
 		}},
-		"webitel.dcctl.datacenter.status": {kind: kindUpDownCounter, unit: "1", count: 2 * 8, nonZero: map[string]float64{
+		"webitel.dcctl.datacenter.status": {kind: kindUpDownCounter, unit: "1", count: 2 * 9, nonZero: map[string]float64{
 			dcA + ",webitel.dcctl.datacenter.state=active":  1,
 			dcB + ",webitel.dcctl.datacenter.state=standby": 1,
 		}},
@@ -211,17 +211,17 @@ func TestStatusMetrics_unknownValuesNotObserved(t *testing.T) {
 	assert.Equal(t, map[string]float64{dcA: 3}, got["webitel.dcctl.patroni.timeline"].points)
 }
 
-// The registry has no undetermined yet: such a datacenter is in none of the states.
 func TestStatusMetrics_undeterminedDatacenter(t *testing.T) {
 	obs := representative()
 	obs.Status.Datacenters[1].State = status.StateUndetermined
 
 	points := collectStatus(t, observing(obs))["webitel.dcctl.datacenter.status"].points
 
-	assert.Equal(t, map[string]float64{dcA + ",webitel.dcctl.datacenter.state=active": 1}, nonZero(points))
-	assert.Len(t, points, 2*8)
-	assert.Contains(t, points, dcB+",webitel.dcctl.datacenter.state=standby")
-	assert.NotContains(t, points, dcB+",webitel.dcctl.datacenter.state=undetermined")
+	assert.Equal(t, map[string]float64{
+		dcA + ",webitel.dcctl.datacenter.state=active":       1,
+		dcB + ",webitel.dcctl.datacenter.state=undetermined": 1,
+	}, nonZero(points))
+	assert.Len(t, points, 2*9)
 }
 
 func TestStatusMetrics_activeHasNoLag(t *testing.T) {
@@ -298,6 +298,9 @@ func TestStatusMetrics_invalidVoter(t *testing.T) {
 	got := collectStatus(t, observing(obs))
 
 	voters := got["webitel.dcctl.voter.status"].points
+	assert.Len(t, voters, 3*4)
+	assert.Equal(t, float64(1), voters["webitel.dcctl.voter.name=dc_b,webitel.dcctl.voter.state=invalid"])
+
 	for _, state := range []string{"ok", "unreachable", "uninitialized"} {
 		assert.Zero(t, voters["webitel.dcctl.voter.name=dc_b,webitel.dcctl.voter.state="+state], state)
 	}
