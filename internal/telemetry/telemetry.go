@@ -27,16 +27,14 @@ type Observations interface {
 	Current() *status.Observed
 }
 
-// The states a datacenter is reported in, those of webitel.dcctl.datacenter.state. The
-// registry has no undetermined yet: such a datacenter is 0 in every state until the
-// value is added there and here.
+// The states a datacenter is reported in, those of webitel.dcctl.datacenter.state.
 var datacenterStates = []status.State{
-	status.StateUnreachable, status.StateUninitialized, status.StateActive, status.StateSplitBrain,
+	status.StateUnreachable, status.StateUninitialized, status.StateUndetermined, status.StateActive, status.StateSplitBrain,
 	status.StateDBSplit, status.StateStale, status.StateNeedsRecovery, status.StateStandby,
 }
 
 var (
-	voterStates  = []string{voterOK, voterUnreachable, voterUninitialized}
+	voterStates  = []string{voterOK, voterUnreachable, voterUninitialized, voterInvalid}
 	quorumModes  = []status.QuorumMode{status.QuorumQuorum, status.QuorumForcedOnly}
 	patroniRoles = []string{rolePrimary, roleStandbyLeader, roleReplica, roleOther, roleUnknown}
 	jobStates    = []status.JobState{status.JobHealthy, status.JobUnhealthy, status.JobStopping, status.JobStopped}
@@ -198,8 +196,8 @@ func (sm *statusMetrics) observeVoters(o metric.Observer, st *status.Status) {
 	}
 }
 
-// voterState is the state of v; a record that cannot be decoded has none of the
-// states, and every point of the voter is 0.
+// voterState is the state of v. A stale read has none of the states, and every point
+// of the voter is 0.
 func voterState(v status.Voter) (string, bool) {
 	switch {
 	case !v.Reachable:
@@ -208,6 +206,8 @@ func voterState(v status.Voter) (string, bool) {
 		return voterOK, true
 	case v.Status == coord.StatusAbsent, v.Status == coord.StatusUninitialized:
 		return voterUninitialized, true
+	case v.Status == coord.StatusInvalid:
+		return voterInvalid, true
 	}
 
 	return "", false
