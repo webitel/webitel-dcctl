@@ -14,8 +14,9 @@ import (
 
 // TestFencingWarmStandby starts the managed job in the standby datacenter by hand and
 // waits for the dcctl instance there to stop it on its own, as the effective state names
-// the other datacenter active, and to journal the stop. The job of the active datacenter
-// keeps running.
+// the other datacenter active, and to journal the stop. split_brain of the standby
+// datacenter is raised and cleared on the way. The active datacenter is never fenced and
+// its job keeps running.
 func TestFencingWarmStandby(t *testing.T) {
 	tp := newTopology(t, "dc_a", "dc_b")
 	tp.up(t)
@@ -45,6 +46,17 @@ func TestFencingWarmStandby(t *testing.T) {
 	}, within(t, statusWait), time.Second)
 
 	checkFenceJournal(t, apis[1], b)
+	checkSplitBrainCleared(t, apis[1], b)
+
+	resp, err := apis[0].journal.ListJournalEntries(t.Context(), &dcctlv1.ListJournalEntriesRequest{
+		PageSize: 500,
+		Filter:   `type = "SYSTEM" AND datacenter = "` + dcName(a) + `"`,
+	})
+	require.NoError(t, err)
+
+	for _, e := range resp.GetJournalEntries() {
+		assert.NotEqual(t, dcctlv1.JournalEntry_FENCE_APPS.String(), e.GetSystemAction().String(), "%s is fenced: %s", a.name, e.GetDetail())
+	}
 
 	running, err := jobOf(t.Context(), a, appJobID)
 	require.NoError(t, err)
@@ -90,5 +102,41 @@ func checkFenceJournal(t *testing.T, api *dcctlAPI, dc *datacenter) {
 		assert.True(c, fence.GetInitiator().GetSystem(), "initiator is system")
 		assert.Equal(c, dcName(dc), fence.GetDatacenter(), "datacenter of the entry")
 		assert.Equal(c, dcName(dc), fence.GetInitiator().GetInstance().GetDatacenter(), "datacenter of the instance")
+	}, within(t, statusWait), time.Second)
+}
+
+// checkSplitBrainCleared waits for split_brain of dc to be raised and then cleared in
+// the journal. It is not delayed, so the cycle that makes fencing stop the job raises it.
+func checkSplitBrainCleared(t *testing.T, api *dcctlAPI, dc *datacenter) {
+	t.Helper()
+
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		resp, err := api.journal.ListJournalEntries(t.Context(), &dcctlv1.ListJournalEntriesRequest{
+			PageSize: 500,
+			Filter:   `type = "ALARM" AND datacenter = "` + dcName(dc) + `"`,
+		})
+		if !assert.NoError(c, err) {
+			return
+		}
+
+		var raised, cleared *dcctlv1.JournalEntry
+
+		for _, e := range resp.GetJournalEntries() {
+			if e.GetAlarmType() != dcctlv1.Status_Alarm_SPLIT_BRAIN {
+				continue
+			}
+
+			switch {
+			case e.GetResult() == dcctlv1.JournalEntry_ERROR && (raised == nil || e.GetCreateTime().AsTime().Before(raised.GetCreateTime().AsTime())):
+				raised = e
+			case e.GetResult() == dcctlv1.JournalEntry_OK && (cleared == nil || e.GetCreateTime().AsTime().After(cleared.GetCreateTime().AsTime())):
+				cleared = e
+			}
+		}
+
+		if assert.NotNil(c, raised, "split_brain of %s raised, journal: %s", dc.name, protojson.Format(resp)) &&
+			assert.NotNil(c, cleared, "split_brain of %s cleared, journal: %s", dc.name, protojson.Format(resp)) {
+			assert.False(c, cleared.GetCreateTime().AsTime().Before(raised.GetCreateTime().AsTime()), "cleared after it was raised")
+		}
 	}, within(t, statusWait), time.Second)
 }
