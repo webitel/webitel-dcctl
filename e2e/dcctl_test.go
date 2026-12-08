@@ -43,6 +43,10 @@ const (
 
 	// operationWait bounds one operation from its start to its end.
 	operationWait = 3 * time.Minute
+
+	// sessionTTL and lockDelay are the shortest Consul and the config validation allow.
+	sessionTTL = 10 * time.Second
+	lockDelay  = 6 * time.Second
 )
 
 // dcctlBuild is the binary built once for the whole run, in dir.
@@ -182,8 +186,8 @@ func (tp *topology) serveConfig(dc *datacenter) (*config.Serve, error) {
 			},
 		},
 		Coordination: config.Coordination{
-			SessionTTL:        10 * time.Second,
-			LockDelay:         6 * time.Second,
+			SessionTTL:        sessionTTL,
+			LockDelay:         lockDelay,
 			LeasePeriod:       18 * time.Second,
 			LeaseAcquireAfter: 18 * time.Second,
 		},
@@ -310,23 +314,31 @@ func waitStatus(t *testing.T, api *dcctlAPI, timeout time.Duration, check func(*
 func waitOperation(t *testing.T, api *dcctlAPI, op *dcctlv1.Operation) *dcctlv1.Operation {
 	t.Helper()
 
+	last := waitOperationEnd(t, api, op.GetName(), operationWait)
+	require.Equal(t, dcctlv1.Operation_SUCCEEDED.String(), last.GetState().String(), "operation %s", protojson.Format(last))
+
+	return last
+}
+
+// waitOperationEnd waits until the operation name is no longer RUNNING and returns it.
+func waitOperationEnd(t *testing.T, api *dcctlAPI, name string, timeout time.Duration) *dcctlv1.Operation {
+	t.Helper()
+
 	var last *dcctlv1.Operation
 
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 		defer cancel()
 
-		got, err := api.operations.GetOperation(ctx, &dcctlv1.GetOperationRequest{Name: op.GetName()})
+		got, err := api.operations.GetOperation(ctx, &dcctlv1.GetOperationRequest{Name: name})
 		if !assert.NoError(c, err) {
 			return
 		}
 
 		last = got
 
-		assert.NotEqual(c, dcctlv1.Operation_RUNNING, got.GetState(), "%s is running", op.GetName())
-	}, within(t, operationWait), 500*time.Millisecond)
-
-	require.Equal(t, dcctlv1.Operation_SUCCEEDED.String(), last.GetState().String(), "operation %s", protojson.Format(last))
+		assert.NotEqual(c, dcctlv1.Operation_RUNNING, got.GetState(), "%s is running", name)
+	}, within(t, timeout), 500*time.Millisecond)
 
 	return last
 }

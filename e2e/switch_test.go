@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -158,18 +159,15 @@ func (tp *topology) waitRoles(t *testing.T, apis []*dcctlAPI, active *datacenter
 }
 
 // switchTo switches from the active datacenter from, at generation gen, to the standby
-// datacenter to, through the first instance of apis. It checks that a row written on
-// from before is on to after, and Patroni, Nomad, the status and the verify checks of
-// every instance and the journal.
+// datacenter to, through the first instance of apis, and checks it as [checkSwitch]
+// does.
 func (tp *topology) switchTo(t *testing.T, apis []*dcctlAPI, from, to *datacenter, gen int64) {
 	t.Helper()
 	t.Logf("switch from %s to %s", from.name, to.name)
 
 	api := apis[0]
 	before := tp.waitRole(t, from, roleOf(patroniPrimary))
-
-	marker := uuid.NewString()
-	psql(t, from, "CREATE TABLE IF NOT EXISTS e2e_marker (v text PRIMARY KEY); INSERT INTO e2e_marker VALUES ('"+marker+"')")
+	marker := writeMarker(t, from)
 
 	preview := startOperation(t, func(ctx context.Context) (*dcctlv1.Operation, error) {
 		return api.datacenters.SwitchDatacenter(ctx, &dcctlv1.SwitchDatacenterRequest{Name: dcName(to), ValidateOnly: true})
@@ -185,6 +183,37 @@ func (tp *topology) switchTo(t *testing.T, apis []*dcctlAPI, from, to *datacente
 	op := waitOperation(t, api, startOperation(t, func(ctx context.Context) (*dcctlv1.Operation, error) {
 		return api.datacenters.SwitchDatacenter(ctx, req)
 	}))
+
+	tp.checkSwitch(t, apis, from, to, gen, before, marker, op)
+}
+
+// writeMarker writes a new row on the primary of dc and returns it.
+func writeMarker(t *testing.T, dc *datacenter) string {
+	t.Helper()
+
+	marker := uuid.NewString()
+	psql(t, dc, "CREATE TABLE IF NOT EXISTS e2e_marker (v text PRIMARY KEY); INSERT INTO e2e_marker VALUES ('"+marker+"')")
+
+	return marker
+}
+
+// hasMarker reports whether the member of dc holds the row marker.
+func hasMarker(t *testing.T, dc *datacenter, marker string) bool {
+	t.Helper()
+
+	return psql(t, dc, "SELECT count(*) FROM e2e_marker WHERE v = '"+marker+"'") == "1"
+}
+
+// checkSwitch checks the operation op that switched from the datacenter from, at
+// generation gen and with its primary in the state before, to the datacenter to: it
+// succeeded step by step, the row marker written on from is on to, and Patroni, Nomad,
+// the status and the verify checks of every instance of apis and the journal show the
+// switch.
+func (tp *topology) checkSwitch(t *testing.T, apis []*dcctlAPI, from, to *datacenter, gen int64, before patroniState, marker string,
+	op *dcctlv1.Operation,
+) {
+	t.Helper()
+
 	assert.Equal(t, gen, op.GetPreviousGeneration())
 	assert.Equal(t, gen+1, op.GetNewGeneration())
 
@@ -196,7 +225,7 @@ func (tp *topology) switchTo(t *testing.T, apis []*dcctlAPI, from, to *datacente
 	after := tp.waitRole(t, to, roleOf(patroniPrimary))
 	assert.Equal(t, before.Timeline+1, after.Timeline, "the promotion starts a new timeline")
 	tp.waitRole(t, from, standbyOf(to))
-	assert.Equal(t, "1", psql(t, to, "SELECT count(*) FROM e2e_marker WHERE v = '"+marker+"'"), "the row written on %s", from.name)
+	assert.True(t, hasMarker(t, to, marker), "the row written on %s", from.name)
 
 	checkApps(t, from, to)
 
@@ -206,7 +235,7 @@ func (tp *topology) switchTo(t *testing.T, apis []*dcctlAPI, from, to *datacente
 	assert.Equal(t, gen+1, st.GetEffectiveRecord().GetGeneration())
 
 	checkVerify(t, apis)
-	checkJournal(t, api, op)
+	checkJournal(t, apis[0], op)
 }
 
 // checkVerify waits for every verify check of every instance of apis to pass.
@@ -243,10 +272,16 @@ func checkApps(t *testing.T, from, to *datacenter) {
 	assert.Positive(t, running.running, "running allocations of %s in %s", appJobID, to.name)
 }
 
-// checkJournal waits for the start and the successful end of op in the journal: the end
-// is journaled after the operation is saved as ended.
+// checkJournal waits for the start and the successful end of op in the journal, a
+// warning when op has warnings: the end is journaled after the operation is saved as
+// ended.
 func checkJournal(t *testing.T, api *dcctlAPI, op *dcctlv1.Operation) {
 	t.Helper()
+
+	want := dcctlv1.JournalEntry_OK
+	if len(op.GetWarnings()) > 0 || slices.ContainsFunc(op.GetSteps(), func(st *dcctlv1.Operation_Step) bool { return len(st.GetWarnings()) > 0 }) {
+		want = dcctlv1.JournalEntry_WARNING
+	}
 
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		resp, err := api.journal.ListJournalEntries(t.Context(), &dcctlv1.ListJournalEntriesRequest{
@@ -269,7 +304,7 @@ func checkJournal(t *testing.T, api *dcctlAPI, op *dcctlv1.Operation) {
 			return
 		}
 
-		assert.Equal(c, dcctlv1.JournalEntry_OK.String(), events["end"].GetResult().String())
-		assert.Equal(c, dcctlv1.Operation_SWITCH.String(), events["end"].GetOperationType().String())
+		assert.Equal(c, want.String(), events["end"].GetResult().String())
+		assert.Equal(c, op.GetType().String(), events["end"].GetOperationType().String())
 	}, within(t, statusWait), time.Second)
 }
