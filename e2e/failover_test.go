@@ -16,6 +16,8 @@ import (
 // datacenter back: dcctl raises the alarm of its primary, and the operator demotes it
 // and marks it recovered.
 func TestFailoverWarmStandby(t *testing.T) {
+	t.Parallel()
+
 	tp := newTopology(t, "dc_a", "dc_b")
 	tp.up(t)
 

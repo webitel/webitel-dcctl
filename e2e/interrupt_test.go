@@ -29,6 +29,8 @@ const revisionJump = 1 << 32
 // demotes the active cluster, and resumes the operation once the other instance has
 // interrupted it.
 func TestInterruptedSwitchResume(t *testing.T) {
+	t.Parallel()
+
 	tp := newTopology(t, "dc_a", "dc_b")
 	tp.up(t)
 
@@ -83,6 +85,8 @@ func TestInterruptedSwitchResume(t *testing.T) {
 // the operation the cut off Consul holds needs confirming as not read. The record
 // stays as it was before the switch, and a new switch goes through.
 func TestInterruptedSwitchAbandon(t *testing.T) {
+	t.Parallel()
+
 	tp := newTopology(t, "dc_a", "dc_b")
 	tp.up(t)
 
