@@ -322,7 +322,7 @@ func (r *run) rollback(ctx context.Context, i int, ran bool) error {
 			return err
 		}
 
-		succeeded := st.GetState() == dcctlv1.Operation_Step_SUCCEEDED
+		succeeded, before := st.GetState() == dcctlv1.Operation_Step_SUCCEEDED, st.GetDetail()
 
 		x := &Exec{r: r, index: j, resumed: r.resumed[j], rollback: true}
 		stop := r.flushProgress(ctx, j, true)
@@ -340,18 +340,15 @@ func (r *run) rollback(ctx context.Context, i int, ran bool) error {
 			st.Rollback = dcctlv1.Operation_Step_ROLLBACK_DONE
 
 			if err == nil {
-				// A failed step keeps its error.
-				if succeeded {
-					st.Detail = rolledBackDetail(st.GetDetail(), x.reported.Load())
-				}
+				st.Detail = rolledBackDetail(succeeded, before, st.GetDetail(), x.reported.Load())
 
 				return
 			}
 
 			// The error goes first, so that truncating a long detail keeps it.
 			failed := detail
-			if d := st.GetDetail(); d != "" {
-				failed = detail + "; " + d
+			if before != "" {
+				failed = detail + "; " + before
 			}
 
 			st.Rollback, st.Detail = dcctlv1.Operation_Step_ROLLBACK_FAILED, truncate(failed)
@@ -369,15 +366,24 @@ func (r *run) rollback(ctx context.Context, i int, ran bool) error {
 	return nil
 }
 
-// rolledBackDetail is the detail of a step that succeeded and is rolled back:
-// what its rollback reported last, if it did, after the word that it was rolled
-// back. The detail the step reported itself is not shown: it is not true now.
-func rolledBackDetail(last string, reported bool) string {
-	if !reported || last == "" {
+// rolledBackDetail is the detail of a step after its rollback succeeded. The CLI
+// shows that the step was rolled back next to its state, so a step that
+// succeeded shows what the rollback reported last, or "rolled back" when it
+// reported nothing. Its own detail is not true any more. A step that failed
+// keeps its error, followed by what the rollback reported.
+func rolledBackDetail(succeeded bool, before, last string, reported bool) string {
+	switch {
+	case succeeded && reported && last != "":
+		return last
+	case succeeded:
 		return "rolled back"
+	case !reported || last == "":
+		return before
+	case before == "":
+		return truncate("rolled back: " + last)
 	}
 
-	return truncate("rolled back: " + last)
+	return truncate(before + "; rolled back: " + last)
 }
 
 // flushProgress saves the progress of step i within the progress interval and

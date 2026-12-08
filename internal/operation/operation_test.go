@@ -236,19 +236,22 @@ func TestRollbackDetail(t *testing.T) {
 			return nil
 		}
 
-		_, err := e.Start(t.Context(), switchPlan(
-			stopApps,
-			demote,
-			tr.step(dcctlv1.Operation_Step_PATRONI_CATCHUP, "catchup", errors.New("lag does not shrink")),
-		))
+		catchup := tr.step(dcctlv1.Operation_Step_PATRONI_CATCHUP, "catchup", errors.New("lag does not shrink"))
+		catchup.Rollback = func(_ context.Context, x *operation.Exec) error {
+			x.Progress("catchup undone")
+
+			return nil
+		}
+
+		_, err := e.Start(t.Context(), switchPlan(stopApps, demote, catchup))
 		require.NoError(t, err)
 
 		synctest.Wait()
 
 		steps := w.op("dc_b").GetSteps()
 		assert.Equal(t, "rolled back", steps[0].GetDetail(), "the rollback reports nothing")
-		assert.Equal(t, "rolled back: promote dc_a: check", steps[1].GetDetail())
-		assert.Equal(t, "lag does not shrink", steps[2].GetDetail(), "a failed step keeps its error")
+		assert.Equal(t, "promote dc_a: check", steps[1].GetDetail())
+		assert.Equal(t, "lag does not shrink; rolled back: catchup undone", steps[2].GetDetail(), "a failed step keeps its error")
 		assert.Equal(t, dcctlv1.Operation_Step_ROLLBACK_DONE, steps[1].GetRollback())
 	})
 }
