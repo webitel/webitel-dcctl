@@ -450,6 +450,14 @@ func GenerationDetermined(op *dcctlv1.Operation, view coord.View) check.Check {
 	to := writtenBy(op)
 	facts := map[string]any{"generation": to.Generation, "active_datacenter": to.ActiveDatacenter}
 
+	// a step that did not start left no voter with the generation
+	if i := slices.IndexFunc(op.GetSteps(), func(st *dcctlv1.Operation_Step) bool {
+		return st.GetType() == dcctlv1.Operation_Step_GENERATION
+	}); i >= 0 && op.GetSteps()[i].GetState() == dcctlv1.Operation_Step_PENDING {
+		return c.pass(fmt.Sprintf("the operation did not write generation %d of %s; it is abandoned without reverting",
+			to.Generation, to.ActiveDatacenter), facts)
+	}
+
 	if coord.RevertNeedsConfirmation(view, to) {
 		return c.fail(fmt.Sprintf("generation %d of %s may be committed on voters that do not answer or lost the key; "+
 			"reverting it needs the isolation confirmed", to.Generation, to.ActiveDatacenter), facts)

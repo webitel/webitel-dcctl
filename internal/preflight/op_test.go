@@ -814,6 +814,36 @@ func TestOpGenerationDetermined(t *testing.T) {
 	assert.Equal(t, check.Allowed, check.Decide([]check.Check{c}, check.Confirmations{Isolation: true}).Outcome)
 }
 
+// A switch whose GENERATION step never started wrote no generation: the abandon
+// says so instead of that the generation can be reverted.
+func TestGenerationDetermined_generationStep(t *testing.T) {
+	voters := coord.Evaluate([]coord.VoterState{{Name: dcA, Kind: coord.KindKV, Status: coord.StatusUnreachable, Err: errDown}})
+
+	tests := []struct {
+		name   string
+		step   dcctlv1.Operation_Step_State
+		reason string
+		want   check.Result
+	}{
+		{name: "pending", step: dcctlv1.Operation_Step_PENDING, reason: "abandoned without reverting", want: check.Pass},
+		{name: "failed", step: dcctlv1.Operation_Step_FAILED, reason: "can be reverted", want: check.Pass},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			op := opWithSteps(dcctlv1.Operation_INTERRUPTED,
+				step(dcctlv1.Operation_Step_PATRONI_DEMOTE, dcctlv1.Operation_Step_SUCCEEDED, false),
+				step(dcctlv1.Operation_Step_GENERATION, tt.step, true),
+			)
+			op.PreviousGeneration, op.NewGeneration = 1, 2
+
+			c := GenerationDetermined(op, voters)
+			assert.Equal(t, tt.want, c.Result, c.Detail)
+			assert.Contains(t, c.Detail, tt.reason)
+		})
+	}
+}
+
 // A copy of dcctl/op that was not read may hold a newer change of the operation, which
 // the etag cannot see: a resume or an abandon needs exactly those datacenters confirmed.
 func TestOpCopiesRead(t *testing.T) {

@@ -319,6 +319,8 @@ func (r *run) rollback(ctx context.Context, i int, ran bool) error {
 			return err
 		}
 
+		succeeded := st.GetState() == dcctlv1.Operation_Step_SUCCEEDED
+
 		x := &Exec{r: r, index: j, resumed: r.resumed[j], rollback: true}
 		stop := r.flushProgress(ctx, j, true)
 		err := r.steps[j].Rollback(ctx, x)
@@ -335,6 +337,11 @@ func (r *run) rollback(ctx context.Context, i int, ran bool) error {
 			st.Rollback = dcctlv1.Operation_Step_ROLLBACK_DONE
 
 			if err == nil {
+				// A failed step keeps its error.
+				if succeeded {
+					st.Detail = rolledBackDetail(st.GetDetail(), x.reported.Load())
+				}
+
 				return
 			}
 
@@ -357,6 +364,17 @@ func (r *run) rollback(ctx context.Context, i int, ran bool) error {
 	}
 
 	return nil
+}
+
+// rolledBackDetail is the detail of a step that succeeded and is rolled back:
+// what its rollback reported last, if it did, after the word that it was rolled
+// back. The detail the step reported itself is not shown: it is not true now.
+func rolledBackDetail(last string, reported bool) string {
+	if !reported || last == "" {
+		return "rolled back"
+	}
+
+	return truncate("rolled back: " + last)
 }
 
 // flushProgress saves the progress of step i within the progress interval and
