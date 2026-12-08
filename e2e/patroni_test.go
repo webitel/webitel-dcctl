@@ -32,6 +32,8 @@ const (
 	patroniWait = 2 * time.Minute
 	// patroniTTL is the ttl of the leader key, in seconds.
 	patroniTTL = 180
+	// walReceiverTimeout is how long a standby streams from a primary it lost.
+	walReceiverTimeout = 10 * time.Second
 )
 
 // startPatroni runs the single member of the Patroni cluster of dc, with the Consul of
@@ -59,7 +61,7 @@ func (tp *topology) startPatroni(t *testing.T, ctx context.Context, dc *datacent
 				"wal_keep_size": "256MB", "wal_log_hints": "on",
 				// A failover waits for its target to stop streaming from the lost
 				// primary, which a standby notices only after this timeout.
-				"wal_receiver_timeout": "10s",
+				"wal_receiver_timeout": walReceiverTimeout.String(),
 			},
 		},
 	}
@@ -76,9 +78,10 @@ func (tp *topology) startPatroni(t *testing.T, ctx context.Context, dc *datacent
 		return map[string]string{"username": user, "password": user + "-e2e"}
 	}
 
-	// As the patroni role renders it: replication and pg_rewind from the members of
-	// every datacenter, the rest from the members of its own, and replication over
-	// loopback, where Patroni reads the timeline of a standby.
+	// As the patroni role renders it: replication from the members of every datacenter,
+	// the rest from the members of its own, and replication over loopback, where Patroni
+	// reads the timeline of a standby. pg_rewind from the members of every datacenter,
+	// which the demotion of an old primary needs, is ahead of the role.
 	hba := make([]string, 0, 4+2*len(tp.dcs))
 	hba = append(hba,
 		"local all all peer",
@@ -134,9 +137,10 @@ func (tp *topology) startPatroni(t *testing.T, ctx context.Context, dc *datacent
 	}
 
 	return tp.run(t, ctx, n, testcontainers.ContainerRequest{
-		Image:        image,
-		ExposedPorts: []string{tcp(patroniAPIPort)},
-		Files:        append(tlsFiles(n, in), textFile(cfg, "/etc/patroni/patroni.yml")),
+		Image:              image,
+		ExposedPorts:       []string{tcp(patroniAPIPort)},
+		Files:              append(tlsFiles(n, in), textFile(cfg, "/etc/patroni/patroni.yml")),
+		HostConfigModifier: filtering,
 	})
 }
 

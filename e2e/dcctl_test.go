@@ -237,7 +237,7 @@ func (tp *topology) startDcctl(t *testing.T, ctx context.Context, dc *datacenter
 		ExposedPorts:       []string{tcp(dcctlAPIPort)},
 		Env:                map[string]string{"CONSUL_HTTP_ADDR": dc.consul.addr(consulPort)},
 		Files:              files,
-		HostConfigModifier: mountDcctl,
+		HostConfigModifier: func(hc *container.HostConfig) { mountDcctl(hc); filtering(hc) },
 		Cmd: []string{"sh", "-c", fmt.Sprintf("socat TCP-LISTEN:%d,fork,reuseaddr TCP:%s & exec %s serve --config %s",
 			dcctlAPIPort, loopback(dcctlHTTPPort), dcctlBinaryPath, dcctlConfigDir+"/config.yaml")},
 	})
