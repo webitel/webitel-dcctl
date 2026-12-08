@@ -30,6 +30,8 @@ const (
 
 	// patroniWait bounds a bootstrap or a role change of a cluster.
 	patroniWait = 2 * time.Minute
+	// patroniTTL is the ttl of the leader key, in seconds.
+	patroniTTL = 180
 )
 
 // startPatroni runs the single member of the Patroni cluster of dc, with the Consul of
@@ -43,14 +45,22 @@ func (tp *topology) startPatroni(t *testing.T, ctx context.Context, dc *datacent
 	in := tlsIn("/etc/patroni/tls")
 
 	dcs := map[string]any{
-		"ttl":                     20,
+		// The leader key outlives a datacenter frozen for a failover: its primary is
+		// still primary on the timeline it had when it comes back, as when only the
+		// link between the datacenters was lost.
+		"ttl":                     patroniTTL,
 		"loop_wait":               2,
 		"retry_timeout":           5,
 		"maximum_lag_on_failover": 1 << 20,
 		"postgresql": map[string]any{
 			"use_pg_rewind": true,
 			"use_slots":     false,
-			"parameters":    map[string]any{"wal_keep_size": "256MB", "wal_log_hints": "on"},
+			"parameters": map[string]any{
+				"wal_keep_size": "256MB", "wal_log_hints": "on",
+				// A failover waits for its target to stop streaming from the lost
+				// primary, which a standby notices only after this timeout.
+				"wal_receiver_timeout": "10s",
+			},
 		},
 	}
 
