@@ -8,11 +8,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
+	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
+	tcexec "github.com/testcontainers/testcontainers-go/exec"
 )
 
 const (
@@ -33,7 +36,9 @@ const (
 // dc as its DCS and the REST API on TLS. With upstream it bootstraps as a standby
 // cluster following that member, as the patroni role renders it for a datacenter other
 // than the primary one.
-func (tp *topology) startPatroni(ctx context.Context, dc *datacenter, upstream *node, image string) error {
+func (tp *topology) startPatroni(t *testing.T, ctx context.Context, dc *datacenter, upstream *node, image string) error {
+	t.Helper()
+
 	n := dc.patroni
 	in := tlsIn("/etc/patroni/tls")
 
@@ -103,7 +108,7 @@ func (tp *topology) startPatroni(ctx context.Context, dc *datacenter, upstream *
 		return err
 	}
 
-	return tp.run(ctx, n, testcontainers.ContainerRequest{
+	return tp.run(t, ctx, n, testcontainers.ContainerRequest{
 		Image:        image,
 		ExposedPorts: []string{tcp(patroniAPIPort)},
 		Files:        append(tlsFiles(n, in), textFile(cfg, "/etc/patroni/patroni.yml")),
@@ -218,13 +223,13 @@ func standbyOf(upstream *datacenter) patroniCheck {
 }
 
 // waitRole waits until the member of dc passes check and returns its state.
-func (tp *topology) waitRole(dc *datacenter, check patroniCheck) patroniState {
-	tp.t.Helper()
+func (tp *topology) waitRole(t *testing.T, dc *datacenter, check patroniCheck) patroniState {
+	t.Helper()
 
 	var last patroniState
 
-	require.EventuallyWithT(tp.t, func(c *assert.CollectT) {
-		st, cfg, err := tp.patroniOf(tp.t.Context(), dc)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		st, cfg, err := tp.patroniOf(t.Context(), dc)
 		if !assert.NoError(c, err) {
 			return
 		}
@@ -232,7 +237,21 @@ func (tp *topology) waitRole(dc *datacenter, check patroniCheck) patroniState {
 		if assert.NoError(c, check(st, cfg), "patroni of %s", dc.name) {
 			last = st
 		}
-	}, patroniWait, time.Second)
+	}, within(t, patroniWait), time.Second)
 
 	return last
+}
+
+// psql runs sql as the superuser on the member of dc and returns its unaligned output.
+func psql(t *testing.T, dc *datacenter, sql string) string {
+	t.Helper()
+
+	code, r, err := dc.patroni.c.Exec(t.Context(), []string{"psql", "-U", "postgres", "-d", "postgres", "-XAtqc", sql}, tcexec.Multiplexed())
+	require.NoError(t, err)
+
+	out, err := io.ReadAll(r)
+	require.NoError(t, err)
+	require.Zero(t, code, "psql on %s: %s", dc.name, out)
+
+	return strings.TrimSpace(string(out))
 }

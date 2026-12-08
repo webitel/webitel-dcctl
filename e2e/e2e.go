@@ -2,4 +2,10 @@
 // dcctl itself, built for linux and run in containers next to Consul, Patroni, Nomad and
 // the arbiter, driven through its API. They need Docker and run on a developer machine
 // only: they are skipped with -short, as in CI, and when Docker is not available.
+//
+// Every container and network of the tests carries the label dcctl-e2e and a name that
+// starts with dcctl-e2e-, and publishes its ports on 127.0.0.1 only. Ryuk removes them
+// when a run is killed; without Ryuk, remove them with
+//
+//	docker rm -f $(docker ps -aq -f label=dcctl-e2e); docker network rm $(docker network ls -q -f label=dcctl-e2e)
 package e2e

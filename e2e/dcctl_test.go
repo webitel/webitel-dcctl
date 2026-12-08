@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sync"
+	"testing"
 	"time"
 
 	"github.com/moby/moby/api/types/container"
@@ -27,8 +28,7 @@ import (
 )
 
 const (
-	dcctlUser     = "e2e"
-	dcctlPassword = "e2e-password"
+	dcctlUser = "e2e"
 
 	dcctlHTTPPort   = 10022
 	dcctlPeerPort   = 10023
@@ -47,47 +47,54 @@ const (
 
 // dcctlBuild is the binary built once for the whole run, in dir.
 var dcctlBuild struct {
-	once sync.Once
-	dir  string
-	err  error
+	mu  sync.Mutex
+	dir string
 }
 
 // buildDcctl builds webitel-dcctl once per run: static, for linux on arch, the
-// architecture of the Docker host.
+// architecture of the Docker host. A failed build is tried again by the next call.
 func buildDcctl(ctx context.Context, arch string) error {
-	dcctlBuild.once.Do(func() {
-		dir, err := os.MkdirTemp("", "dcctl-e2e-")
-		if err != nil {
-			dcctlBuild.err = err
+	dcctlBuild.mu.Lock()
+	defer dcctlBuild.mu.Unlock()
 
-			return
-		}
+	if dcctlBuild.dir != "" {
+		return nil
+	}
 
-		dcctlBuild.dir = dir
+	dir, err := os.MkdirTemp("", "dcctl-e2e-")
+	if err != nil {
+		return err
+	}
 
-		// #nosec G204 -- builds the command of this module; arch comes from the Docker host.
-		cmd := exec.CommandContext(ctx, "go", "build", "-trimpath", "-o", filepath.Join(dir, filepath.Base(dcctlBinaryPath)),
-			"github.com/webitel/webitel-dcctl/cmd/webitel-dcctl")
+	// #nosec G204 -- builds the command of this module; arch comes from the Docker host.
+	cmd := exec.CommandContext(ctx, "go", "build", "-trimpath", "-o", filepath.Join(dir, filepath.Base(dcctlBinaryPath)),
+		"github.com/webitel/webitel-dcctl/cmd/webitel-dcctl")
 
-		cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+arch)
+	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+arch)
 
-		if out, err := cmd.CombinedOutput(); err != nil {
-			dcctlBuild.err = fmt.Errorf("build webitel-dcctl: %w\n%s", err, out)
-		}
-	})
+	if out, err := cmd.CombinedOutput(); err != nil {
+		_ = os.RemoveAll(dir)
 
-	return dcctlBuild.err
+		return fmt.Errorf("build webitel-dcctl: %w\n%s", err, out)
+	}
+
+	dcctlBuild.dir = dir
+
+	return nil
 }
 
 // removeDcctlBinary removes what buildDcctl built.
 func removeDcctlBinary() {
+	dcctlBuild.mu.Lock()
+	defer dcctlBuild.mu.Unlock()
+
 	if dcctlBuild.dir != "" {
 		_ = os.RemoveAll(dcctlBuild.dir)
 	}
 }
 
 func loopback(port uint16) string {
-	return netip.AddrPortFrom(netip.MustParseAddr("127.0.0.1"), port).String()
+	return netip.AddrPortFrom(localhost, port).String()
 }
 
 // dcctlTLS is where the TLS files of a dcctl container are.
@@ -111,9 +118,12 @@ func mountDcctl(hc *container.HostConfig) {
 
 // startArbiter runs "webitel-dcctl arbiter", which admits the dcctl instance of every
 // datacenter.
-func (tp *topology) startArbiter(ctx context.Context, image string) error {
+func (tp *topology) startArbiter(t *testing.T, ctx context.Context, image string) error {
+	t.Helper()
+
 	cfg := &config.Arbiter{
-		Listen:  config.ArbiterListen{API: tp.arbiter.addr(arbiterPort), Health: loopback(dcctlHealthPort)},
+		Listen: config.ArbiterListen{API: tp.arbiter.addr(arbiterPort), Health: loopback(dcctlHealthPort)},
+		// The image creates it for its user.
 		DataDir: "/var/lib/webitel/webitel-dcctl-arbiter",
 		TLS:     dcctlTLS,
 	}
@@ -131,19 +141,18 @@ func (tp *topology) startArbiter(ctx context.Context, image string) error {
 		return err
 	}
 
-	return tp.run(ctx, tp.arbiter, testcontainers.ContainerRequest{
+	return tp.run(t, ctx, tp.arbiter, testcontainers.ContainerRequest{
 		Image:              image,
 		Files:              files,
 		HostConfigModifier: mountDcctl,
-		Cmd: []string{"sh", "-c", fmt.Sprintf("mkdir -p %s && exec %s arbiter --config %s",
-			cfg.DataDir, dcctlBinaryPath, dcctlConfigDir+"/arbiter.yaml")},
+		Cmd:                []string{dcctlBinaryPath, "arbiter", "--config", dcctlConfigDir + "/arbiter.yaml"},
 	})
 }
 
 // serveConfig is the config of the dcctl instance of dc, with timings shortened to
 // what Consul and the config validation allow.
 func (tp *topology) serveConfig(dc *datacenter) (*config.Serve, error) {
-	hash, err := bcrypt.GenerateFromPassword([]byte(dcctlPassword), bcrypt.MinCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(tp.password), bcrypt.MinCost)
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +211,9 @@ func (tp *topology) serveConfig(dc *datacenter) (*config.Serve, error) {
 }
 
 // startDcctl runs "webitel-dcctl serve" in dc, with the Consul of dc as its local agent.
-func (tp *topology) startDcctl(ctx context.Context, dc *datacenter, image string) error {
+func (tp *topology) startDcctl(t *testing.T, ctx context.Context, dc *datacenter, image string) error {
+	t.Helper()
+
 	cfg, err := tp.serveConfig(dc)
 	if err != nil {
 		return err
@@ -217,7 +228,7 @@ func (tp *topology) startDcctl(ctx context.Context, dc *datacenter, image string
 		return err
 	}
 
-	return tp.run(ctx, dc.dcctl, testcontainers.ContainerRequest{
+	return tp.run(t, ctx, dc.dcctl, testcontainers.ContainerRequest{
 		Image:              image,
 		ExposedPorts:       []string{tcp(dcctlAPIPort)},
 		Env:                map[string]string{"CONSUL_HTTP_ADDR": dc.consul.addr(consulPort)},
@@ -229,20 +240,22 @@ func (tp *topology) startDcctl(ctx context.Context, dc *datacenter, image string
 }
 
 // basicAuth sends the test user with every call.
-type basicAuth struct{}
+type basicAuth struct{ password string }
 
-func (basicAuth) GetRequestMetadata(context.Context, ...string) (map[string]string, error) {
-	token := base64.StdEncoding.EncodeToString([]byte(dcctlUser + ":" + dcctlPassword))
+func (b basicAuth) GetRequestMetadata(context.Context, ...string) (map[string]string, error) {
+	token := base64.StdEncoding.EncodeToString([]byte(dcctlUser + ":" + b.password))
 
 	return map[string]string{"authorization": "Basic " + token}, nil
 }
 
-// RequireTransportSecurity is false: the call goes in the clear to a port on the
-// Docker host.
+// RequireTransportSecurity is false: the call goes in the clear to a loopback port of
+// the Docker host.
 func (basicAuth) RequireTransportSecurity() bool { return false }
 
 // dcctlAPI is the gRPC API of a dcctl instance.
 type dcctlAPI struct {
+	// name is the datacenter of the instance.
+	name        string
 	datacenters dcctlv1.DatacenterServiceClient
 	status      dcctlv1.StatusServiceClient
 	operations  dcctlv1.OperationServiceClient
@@ -250,17 +263,19 @@ type dcctlAPI struct {
 }
 
 // api connects to the API of the dcctl instance of dc as the test user.
-func (tp *topology) api(dc *datacenter) *dcctlAPI {
-	tp.t.Helper()
+func (tp *topology) api(t *testing.T, dc *datacenter) *dcctlAPI {
+	t.Helper()
 
-	a, err := dc.dcctl.hostPort(tp.t.Context(), dcctlAPIPort)
-	require.NoError(tp.t, err)
+	a, err := dc.dcctl.hostPort(t.Context(), dcctlAPIPort)
+	require.NoError(t, err)
 
-	conn, err := grpc.NewClient(a, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithPerRPCCredentials(basicAuth{}))
-	require.NoError(tp.t, err)
-	tp.t.Cleanup(func() { _ = conn.Close() })
+	conn, err := grpc.NewClient(a, grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithPerRPCCredentials(basicAuth{password: tp.password}))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = conn.Close() })
 
 	return &dcctlAPI{
+		name:        dc.name,
 		datacenters: dcctlv1.NewDatacenterServiceClient(conn),
 		status:      dcctlv1.NewStatusServiceClient(conn),
 		operations:  dcctlv1.NewOperationServiceClient(conn),
@@ -269,13 +284,13 @@ func (tp *topology) api(dc *datacenter) *dcctlAPI {
 }
 
 // waitStatus waits until the status passes check and returns it.
-func (tp *topology) waitStatus(api *dcctlAPI, timeout time.Duration, check func(*assert.CollectT, *dcctlv1.Status)) *dcctlv1.Status {
-	tp.t.Helper()
+func waitStatus(t *testing.T, api *dcctlAPI, timeout time.Duration, check func(*assert.CollectT, *dcctlv1.Status)) *dcctlv1.Status {
+	t.Helper()
 
 	var last *dcctlv1.Status
 
-	require.EventuallyWithT(tp.t, func(c *assert.CollectT) {
-		ctx, cancel := context.WithTimeout(tp.t.Context(), 5*time.Second)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 		defer cancel()
 
 		st, err := api.status.GetStatus(ctx, &dcctlv1.GetStatusRequest{})
@@ -286,19 +301,19 @@ func (tp *topology) waitStatus(api *dcctlAPI, timeout time.Duration, check func(
 		last = st
 
 		check(c, st)
-	}, timeout, time.Second)
+	}, within(t, timeout), time.Second, "status of the instance in %s", api.name)
 
 	return last
 }
 
 // waitOperation waits until op ends and requires it to succeed.
-func (tp *topology) waitOperation(api *dcctlAPI, op *dcctlv1.Operation) *dcctlv1.Operation {
-	tp.t.Helper()
+func waitOperation(t *testing.T, api *dcctlAPI, op *dcctlv1.Operation) *dcctlv1.Operation {
+	t.Helper()
 
 	var last *dcctlv1.Operation
 
-	require.EventuallyWithT(tp.t, func(c *assert.CollectT) {
-		ctx, cancel := context.WithTimeout(tp.t.Context(), 5*time.Second)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 		defer cancel()
 
 		got, err := api.operations.GetOperation(ctx, &dcctlv1.GetOperationRequest{Name: op.GetName()})
@@ -309,9 +324,9 @@ func (tp *topology) waitOperation(api *dcctlAPI, op *dcctlv1.Operation) *dcctlv1
 		last = got
 
 		assert.NotEqual(c, dcctlv1.Operation_RUNNING, got.GetState(), "%s is running", op.GetName())
-	}, operationWait, 500*time.Millisecond)
+	}, within(t, operationWait), 500*time.Millisecond)
 
-	require.Equal(tp.t, dcctlv1.Operation_SUCCEEDED.String(), last.GetState().String(), "operation %s", protojson.Format(last))
+	require.Equal(t, dcctlv1.Operation_SUCCEEDED.String(), last.GetState().String(), "operation %s", protojson.Format(last))
 
 	return last
 }

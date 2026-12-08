@@ -51,7 +51,7 @@ lint: proto-lint
 test:
 	go test -race ./...
 
-## e2e: end-to-end tests in Docker; with OrbStack run
-##   DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock TESTCONTAINERS_RYUK_DISABLED=true make e2e
+## e2e: end-to-end tests in Docker, see the doc of package e2e; with OrbStack run
+##   DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock make e2e
 e2e:
 	go test -race -count=1 -timeout 15m ./e2e/
