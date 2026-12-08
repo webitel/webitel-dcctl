@@ -66,6 +66,25 @@ func (tp *topology) startPatroni(t *testing.T, ctx context.Context, dc *datacent
 		return map[string]string{"username": user, "password": user + "-e2e"}
 	}
 
+	// As the patroni role renders it: replication and pg_rewind from the members of
+	// every datacenter, the rest from the members of its own, and replication over
+	// loopback, where Patroni reads the timeline of a standby.
+	hba := make([]string, 0, 4+2*len(tp.dcs))
+	hba = append(hba,
+		"local all all peer",
+		"host all all 127.0.0.1/32 scram-sha-256",
+		"host all all "+n.ip.String()+"/32 scram-sha-256",
+		"host replication replicator 127.0.0.1/32 scram-sha-256",
+	)
+
+	for _, d := range tp.dcs {
+		ip := d.patroni.ip.String()
+		hba = append(hba,
+			"host replication replicator "+ip+"/32 scram-sha-256",
+			"host postgres rewind "+ip+"/32 scram-sha-256",
+		)
+	}
+
 	// JSON is YAML, which Patroni reads.
 	cfg, err := json.Marshal(map[string]any{
 		"scope": patroniScope,
@@ -87,7 +106,7 @@ func (tp *topology) startPatroni(t *testing.T, ctx context.Context, dc *datacent
 			"initdb": []any{map[string]string{"encoding": "UTF8"}, "data-checksums"},
 		},
 		"postgresql": map[string]any{ // #nosec G101 -- throwaway credentials of a test cluster.
-			"listen":          fmt.Sprintf("0.0.0.0:%d", postgresPort),
+			"listen":          fmt.Sprintf("127.0.0.1,%s:%d", n.ip, postgresPort),
 			"connect_address": n.addr(postgresPort),
 			"data_dir":        "/var/lib/postgresql/data/patroni",
 			"bin_dir":         "/usr/lib/postgresql/17/bin",
@@ -97,11 +116,7 @@ func (tp *topology) startPatroni(t *testing.T, ctx context.Context, dc *datacent
 				"replication": cred("replicator"),
 				"rewind":      cred("rewind"),
 			},
-			"pg_hba": []string{
-				"local all all trust",
-				"host all all 0.0.0.0/0 scram-sha-256",
-				"host replication replicator 0.0.0.0/0 scram-sha-256",
-			},
+			"pg_hba": hba,
 		},
 	})
 	if err != nil {
@@ -117,8 +132,9 @@ func (tp *topology) startPatroni(t *testing.T, ctx context.Context, dc *datacent
 
 // patroniState is what the scenarios read from GET /patroni.
 type patroniState struct {
-	Role             string `json:"role"`
-	State            string `json:"state"`
+	Role  string `json:"role"`
+	State string `json:"state"`
+	// Timeline is 0 when Patroni reports none: timelines start at 1.
 	Timeline         int64  `json:"timeline"`
 	ReplicationState string `json:"replication_state"`
 }
@@ -206,12 +222,15 @@ func roleOf(role string) patroniCheck {
 	}
 }
 
-// standbyOf wants a standby leader that streams from the member of upstream.
+// standbyOf wants a standby leader that streams from the member of upstream and
+// reports its timeline, which dcctl compares with the primary one.
 func standbyOf(upstream *datacenter) patroniCheck {
 	return func(st patroniState, cfg patroniConfig) error {
 		switch {
 		case st.Role != patroniStandbyLeader || st.ReplicationState != "streaming":
 			return fmt.Errorf("role %q, replication %q, want %q streaming", st.Role, st.ReplicationState, patroniStandbyLeader)
+		case st.Timeline == 0:
+			return errors.New("no timeline: Patroni reads it over a replication connection to 127.0.0.1")
 		case cfg.StandbyCluster == nil:
 			return errors.New("no standby_cluster in the config")
 		case cfg.StandbyCluster.Host != upstream.patroni.ip.String():
