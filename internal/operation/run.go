@@ -229,6 +229,8 @@ func (r *run) refuseStep(ctx context.Context, i int, err error) error {
 // not start because its start reached no copy; recordErr is set when a change
 // of the step reached no copy.
 func (r *run) runStep(ctx context.Context, i int) (ran bool, stepErr, recordErr error) {
+	before := r.rec.snapshot().GetSteps()[i]
+
 	op, _, err := r.save(ctx, func(op *dcctlv1.Operation) {
 		st := op.GetSteps()[i]
 		st.State, st.StartTime, st.EndTime = dcctlv1.Operation_Step_RUNNING, timestamppb.Now(), nil
@@ -237,7 +239,8 @@ func (r *run) runStep(ctx context.Context, i int) (ran bool, stepErr, recordErr 
 	if err != nil {
 		r.rec.change(func(op *dcctlv1.Operation) {
 			st := op.GetSteps()[i]
-			st.State, st.StartTime = dcctlv1.Operation_Step_PENDING, nil
+			st.State, st.StartTime, st.EndTime = before.GetState(), before.GetStartTime(), before.GetEndTime()
+			st.Detail, st.Warnings = before.GetDetail(), before.GetWarnings()
 		})
 
 		return false, err, nil
