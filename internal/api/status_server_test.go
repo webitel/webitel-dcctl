@@ -1,7 +1,9 @@
 package api
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"math"
 	"net/http"
 	"testing"
@@ -14,8 +16,12 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/webitel/webitel-go-kit/pkg/logging"
+	"github.com/webitel/webitel-go-kit/pkg/logging/logtest"
+
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/collect"
+	"github.com/webitel/webitel-dcctl/internal/errinfo"
 )
 
 func exampleAlarm(t *testing.T) *dcctlv1.Status_Alarm {
@@ -103,27 +109,66 @@ func TestVerifyStatus(t *testing.T) {
 	assertExample(t, example, resp.body, nil)
 }
 
-func TestVerifyStatusNotWired(t *testing.T) {
-	h := startAPI(t, testOptions())
+func TestVerifyStatusBeforeFirstCycle(t *testing.T) {
+	opts := testOptions()
+	opts.Status = fakeStatusSource{}
+	opts.Verifier = fakeVerifier{err: errors.New("verifier is not called before the first cycle")}
+	h := startAPI(t, opts)
 
 	_, err := dcctlv1.NewStatusServiceClient(h.conn).VerifyStatus(callCtx(t), &dcctlv1.VerifyStatusRequest{})
-	got := assertCode(t, codes.Unimplemented, err)
-	assert.Equal(t, "verify checks are not available yet", got.Message())
+	got := assertCode(t, codes.Unavailable, err)
+	assert.Equal(t, errinfo.ReasonStatusNotReady, reasonOf(got))
+
+	resp := h.get(t, "/api/v1/status:verify")
+	assert.Equal(t, http.StatusServiceUnavailable, resp.code)
 }
 
 func TestVerifyStatusError(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		code codes.Code
+		http int
+	}{
+		{"deadline", fmt.Errorf("collect: %w", context.DeadlineExceeded), codes.DeadlineExceeded, http.StatusGatewayTimeout},
+		{"canceled", fmt.Errorf("collect: %w", context.Canceled), codes.Canceled, 499},
+		{"other", errors.New("dial tcp 10.1.0.89:8500: connection refused"), codes.Internal, http.StatusInternalServerError},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			opts := testOptions()
+			opts.Verifier = fakeVerifier{err: tt.err}
+			h := startAPI(t, opts)
+
+			_, err := dcctlv1.NewStatusServiceClient(h.conn).VerifyStatus(callCtx(t), &dcctlv1.VerifyStatusRequest{})
+			got := assertCode(t, tt.code, err)
+			assert.NotContains(t, got.Message(), "collect")
+
+			resp := h.get(t, "/api/v1/status:verify")
+			assert.Equal(t, tt.http, resp.code)
+			assert.NotContains(t, resp.body, "10.1.0.89")
+		})
+	}
+}
+
+func TestVerifyStatusErrorIsLogged(t *testing.T) {
 	opts := testOptions()
 	opts.Verifier = fakeVerifier{err: errors.New("dial tcp 10.1.0.89:8500: connection refused")}
 	h := startAPI(t, opts)
 
 	_, err := dcctlv1.NewStatusServiceClient(h.conn).VerifyStatus(callCtx(t), &dcctlv1.VerifyStatusRequest{})
 	got := assertCode(t, codes.Internal, err)
-	assert.NotContains(t, got.Message(), "10.1.0.89")
-
-	resp := h.get(t, "/api/v1/status:verify")
-	assert.Equal(t, http.StatusInternalServerError, resp.code)
-	assert.NotContains(t, resp.body, "10.1.0.89")
+	assert.Equal(t, "verify checks cannot run", got.Message())
 	assert.True(t, h.logged("dial tcp 10.1.0.89:8500: connection refused"))
+}
+
+func TestRegisterNeedsVerifier(t *testing.T) {
+	opts := testOptions()
+	opts.Verifier = nil
+	opts.Log = logging.New(logging.WithProvider(logtest.NewRecorder()))
+
+	assert.EqualError(t, Register(t.Context(), nil, opts), "api: no verifier")
 }
 
 type fakeSnapshots struct{ snap *collect.Snapshot }

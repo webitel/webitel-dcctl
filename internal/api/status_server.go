@@ -4,9 +4,6 @@ import (
 	"context"
 	"time"
 
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-
 	"github.com/webitel/webitel-go-kit/pkg/logging"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
@@ -19,7 +16,7 @@ type StatusServer struct {
 
 	src     StatusSource
 	address string
-	// alarms and verifier are nil until something provides them.
+	// alarms is nil when nothing provides them.
 	alarms   Alarms
 	verifier Verifier
 	log      *logging.Logger
@@ -27,7 +24,7 @@ type StatusServer struct {
 }
 
 // NewStatusServer returns the StatusService of src. address is listen.peer of
-// this instance; alarms and verifier may be nil.
+// this instance; alarms may be nil.
 func NewStatusServer(src StatusSource, address string, alarms Alarms, verifier Verifier, log *logging.Logger) *StatusServer {
 	return &StatusServer{src: src, address: address, alarms: alarms, verifier: verifier, log: log, now: time.Now}
 }
@@ -53,15 +50,16 @@ func (s *StatusServer) GetStatus(ctx context.Context, _ *dcctlv1.GetStatusReques
 	return out, nil
 }
 
-// VerifyStatus runs the verify checks.
+// VerifyStatus runs the verify checks on what the verifier reads anew. Before
+// the first collection cycle it answers as GetStatus does.
 func (s *StatusServer) VerifyStatus(ctx context.Context, _ *dcctlv1.VerifyStatusRequest) (*dcctlv1.VerifyStatusResponse, error) {
-	if s.verifier == nil {
-		return nil, status.Error(codes.Unimplemented, "verify checks are not available yet")
+	if _, err := statusAt(s.src, s.now()); err != nil {
+		return nil, err
 	}
 
 	checks, err := s.verifier.Verify(ctx)
 	if err != nil {
-		return nil, rpcError(ctx, s.log, "verify checks failed", err)
+		return nil, rpcError(ctx, s.log, "verify checks cannot run", err)
 	}
 
 	return &dcctlv1.VerifyStatusResponse{Checks: checks}, nil

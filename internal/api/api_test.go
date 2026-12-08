@@ -46,13 +46,15 @@ type harness struct {
 	logs *logtest.Recorder
 }
 
-// testOptions are Options with the example status and nothing else.
+// testOptions are Options with the example status, a verifier without checks
+// and nothing else.
 func testOptions() Options {
 	return Options{
 		Address:    observerAddress,
 		Status:     fakeStatusSource{st: exampleStatus(), ok: true},
 		Operations: fakeOperations{},
 		Journal:    fakeJournal{resp: &dcctlv1.ListJournalEntriesResponse{}},
+		Verifier:   fakeVerifier{},
 	}
 }
 

@@ -9,6 +9,8 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/journal"
 	"github.com/webitel/webitel-dcctl/internal/operation"
+	"github.com/webitel/webitel-dcctl/internal/preflight"
+	"github.com/webitel/webitel-dcctl/internal/preflight/answer"
 	"github.com/webitel/webitel-dcctl/internal/status"
 )
 
@@ -84,6 +86,21 @@ type Verifier interface {
 	Verify(ctx context.Context) ([]*dcctlv1.Check, error)
 }
 
+// PreflightVerifier returns the verifier that runs the verify checks with p on
+// what p collects anew, as the last step of a switch does.
+func PreflightVerifier(p Preflight) Verifier { return preflightVerifier{p} }
+
+type preflightVerifier struct{ p Preflight }
+
+func (v preflightVerifier) Verify(ctx context.Context) ([]*dcctlv1.Check, error) {
+	res, err := v.p.Evaluate(ctx, preflight.Request{Action: preflight.Verify})
+	if err != nil {
+		return nil, err
+	}
+
+	return answer.Checks(res.Verdict.Checks)
+}
+
 // Operations reads the copies of dcctl/op; [*coord.OpStore] implements it.
 type Operations interface {
 	Read(ctx context.Context) (coord.OpView, error)
@@ -123,4 +140,5 @@ var (
 	_ Snapshots  = (*collect.Collector)(nil)
 	_ Operations = (*coord.OpStore)(nil)
 	_ Journal    = (*journal.Journal)(nil)
+	_ Preflight  = (*preflight.Runner)(nil)
 )

@@ -6,8 +6,9 @@
 //
 // Reads answer with the view of the instance that receives them, named in
 // observer; they are never forwarded to another instance. Status and
-// datacenters come from the last collection cycle, operations from the copies
-// of dcctl/op read on every request, and the journal from the KV of every
+// datacenters come from the last collection cycle, the verify checks from a
+// collection of their own on every request, operations from the copies of
+// dcctl/op read on every request, and the journal from the KV of every
 // datacenter that answers.
 package api
 
@@ -34,8 +35,7 @@ type Options struct {
 	Events  OperationEvents
 	Journal Journal
 	// Alarms may be nil: GetStatus then reports no alarms.
-	Alarms Alarms
-	// Verifier may be nil: VerifyStatus then answers Unimplemented.
+	Alarms   Alarms
 	Verifier Verifier
 	// UI is the UI build, nil to serve no UI.
 	UI fs.FS
@@ -54,6 +54,8 @@ func Register(ctx context.Context, rt *runtime.Runtime, opts Options) error {
 		return errors.New("api: no operations")
 	case opts.Journal == nil:
 		return errors.New("api: no journal")
+	case opts.Verifier == nil:
+		return errors.New("api: no verifier")
 	case opts.Log == nil:
 		return errors.New("api: no logger")
 	}
