@@ -64,6 +64,14 @@ func TestInitializeArbiter_succeeds(t *testing.T) {
 		view, err := w.coord.Read(t.Context())
 		require.NoError(t, err)
 		assert.Len(t, view.Effective.Voters, 3, "the arbiter votes")
+
+		arb := w.journal.write(op.GetName(), "initialize arbiter")
+		require.NotNil(t, arb, "the arbiter write is journaled")
+		assert.Equal(t, coord.ArbiterName, arb["voter"])
+		assert.Equal(t, string(coord.AlignWritten), arb["outcome"])
+		assert.Equal(t, float64(5), arb["generation"])
+		assert.Equal(t, true, arb["state_created"])
+		assert.Equal(t, float64(21), arb["lease_counter"])
 	})
 }
 

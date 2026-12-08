@@ -37,7 +37,7 @@
   "paths": {
     "/v1/arbiter:initialize": {
       "post": {
-        "summary": "Copies the dcctl state to an empty arbiter.",
+        "summary": "Copies the dcctl state to an empty arbiter. InitializeDatacenters fills\nthe arbiter configured at that time; this is for an arbiter added or\nreplaced later, or left empty by an abandoned initialization. Rejected\nwhile the arbiter holds a state.",
         "operationId": "InitializeArbiter",
         "responses": {
           "200": {
@@ -2032,7 +2032,7 @@
     },
     "/v1/datacenters:initialize": {
       "post": {
-        "summary": "Creates the initial dcctl state in every datacenter.",
+        "summary": "Creates the initial dcctl state and the lease of the active datacenter on\nevery voter: the Consul KV of every datacenter and, when one is\nconfigured, the arbiter. Once the operation succeeds every voter holds\nthe state. The arbiter is written after the state is committed on the Consul\nKVs; when that write fails the operation is interrupted with the state\nkept: resume it, or abandon it and call InitializeArbiter.",
         "operationId": "InitializeDatacenters",
         "responses": {
           "200": {

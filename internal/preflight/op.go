@@ -212,9 +212,9 @@ func (in *Input) initStateAbsent() check.Check {
 		}
 	}
 
-	// The arbiter is never written by init: one that holds a state from before, or may
-	// as it does not answer, would hold a record the KVs do not, above or beside the
-	// new one.
+	// Init gives the new record to the arbiter too, which must be empty for it: one that
+	// holds a state from before, or may as it does not answer, would hold a record the
+	// KVs do not, above or beside the new one.
 	switch a := in.Snapshot.Arbiter; {
 	case a == nil:
 	case !a.Reachable:

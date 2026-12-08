@@ -57,8 +57,11 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 export const getDatacenterService = () => {
 	/**
-	 * @summary Copies the dcctl state to an empty arbiter.
-	 */
+ * @summary Copies the dcctl state to an empty arbiter. InitializeDatacenters fills
+the arbiter configured at that time; this is for an arbiter added or
+replaced later, or left empty by an abandoned initialization. Rejected
+while the arbiter holds a state.
+ */
 	const initializeArbiter = (
 		webitelDcctlV1InitializeArbiterRequest: NonReadonly<WebitelDcctlV1InitializeArbiterRequest>,
 		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,
@@ -236,8 +239,13 @@ of that revision are lost.
 		);
 	};
 	/**
-	 * @summary Creates the initial dcctl state in every datacenter.
-	 */
+ * @summary Creates the initial dcctl state and the lease of the active datacenter on
+every voter: the Consul KV of every datacenter and, when one is
+configured, the arbiter. Once the operation succeeds every voter holds
+the state. The arbiter is written after the state is committed on the Consul
+KVs; when that write fails the operation is interrupted with the state
+kept: resume it, or abandon it and call InitializeArbiter.
+ */
 	const initializeDatacenters = (
 		webitelDcctlV1InitializeDatacentersRequest: NonReadonly<WebitelDcctlV1InitializeDatacentersRequest>,
 		options?: SecondParameter<typeof dcctlAxios<WebitelDcctlV1Operation>>,

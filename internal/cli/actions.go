@@ -133,7 +133,7 @@ func (o Options) resolveCommand() *cli.Command {
 func (o Options) initCommand() *cli.Command {
 	return o.action(actionSpec{
 		name:  "init",
-		usage: "Record the first state of the installation, with the active datacenter",
+		usage: "Record the first state of the installation, with the active datacenter, on every voter",
 		flags: []cli.Flag{&cli.StringFlag{Name: "active", Usage: "datacenter that is active now (required)"}},
 		before: func(c *cli.Context) error {
 			if err := noArgs(c); err != nil {
@@ -168,7 +168,7 @@ func (o Options) initCommand() *cli.Command {
 func (o Options) initArbiterCommand() *cli.Command {
 	return o.action(actionSpec{
 		name:   "init-arbiter",
-		usage:  "Record the state of the installation in the arbiter",
+		usage:  "Record the state of the installation in an empty arbiter, one added or replaced after init or left empty by an abandoned init",
 		before: noArgs,
 		plan: func(_ context.Context, _ *cli.Context, s *session) (plan, error) {
 			return plan{

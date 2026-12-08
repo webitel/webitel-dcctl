@@ -2,11 +2,14 @@ package scenario_test
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"testing"
 	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
@@ -82,21 +85,227 @@ func TestInitialize_createsState(t *testing.T) {
 
 		want := kv.State{Generation: 1, ActiveDatacenter: dcA, OpID: operationID(op), PatroniTimeline: 5}
 
-		for _, v := range w.voters[:2] {
+		for _, v := range w.voters {
 			assert.Equal(t, &want, v.stored(t), v.name)
-		}
 
-		assert.Nil(t, w.voters[2].stored(t), "the arbiter gets the state only from its own initialization")
-
-		for _, v := range w.voters[:2] {
 			l := v.lease(t)
 			require.NotNil(t, l, v.name)
-			assert.Equal(t, dcA, l.Holder)
+			assert.Equal(t, kv.Lease{Holder: dcA, Generation: 1, Counter: 1}, *l, v.name)
 		}
 
-		assert.Nil(t, w.voters[2].lease(t))
+		assert.Equal(t, w.voters[0].state(t), w.voters[2].state(t), "the arbiter holds the record of the KVs, updated_at too")
+		assert.Contains(t, op.GetSteps()[0].GetDetail(), "every voter holds generation 1")
+
+		view, err := w.coord.Read(t.Context())
+		require.NoError(t, err)
+		require.NotNil(t, view.Effective)
+		assert.Len(t, view.Effective.Voters, 3, "every voter votes for the record")
+		assert.True(t, view.Quorum)
+
+		for _, vs := range view.Voters {
+			assert.Equal(t, coord.StatusPresent, vs.Status, vs.Name)
+		}
+
+		assert.Equal(t, []any{dcA, dcB}, w.journal.write(op.GetName(), "initialize state")["accepted"])
+
+		arb := w.journal.write(op.GetName(), "initialize arbiter")
+		assert.Equal(t, coord.ArbiterName, arb["voter"])
+		assert.Equal(t, string(coord.AlignWritten), arb["outcome"])
+		assert.Equal(t, float64(1), arb["generation"])
+		assert.Equal(t, float64(1), arb["lease_counter"])
 		assert.True(t, w.lockFree())
 	})
+}
+
+// Without an arbiter only the KVs are written, as before.
+func TestInitialize_withoutArbiter(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newBlankWorld(t)
+		w.useVoters(w.voters[0], w.voters[1])
+
+		op, err := w.startPlan(w.initPlan(dcA))
+		require.NoError(t, err)
+
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
+		assert.Contains(t, op.GetSteps()[0].GetDetail(), "creating generation 1")
+
+		for _, v := range w.voters[:2] {
+			require.NotNil(t, v.stored(t), v.name)
+			require.NotNil(t, v.lease(t), v.name)
+		}
+
+		assert.Nil(t, w.journal.write(op.GetName(), "initialize arbiter"), "no arbiter, no arbiter write")
+	})
+}
+
+// The arbiter answers empty at the preflight, so a write to it that fails after the KVs
+// took the record is a race: the record stays committed and the operation is
+// interrupted. The resume gives the arbiter what it lacks; the abandon keeps the record
+// and leaves the arbiter to its own initialization.
+func TestInitialize_arbiterWriteFails(t *testing.T) {
+	tests := []struct {
+		name    string
+		err     error
+		outcome string
+	}{
+		{name: "refused", err: unreachable(), outcome: string(coord.AlignFailed)},
+		{name: "outcome unknown", err: fmt.Errorf("%w: connection reset", coord.ErrOutcomeUnknown), outcome: string(coord.AlignUnknown)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name+"/resume", func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				w, e, id := arbiterFailed(t, tt.err, tt.outcome)
+
+				if tt.outcome == string(coord.AlignUnknown) {
+					// The state had landed; the answer was lost.
+					w.voters[2].setState(t, w.voters[0].state(t))
+				}
+
+				w.voters[2].set(func(v *fakeVoter) { v.createErr = nil })
+
+				op := w.resume(e, id, operation.ResumeRequest{})
+
+				require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
+				assert.Equal(t, w.voters[0].state(t), w.voters[2].state(t))
+				assert.Equal(t, w.voters[0].lease(t), w.voters[2].lease(t), "the lease the resume took")
+			})
+		})
+
+		t.Run(tt.name+"/abandon", func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				w, e, id := arbiterFailed(t, tt.err, tt.outcome)
+
+				w.voters[2].set(func(v *fakeVoter) { v.createErr = nil })
+
+				held := w.voters[0].stored(t)
+
+				op, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: id, Etag: w.etag(id), Initiator: initiator})
+				require.NoError(t, err)
+				assert.Equal(t, dcctlv1.Operation_ABANDONED, op.GetState())
+				assert.Equal(t, held, w.voters[0].stored(t), "the committed record stays")
+				assert.Nil(t, w.voters[2].stored(t))
+
+				arb, err := e.Start(t.Context(), w.arbiterPlan())
+				require.NoError(t, err)
+
+				synctest.Wait()
+				require.Equal(t, dcctlv1.Operation_SUCCEEDED, w.op().GetState(), w.op().GetError().GetDetail())
+				assert.Equal(t, dcctlv1.Operation_INITIALIZE_ARBITER, arb.GetType())
+				assert.Equal(t, w.voters[0].state(t), w.voters[2].state(t), "the arbiter initialized on its own")
+			})
+		})
+	}
+}
+
+// arbiterFailed runs an initialization on a blank world whose arbiter fails its creates
+// with err, journaled as outcome, and returns the world, its engine and the operation,
+// interrupted with the record committed on the KVs.
+func arbiterFailed(t *testing.T, err error, outcome string) (*world, *operation.Engine, string) {
+	t.Helper()
+
+	w := newBlankWorld(t)
+	e := w.engine()
+	stop := start(t, e)
+
+	t.Cleanup(stop)
+	synctest.Wait()
+
+	w.voters[2].set(func(v *fakeVoter) { v.createErr = err })
+
+	first, err := e.Start(t.Context(), w.initPlan(dcA))
+	require.NoError(t, err)
+
+	synctest.Wait()
+
+	op := w.op()
+	require.Equal(t, dcctlv1.Operation_INTERRUPTED, op.GetState(), op.GetError().GetDetail())
+	assert.Contains(t, op.GetError().GetDetail(), "generation 1 is committed on the Consul KVs, but the arbiter is not initialized")
+
+	for _, v := range w.voters[:2] {
+		require.NotNil(t, v.stored(t), v.name)
+	}
+
+	assert.Nil(t, w.voters[2].stored(t))
+	assert.Equal(t, outcome, w.journal.write(op.GetName(), "initialize arbiter")["outcome"])
+
+	return w, e, operationID(first)
+}
+
+// An arbiter the initialization filled holds the state: its own initialization is
+// refused.
+func TestInitialize_arbiterInitRefusedAfter(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newBlankWorld(t)
+
+		op, err := w.startPlan(w.initPlan(dcA))
+		require.NoError(t, err)
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
+
+		_, err = w.startPlan(w.arbiterPlan())
+		require.Equal(t, errinfo.ReasonPreflightFailed, errinfo.ReasonOf(err), "%v", err)
+		assert.Equal(t, []string{string(check.ArbiterEmpty)}, failedChecks(t, err))
+	})
+}
+
+// An arbiter that shows records from before only once its state is created, as a store
+// with a lease left from an old installation does, refuses its lease after the KVs
+// committed: the operation is interrupted, telling to clear its data_dir; the resume
+// then initializes it.
+func TestInitialize_arbiterHoldsRecordsFromBefore(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newBlankWorld(t)
+
+		old, err := json.Marshal(kv.Lease{Holder: dcB, Generation: 7, Counter: 40})
+		require.NoError(t, err)
+
+		w.voters[2].set(func(v *fakeVoter) { v.store(coord.KeyLease, old) })
+
+		e := w.engine()
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		first, err := e.Start(t.Context(), w.initPlan(dcA))
+		require.NoError(t, err)
+
+		synctest.Wait()
+
+		op := w.op()
+		require.Equal(t, dcctlv1.Operation_INTERRUPTED, op.GetState(), op.GetError().GetDetail())
+		assert.Contains(t, op.GetError().GetDetail(), "the arbiter holds records from before")
+		assert.Contains(t, op.GetError().GetDetail(), "clear the data_dir of the arbiter, then resume")
+
+		w.voters[2].set(func(v *fakeVoter) { clear(v.entries) })
+
+		op = w.resume(e, operationID(first), operation.ResumeRequest{})
+
+		require.Equal(t, dcctlv1.Operation_SUCCEEDED, op.GetState(), op.GetError().GetDetail())
+		assert.Equal(t, w.voters[0].state(t), w.voters[2].state(t))
+		assert.Equal(t, w.voters[0].lease(t), w.voters[2].lease(t))
+	})
+}
+
+// failedChecks returns the IDs of the checks the refusal err names.
+func failedChecks(t *testing.T, err error) []string {
+	t.Helper()
+
+	st, ok := errinfo.Status(err)
+	require.True(t, ok, "%v", err)
+
+	var out []string
+
+	for _, d := range st.Details() {
+		if pf, ok := d.(*errdetails.PreconditionFailure); ok {
+			for _, v := range pf.GetViolations() {
+				out = append(out, v.GetSubject())
+			}
+		}
+	}
+
+	return out
 }
 
 // The step reads where the primary runs again: it is not created while the cluster of
@@ -461,4 +670,20 @@ func TestInitializePlan(t *testing.T) {
 
 	_, err = scenario.NewInitialize(scenario.Deps{}, config.ProfileWarmStandby)
 	require.Error(t, err)
+}
+
+// write returns the parameters of the journal entry of the write action of op, nil when
+// there is none.
+func (f *fakeJournal) write(op, action string) map[string]any {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	for _, e := range f.entries {
+		params := e.GetParams().AsMap()
+		if e.GetOperation() == op && params["event"] == "write" && params["write"] == action {
+			return params
+		}
+	}
+
+	return nil
 }

@@ -21,13 +21,14 @@ var ErrInitialized = errors.New("state is initialized")
 // It is refused with [ErrInitialized] unless every KV answers without the key
 // and the arbiter, when there is one, answers without a state: an arbiter
 // that does not answer may hold a record from before, which would sit above
-// or beside the new one once it is back. The arbiter is never written, only
-// its own initialization fills it. A KV that holds s written by
-// the same operation, as after an earlier run, counts as accepted; one that
-// holds it with another payload refuses it ([ErrBaseChanged]), as two payloads
-// of one revision would split the record. Each write is a create, so a key
-// that appears meanwhile is not written over. The result tells whether the
-// record is committed, as [Coordinator.Advance] does.
+// or beside the new one once it is back. The arbiter is not written here: it
+// gets the record from [Coordinator.InitializeArbiter] once the KVs hold it. A
+// KV that holds s written by the same operation, as after an earlier run,
+// counts as accepted; one that holds it with another payload refuses it
+// ([ErrBaseChanged]), as two payloads of one revision would split the
+// record. Each write is a create, so a key that appears meanwhile is not
+// written over. The result tells whether the record is committed, as
+// [Coordinator.Advance] does.
 //
 // updated_at of s is replaced with the time of the write.
 func (c *Coordinator) Initialize(ctx context.Context, s kv.State) (WriteResult, error) {

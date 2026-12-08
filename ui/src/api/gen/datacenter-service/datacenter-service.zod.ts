@@ -8,7 +8,10 @@
 import * as zod from 'zod';
 
 /**
- * @summary Copies the dcctl state to an empty arbiter.
+ * @summary Copies the dcctl state to an empty arbiter. InitializeDatacenters fills
+the arbiter configured at that time; this is for an arbiter added or
+replaced later, or left empty by an abandoned initialization. Rejected
+while the arbiter holds a state.
  */
 export const initializeArbiterBodyConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const initializeArbiterBodyConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
@@ -26583,7 +26586,12 @@ export const ChooseStateRecordResponse = zod
 	);
 
 /**
- * @summary Creates the initial dcctl state in every datacenter.
+ * @summary Creates the initial dcctl state and the lease of the active datacenter on
+every voter: the Consul KV of every datacenter and, when one is
+configured, the arbiter. Once the operation succeeds every voter holds
+the state. The arbiter is written after the state is committed on the Consul
+KVs; when that write fails the operation is interrupted with the state
+kept: resume it, or abandon it and call InitializeArbiter.
  */
 export const initializeDatacentersBodyConfirmationDiscardedRecordsItemVotersItemTypeDefault = `TYPE_UNSPECIFIED`;
 export const initializeDatacentersBodyConfirmationLostVotersItemTypeDefault = `TYPE_UNSPECIFIED`;

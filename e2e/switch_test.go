@@ -37,9 +37,10 @@ func TestSwitchWarmStandby(t *testing.T) {
 
 func dcName(dc *datacenter) string { return "datacenters/" + dc.name }
 
-// initialize creates the state with active as the active datacenter, gives it to the
-// arbiter and returns its generation once every voter holds it, as every instance of
-// apis shows. The actions go to the first one.
+// initialize creates the state with active as the active datacenter and returns its
+// generation once every voter, the arbiter included, holds it, as every instance of apis
+// shows. The actions go to the first one, which then refuses to initialize the arbiter
+// again.
 func (tp *topology) initialize(t *testing.T, apis []*dcctlAPI, active *datacenter) int64 {
 	t.Helper()
 
@@ -50,12 +51,6 @@ func (tp *topology) initialize(t *testing.T, apis []*dcctlAPI, active *datacente
 		return api.datacenters.InitializeDatacenters(ctx, init)
 	}))
 
-	arb := &dcctlv1.InitializeArbiterRequest{RequestId: uuid.NewString()}
-
-	waitOperation(t, api, startOperation(t, func(ctx context.Context) (*dcctlv1.Operation, error) {
-		return api.datacenters.InitializeArbiter(ctx, arb)
-	}))
-
 	var standby []*datacenter
 
 	for _, dc := range tp.dcs {
@@ -64,7 +59,24 @@ func (tp *topology) initialize(t *testing.T, apis []*dcctlAPI, active *datacente
 		}
 	}
 
-	return tp.waitRoles(t, apis, active, standby...).GetGeneration()
+	st := tp.waitRoles(t, apis, active, standby...)
+
+	voters := int32(len(tp.dcs) + 1)
+	assert.Equal(t, voters, st.GetQuorum().GetReachableCount(), "every voter votes")
+	assert.Equal(t, voters, st.GetQuorum().GetTotalCount())
+
+	for _, a := range st.GetAlarms() {
+		assert.NotEqual(t, dcctlv1.Status_Alarm_ARBITER_UNINITIALIZED.String(), a.GetType().String(), "alarm: %s", a.GetDetail())
+	}
+
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+
+	_, err := api.datacenters.InitializeArbiter(ctx, &dcctlv1.InitializeArbiterRequest{ValidateOnly: true})
+	require.Error(t, err, "the arbiter holds the state already")
+	assert.Contains(t, violations(err), "arbiter.empty")
+
+	return st.GetGeneration()
 }
 
 // startOperation calls start until the operation starts. The first calls may fail the

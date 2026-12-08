@@ -14,9 +14,11 @@ import (
 
 // InitializeArbiter gives a new or replaced arbiter, one with an empty store, the
 // dcctl/state every KV holds and the current lease, see
-// [coord.Coordinator.InitializeArbiter]. An arbiter that holds another state is never
-// written over: it is cleared by hand first. It is an action of warm_standby, the only
-// profile with an arbiter.
+// [coord.Coordinator.InitializeArbiter]. [Initialize] fills the arbiter configured at
+// that time; this action is for one added or replaced later, or left empty by an
+// abandoned initialization. An arbiter that holds another state is never written over:
+// it is cleared by hand first. It is an action of warm_standby, the only profile with
+// an arbiter.
 type InitializeArbiter struct {
 	core
 }
@@ -81,18 +83,12 @@ func (a *InitializeArbiter) steps() []operation.Step {
 // An arbiter that holds both already, as after an earlier run, needs nothing.
 func (a *InitializeArbiter) initialize() operation.StepFunc {
 	return func(ctx context.Context, x *operation.Exec) error {
-		if err := x.Guard(ctx); err != nil {
-			return err
-		}
-
-		res, err := a.d.Coordinator.InitializeArbiter(ctx)
+		res, err := x.InitializeArbiter(ctx)
 		if err != nil {
 			return fmt.Errorf("arbiter is not initialized: %w", err)
 		}
 
-		s, l := res.State, res.Lease
-		detail := fmt.Sprintf("arbiter has generation %d of %s at revision %d and a lease of %s at generation %d, counter %d",
-			s.Generation, s.ActiveDatacenter, s.Revision, l.Holder, l.Generation, l.Counter)
+		detail := arbiterDetail(res)
 
 		if !res.StateCreated && !res.LeaseCreated && !x.Resumed() {
 			x.Skip("the arbiter was initialized already: " + detail)
@@ -104,4 +100,12 @@ func (a *InitializeArbiter) initialize() operation.StepFunc {
 
 		return nil
 	}
+}
+
+// arbiterDetail tells what the arbiter holds after res.
+func arbiterDetail(res coord.ArbiterInit) string {
+	s, l := res.State, res.Lease
+
+	return fmt.Sprintf("arbiter has generation %d of %s at revision %d and a lease of %s at generation %d, counter %d",
+		s.Generation, s.ActiveDatacenter, s.Revision, l.Holder, l.Generation, l.Counter)
 }
