@@ -213,7 +213,7 @@ func (e *Engine) revert(ctx context.Context, op *dcctlv1.Operation, req AbandonR
 		return nil, err
 	}
 
-	if !holdsWrittenBy(view, to) {
+	if !coord.HoldsWrittenBy(view, to) {
 		return map[string]any{"generation": to.Generation, "held": false}, nil
 	}
 
@@ -291,20 +291,6 @@ func committedRecord(view coord.View, to kv.State) bool {
 	}
 
 	return slices.ContainsFunc(view.Conflict, func(r coord.Record) bool { return coord.KeyOf(r.State) == coord.KeyOf(to) })
-}
-
-// holdsWrittenBy reports whether a voter holds the record of to written by its
-// operation.
-func holdsWrittenBy(view coord.View, to kv.State) bool {
-	for _, vs := range view.Voters {
-		s := vs.State
-		if vs.Status == coord.StatusPresent && s.Generation == to.Generation &&
-			s.ActiveDatacenter == to.ActiveDatacenter && s.OpID == to.OpID {
-			return true
-		}
-	}
-
-	return false
 }
 
 // recordOf returns the record of generation that voters hold: the effective

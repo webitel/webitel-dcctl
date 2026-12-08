@@ -790,8 +790,37 @@ func TestOpGenerationDetermined(t *testing.T) {
 	taken := state(6, dcB)
 	taken.OpID = "op-2"
 
+	withSteps := func(gen dcctlv1.Operation_Step_State) *dcctlv1.Operation {
+		o := proto.Clone(op).(*dcctlv1.Operation)
+		o.Steps = []*dcctlv1.Operation_Step{
+			step(dcctlv1.Operation_Step_PATRONI_DEMOTE, dcctlv1.Operation_Step_SUCCEEDED, false),
+			step(dcctlv1.Operation_Step_GENERATION, gen, true),
+		}
+
+		return o
+	}
+
+	other := taken
+	other.OpID = "op-1"
+
+	held := func(s *collect.Snapshot) { s.Voters[1].KV.Data.State = entry(kv.StateKey, taken) }
+	heldUndetermined := func(s *collect.Snapshot) {
+		held(s)
+		s.Voters[0].KV = down[collect.KV]()
+	}
+
 	runCases(t, (*Input).opGenerationDetermined, []caseOf{
 		{name: "not_written", snap: withOp(op, nil), action: Abandon, params: p, want: check.Pass},
+		{name: "pending_no_holder", snap: withOp(withSteps(dcctlv1.Operation_Step_PENDING), nil), action: Abandon, params: p, want: check.Pass},
+		{name: "pending_holder_visible", snap: withOp(withSteps(dcctlv1.Operation_Step_PENDING), held), action: Abandon, params: p, want: check.Pass},
+		{name: "pending_undetermined_holder", snap: withOp(withSteps(dcctlv1.Operation_Step_PENDING), heldUndetermined), action: Abandon, params: p, want: check.Fail},
+		{name: "running_undetermined_holder", snap: withOp(withSteps(dcctlv1.Operation_Step_RUNNING), heldUndetermined), action: Abandon, params: p, want: check.Fail},
+		{name: "succeeded_undetermined_holder", snap: withOp(withSteps(dcctlv1.Operation_Step_SUCCEEDED), heldUndetermined), action: Abandon, params: p, want: check.Fail},
+		{name: "running_no_holder", snap: withOp(withSteps(dcctlv1.Operation_Step_RUNNING), nil), action: Abandon, params: p, want: check.Pass},
+		{name: "holder_of_another_operation", snap: withOp(withSteps(dcctlv1.Operation_Step_PENDING), func(s *collect.Snapshot) {
+			s.Voters[1].KV.Data.State = entry(kv.StateKey, other)
+			s.Voters[0].KV = down[collect.KV]()
+		}), action: Abandon, params: p, want: check.Pass},
 		{name: "uncommitted", snap: withOp(op, func(s *collect.Snapshot) {
 			s.Voters[1].KV.Data.State = entry(kv.StateKey, taken)
 		}), action: Abandon, params: p, want: check.Pass},
@@ -805,43 +834,18 @@ func TestOpGenerationDetermined(t *testing.T) {
 		},
 	})
 
-	c := newInput(withOp(op, func(s *collect.Snapshot) {
+	c := newInput(withOp(withSteps(dcctlv1.Operation_Step_PENDING), func(s *collect.Snapshot) {
+		s.Voters[1].KV.Data.State = entry(kv.StateKey, other)
+	})(t), Abandon, p).opGenerationDetermined()
+	assert.Contains(t, c.Detail, "reverts nothing")
+
+	c = newInput(withOp(op, func(s *collect.Snapshot) {
 		s.Voters[1].KV.Data.State = entry(kv.StateKey, taken)
 		s.Voters[0].KV = down[collect.KV]()
 	})(t), Abandon, p).opGenerationDetermined()
 	assert.Equal(t, check.Confirm, c.Effect)
 	assert.Equal(t, check.ConfirmIsolation, c.Confirmation)
 	assert.Equal(t, check.Allowed, check.Decide([]check.Check{c}, check.Confirmations{Isolation: true}).Outcome)
-}
-
-// A switch whose GENERATION step never started wrote no generation: the abandon
-// says so instead of that the generation can be reverted.
-func TestGenerationDetermined_generationStep(t *testing.T) {
-	voters := coord.Evaluate([]coord.VoterState{{Name: dcA, Kind: coord.KindKV, Status: coord.StatusUnreachable, Err: errDown}})
-
-	tests := []struct {
-		name   string
-		step   dcctlv1.Operation_Step_State
-		reason string
-		want   check.Result
-	}{
-		{name: "pending", step: dcctlv1.Operation_Step_PENDING, reason: "abandoned without reverting", want: check.Pass},
-		{name: "failed", step: dcctlv1.Operation_Step_FAILED, reason: "can be reverted", want: check.Pass},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			op := opWithSteps(dcctlv1.Operation_INTERRUPTED,
-				step(dcctlv1.Operation_Step_PATRONI_DEMOTE, dcctlv1.Operation_Step_SUCCEEDED, false),
-				step(dcctlv1.Operation_Step_GENERATION, tt.step, true),
-			)
-			op.PreviousGeneration, op.NewGeneration = 1, 2
-
-			c := GenerationDetermined(op, voters)
-			assert.Equal(t, tt.want, c.Result, c.Detail)
-			assert.Contains(t, c.Detail, tt.reason)
-		})
-	}
 }
 
 // A copy of dcctl/op that was not read may hold a newer change of the operation, which

@@ -296,6 +296,34 @@ func TestAbandonUndeterminedNeedsConfirmation(t *testing.T) {
 	})
 }
 
+// A copy of the operation that was not updated shows its GENERATION step as pending
+// while a voter holds the generation: the abandon still asks for the isolation.
+func TestAbandonPendingGenerationStepWithHolderNeedsConfirmation(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+
+		op := interruptedOp("op1", 4)
+		op.Steps = append(op.Steps, &dcctlv1.Operation_Step{Index: 3, Type: dcctlv1.Operation_Step_GENERATION, State: pending})
+		w.setOp(op)
+
+		w.voters[1].setUnreachable()
+		w.voters[2] = newVoter(t, coord.ArbiterName, coord.KindArbiter,
+			kv.State{Generation: 6, ActiveDatacenter: "dc_b", OpID: "op1"})
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}})
+		require.ErrorIs(t, err, coord.ErrConfirmationRequired)
+		assert.Equal(t, "CONFIRMATION_REQUIRED", reasonOf(err))
+		assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op("dc_a").GetState())
+	})
+}
+
 func TestAbandonRefusesNotInterrupted(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := newWorld(t)

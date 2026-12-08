@@ -433,7 +433,9 @@ func NeverReverted(t dcctlv1.Operation_Type) bool {
 
 // GenerationDetermined is op.generation_determined of op on view: abandoning op
 // reverts its new generation, which needs [check.ConfirmIsolation] when voters that
-// do not answer may hold it. The revert decides it again under the lock.
+// do not answer may hold it. The step states do not tell whether it was written: the
+// voters do, and with no holder among those that answer the abandon reverts nothing.
+// The revert decides it again under the lock.
 //
 // What the operations of [NeverReverted] wrote is never reverted, see [Abandonable].
 func GenerationDetermined(op *dcctlv1.Operation, view coord.View) check.Check {
@@ -450,12 +452,9 @@ func GenerationDetermined(op *dcctlv1.Operation, view coord.View) check.Check {
 	to := writtenBy(op)
 	facts := map[string]any{"generation": to.Generation, "active_datacenter": to.ActiveDatacenter}
 
-	// a step that did not start left no voter with the generation
-	if i := slices.IndexFunc(op.GetSteps(), func(st *dcctlv1.Operation_Step) bool {
-		return st.GetType() == dcctlv1.Operation_Step_GENERATION
-	}); i >= 0 && op.GetSteps()[i].GetState() == dcctlv1.Operation_Step_PENDING {
-		return c.pass(fmt.Sprintf("the operation did not write generation %d of %s; it is abandoned without reverting",
-			to.Generation, to.ActiveDatacenter), facts)
+	if !coord.HoldsWrittenBy(view, to) {
+		return c.pass(fmt.Sprintf("no voter that answers holds generation %d of %s written by the operation; "+
+			"the abandon reverts nothing", to.Generation, to.ActiveDatacenter), facts)
 	}
 
 	if coord.RevertNeedsConfirmation(view, to) {

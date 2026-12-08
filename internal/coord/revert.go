@@ -124,6 +124,20 @@ func (c *Coordinator) Revert(ctx context.Context, from, to kv.State, opts Revert
 	return out, nil
 }
 
+// HoldsWrittenBy reports whether a voter that answers holds the record of to
+// written by its operation: what [Coordinator.Revert] reverts.
+func HoldsWrittenBy(view View, to kv.State) bool {
+	for _, vs := range view.Voters {
+		s := vs.State
+		if vs.Status == StatusPresent && s.Generation == to.Generation &&
+			s.ActiveDatacenter == to.ActiveDatacenter && s.OpID == to.OpID {
+			return true
+		}
+	}
+
+	return false
+}
+
 // RevertNeedsConfirmation reports whether [Coordinator.Revert] of to on the
 // voters of view needs [RevertOptions.ConfirmUndetermined]: the record of to
 // is undetermined, or uncommitted while the voters that may hold any record
