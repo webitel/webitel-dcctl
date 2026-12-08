@@ -584,9 +584,10 @@ func newScenarios(cfg *config.Serve, d operationDeps, verifier *preflight.Runner
 	}, nil
 }
 
-// keepLease renews the lease of this datacenter while the effective state names it.
+// keepLease renews the lease of this datacenter while the effective state names it,
+// with fencing set: serve always runs it.
 func keepLease(ctx context.Context, cfg *config.Serve, c *coord.Coordinator) {
-	if err := c.KeepLease(ctx, cfg.Datacenter, cfg.Coordination.LeasePeriod, false); err != nil {
+	if err := c.KeepLease(ctx, cfg.Datacenter, cfg.Coordination.LeasePeriod, true); err != nil {
 		logging.New(logging.WithComponent("dcctl.coord")).ErrorCtx(ctx, "lease is not renewed", logging.Err(err))
 	}
 }

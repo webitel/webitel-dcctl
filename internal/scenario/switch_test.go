@@ -137,6 +137,7 @@ func TestSwitch_succeeds(t *testing.T) {
 			require.NotNil(t, l, v.name)
 			assert.Equal(t, dcB, l.Holder)
 			assert.Equal(t, int64(6), l.Generation)
+			assert.True(t, l.Fencing, "fencing of the lease")
 		}
 
 		assert.Equal(t, 1, w.verifier.calls)

@@ -90,7 +90,7 @@ func TestInitialize_createsState(t *testing.T) {
 
 			l := v.lease(t)
 			require.NotNil(t, l, v.name)
-			assert.Equal(t, kv.Lease{Holder: dcA, Generation: 1, Counter: 1}, *l, v.name)
+			assert.Equal(t, kv.Lease{Holder: dcA, Generation: 1, Counter: 1, Fencing: true}, *l, v.name)
 		}
 
 		assert.Equal(t, w.voters[0].state(t), w.voters[2].state(t), "the arbiter holds the record of the KVs, updated_at too")

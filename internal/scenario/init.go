@@ -117,7 +117,7 @@ func (n *Initialize) create(dc string) operation.StepFunc {
 			}
 		}
 
-		err = x.AcquireLease(ctx, coord.LeaseHolder{Datacenter: dc, Generation: 1})
+		err = x.AcquireLease(ctx, leaseHolder(dc, 1))
 
 		switch {
 		case err == nil:
