@@ -11,7 +11,7 @@ PROTO_IMAGE := build/dcctl.binpb
 # Git ref the breaking check compares with, for example origin/main in CI.
 BREAKING_AGAINST ?= main
 
-.PHONY: proto proto-lint proto-check proto-breaking lint test
+.PHONY: proto proto-lint proto-check proto-breaking lint test e2e
 
 ## proto: format the proto files and regenerate gen/ and api/, dropping outputs of removed files
 proto:
@@ -50,3 +50,9 @@ lint: proto-lint
 ## test: Go tests with the race detector
 test:
 	go test -race ./...
+
+## e2e: end-to-end tests in Docker, see the doc of package e2e; with OrbStack run
+##   DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock make e2e
+# Ryuk is off: its port is open on every interface and removes containers by label.
+e2e:
+	TESTCONTAINERS_RYUK_DISABLED=true go test -race -count=1 -timeout 15m ./e2e/

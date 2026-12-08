@@ -1,0 +1,243 @@
+package e2e
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/encoding/protojson"
+
+	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
+)
+
+// statusWait bounds how long the status and the journal take to show a change.
+const statusWait = time.Minute
+
+// TestSwitchWarmStandby switches the active datacenter of warm_standby to the standby
+// one and back through the API of a dcctl instance, on real Consul, Patroni, Nomad and
+// arbiter.
+func TestSwitchWarmStandby(t *testing.T) {
+	tp := newTopology(t, "dc_a", "dc_b")
+	tp.up(t)
+
+	a, b := tp.dcs[0], tp.dcs[1]
+	apis := []*dcctlAPI{tp.api(t, a), tp.api(t, b)}
+
+	gen := tp.initialize(t, apis, a)
+
+	tp.switchTo(t, apis, a, b, gen)
+	tp.switchTo(t, apis, b, a, gen+1)
+}
+
+func dcName(dc *datacenter) string { return "datacenters/" + dc.name }
+
+// initialize creates the state with active as the active datacenter, gives it to the
+// arbiter and returns its generation once every voter holds it, as every instance of
+// apis shows. The actions go to the first one.
+func (tp *topology) initialize(t *testing.T, apis []*dcctlAPI, active *datacenter) int64 {
+	t.Helper()
+
+	api := apis[0]
+	init := &dcctlv1.InitializeDatacentersRequest{ActiveDatacenter: dcName(active), RequestId: uuid.NewString()}
+
+	waitOperation(t, api, startOperation(t, func(ctx context.Context) (*dcctlv1.Operation, error) {
+		return api.datacenters.InitializeDatacenters(ctx, init)
+	}))
+
+	arb := &dcctlv1.InitializeArbiterRequest{RequestId: uuid.NewString()}
+
+	waitOperation(t, api, startOperation(t, func(ctx context.Context) (*dcctlv1.Operation, error) {
+		return api.datacenters.InitializeArbiter(ctx, arb)
+	}))
+
+	var standby []*datacenter
+
+	for _, dc := range tp.dcs {
+		if dc != active {
+			standby = append(standby, dc)
+		}
+	}
+
+	return tp.waitRoles(t, apis, active, standby...).GetGeneration()
+}
+
+// startOperation calls start until the operation starts. The first calls may fail the
+// preflight while the instances still collect what they need, so start must send one
+// request, with a request_id when it starts an operation, which a repeated call
+// replays.
+func startOperation(t *testing.T, start func(context.Context) (*dcctlv1.Operation, error)) *dcctlv1.Operation {
+	t.Helper()
+
+	var op *dcctlv1.Operation
+
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		defer cancel()
+
+		got, err := start(ctx)
+		if assert.NoError(c, err, "%s", violations(err)) {
+			op = got
+		}
+	}, within(t, statusWait), time.Second)
+
+	if op.GetName() != "" {
+		t.Logf("%s %s started", op.GetType(), op.GetName())
+	}
+
+	return op
+}
+
+// violations returns the failed preconditions err carries, as a refused preflight does.
+func violations(err error) string {
+	var out []string
+
+	for _, d := range status.Convert(err).Details() {
+		if pf, ok := d.(*errdetails.PreconditionFailure); ok {
+			for _, v := range pf.GetViolations() {
+				out = append(out, v.GetSubject()+": "+v.GetDescription())
+			}
+		}
+	}
+
+	return strings.Join(out, "; ")
+}
+
+// waitRoles waits until every instance of apis shows active as the active datacenter
+// and standby as standby ones, every voter answering with the same valid record, and
+// returns the status of the last instance.
+func (tp *topology) waitRoles(t *testing.T, apis []*dcctlAPI, active *datacenter, standby ...*datacenter) *dcctlv1.Status {
+	t.Helper()
+
+	var last *dcctlv1.Status
+
+	for _, api := range apis {
+		last = waitStatus(t, api, statusWait, func(c *assert.CollectT, st *dcctlv1.Status) {
+			assert.True(c, st.GetInitialized(), "initialized")
+			assert.Equal(c, dcName(active), st.GetActiveDatacenter(), "active datacenter")
+
+			states := make(map[string]dcctlv1.Datacenter_State, len(st.GetDatacenters()))
+			for _, d := range st.GetDatacenters() {
+				states[d.GetName()] = d.GetState()
+			}
+
+			assert.Equal(c, dcctlv1.Datacenter_ACTIVE.String(), states[dcName(active)].String(), "state of %s", active.name)
+
+			for _, dc := range standby {
+				assert.Equal(c, dcctlv1.Datacenter_STANDBY.String(), states[dcName(dc)].String(), "state of %s", dc.name)
+			}
+
+			assert.Len(c, st.GetVoters(), len(tp.dcs)+1, "a voter per datacenter and the arbiter")
+
+			for _, v := range st.GetVoters() {
+				assert.True(c, v.GetReachable() && v.GetValid(), "voter %s %s answers with a valid record", v.GetType(), v.GetDatacenter())
+				assert.Equal(c, st.GetGeneration(), v.GetGeneration(), "generation of voter %s %s", v.GetType(), v.GetDatacenter())
+				assert.Equal(c, dcName(active), v.GetActiveDatacenter(), "active datacenter of voter %s %s", v.GetType(), v.GetDatacenter())
+			}
+		})
+	}
+
+	return last
+}
+
+// switchTo switches from the active datacenter from, at generation gen, to the standby
+// datacenter to, through the first instance of apis. It checks that a row written on
+// from before is on to after, and Patroni, Nomad, the status of every instance and the
+// journal.
+func (tp *topology) switchTo(t *testing.T, apis []*dcctlAPI, from, to *datacenter, gen int64) {
+	t.Helper()
+	t.Logf("switch from %s to %s", from.name, to.name)
+
+	api := apis[0]
+	before := tp.waitRole(t, from, roleOf(patroniPrimary))
+
+	marker := uuid.NewString()
+	psql(t, from, "CREATE TABLE IF NOT EXISTS e2e_marker (v text PRIMARY KEY); INSERT INTO e2e_marker VALUES ('"+marker+"')")
+
+	preview := startOperation(t, func(ctx context.Context) (*dcctlv1.Operation, error) {
+		return api.datacenters.SwitchDatacenter(ctx, &dcctlv1.SwitchDatacenterRequest{Name: dcName(to), ValidateOnly: true})
+	})
+	require.Empty(t, preview.GetName(), "validate_only starts nothing")
+	require.NotEmpty(t, preview.GetSteps(), "the preview has the plan")
+
+	for _, c := range preview.GetChecks() {
+		assert.NotEqual(t, dcctlv1.Check_FAIL.String(), c.GetResult().String(), "check %s: %s", c.GetId(), c.GetDetail())
+	}
+
+	req := &dcctlv1.SwitchDatacenterRequest{Name: dcName(to), RequestId: uuid.NewString()}
+	op := waitOperation(t, api, startOperation(t, func(ctx context.Context) (*dcctlv1.Operation, error) {
+		return api.datacenters.SwitchDatacenter(ctx, req)
+	}))
+	assert.Equal(t, gen, op.GetPreviousGeneration())
+	assert.Equal(t, gen+1, op.GetNewGeneration())
+
+	for _, st := range op.GetSteps() {
+		assert.Equal(t, dcctlv1.Operation_Step_SUCCEEDED.String(), st.GetState().String(),
+			"step %d %s %s: %s", st.GetIndex(), st.GetType(), st.GetDatacenter(), st.GetDetail())
+	}
+
+	after := tp.waitRole(t, to, roleOf(patroniPrimary))
+	assert.Equal(t, before.Timeline+1, after.Timeline, "the promotion starts a new timeline")
+	tp.waitRole(t, from, standbyOf(to))
+	assert.Equal(t, "1", psql(t, to, "SELECT count(*) FROM e2e_marker WHERE v = '"+marker+"'"), "the row written on %s", from.name)
+
+	checkApps(t, from, to)
+
+	st := tp.waitRoles(t, apis, to, from)
+	assert.Equal(t, gen+1, st.GetGeneration())
+	assert.Equal(t, dcName(to), st.GetEffectiveRecord().GetActiveDatacenter())
+	assert.Equal(t, gen+1, st.GetEffectiveRecord().GetGeneration())
+
+	checkJournal(t, api, op)
+}
+
+// checkApps requires the managed job stopped in from and running in to.
+func checkApps(t *testing.T, from, to *datacenter) {
+	t.Helper()
+
+	stopped, err := jobOf(t.Context(), from, appJobID)
+	require.NoError(t, err)
+	assert.True(t, stopped.stop, "%s is stopped in %s", appJobID, from.name)
+	assert.Zero(t, stopped.running, "running allocations of %s in %s", appJobID, from.name)
+
+	running, err := jobOf(t.Context(), to, appJobID)
+	require.NoError(t, err)
+	assert.False(t, running.stop, "%s is started in %s", appJobID, to.name)
+	assert.Positive(t, running.running, "running allocations of %s in %s", appJobID, to.name)
+}
+
+// checkJournal waits for the start and the successful end of op in the journal: the end
+// is journaled after the operation is saved as ended.
+func checkJournal(t *testing.T, api *dcctlAPI, op *dcctlv1.Operation) {
+	t.Helper()
+
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		resp, err := api.journal.ListJournalEntries(t.Context(), &dcctlv1.ListJournalEntriesRequest{
+			PageSize: 500,
+			Filter:   `type = "OPERATION" AND operation = "` + op.GetName() + `"`,
+		})
+		if !assert.NoError(c, err) {
+			return
+		}
+
+		events := make(map[string]*dcctlv1.JournalEntry)
+
+		for _, e := range resp.GetJournalEntries() {
+			assert.Equal(c, op.GetName(), e.GetOperation(), "operation of %s", e.GetName())
+			events[e.GetParams().GetFields()["event"].GetStringValue()] = e
+		}
+
+		if !assert.Contains(c, events, "start", "journal: %s", protojson.Format(resp)) ||
+			!assert.Contains(c, events, "end", "journal: %s", protojson.Format(resp)) {
+			return
+		}
+
+		assert.Equal(c, dcctlv1.JournalEntry_OK.String(), events["end"].GetResult().String())
+		assert.Equal(c, dcctlv1.Operation_SWITCH.String(), events["end"].GetOperationType().String())
+	}, within(t, statusWait), time.Second)
+}
