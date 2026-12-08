@@ -159,8 +159,8 @@ func (tp *topology) waitRoles(t *testing.T, apis []*dcctlAPI, active *datacenter
 
 // switchTo switches from the active datacenter from, at generation gen, to the standby
 // datacenter to, through the first instance of apis. It checks that a row written on
-// from before is on to after, and Patroni, Nomad, the status of every instance and the
-// journal.
+// from before is on to after, and Patroni, Nomad, the status and the verify checks of
+// every instance and the journal.
 func (tp *topology) switchTo(t *testing.T, apis []*dcctlAPI, from, to *datacenter, gen int64) {
 	t.Helper()
 	t.Logf("switch from %s to %s", from.name, to.name)
@@ -205,7 +205,27 @@ func (tp *topology) switchTo(t *testing.T, apis []*dcctlAPI, from, to *datacente
 	assert.Equal(t, dcName(to), st.GetEffectiveRecord().GetActiveDatacenter())
 	assert.Equal(t, gen+1, st.GetEffectiveRecord().GetGeneration())
 
+	checkVerify(t, apis)
 	checkJournal(t, api, op)
+}
+
+// checkVerify waits for every verify check of every instance of apis to pass.
+func checkVerify(t *testing.T, apis []*dcctlAPI) {
+	t.Helper()
+
+	for _, api := range apis {
+		require.EventuallyWithT(t, func(c *assert.CollectT) {
+			resp, err := api.status.VerifyStatus(t.Context(), &dcctlv1.VerifyStatusRequest{})
+			if !assert.NoError(c, err) || !assert.NotEmpty(c, resp.GetChecks()) {
+				return
+			}
+
+			for _, ch := range resp.GetChecks() {
+				assert.Equal(c, dcctlv1.Check_PASS.String(), ch.GetResult().String(),
+					"%s: check %s %s: %s", api.name, ch.GetId(), ch.GetDatacenter(), ch.GetDetail())
+			}
+		}, within(t, statusWait), time.Second)
+	}
 }
 
 // checkApps requires the managed job stopped in from and running in to.
