@@ -211,8 +211,8 @@ func TestRunJournalAndMetric(t *testing.T) {
 		assert.True(t, e.GetInitiator().GetSystem())
 		assert.Empty(t, e.GetInitiator().GetUser())
 		assert.Equal(t, node, e.GetInitiator().GetInstance().GetNode())
-		assert.Equal(t, dcB, e.GetInitiator().GetInstance().GetDatacenter())
-		assert.Equal(t, dcB, e.GetDatacenter())
+		assert.Equal(t, "datacenters/"+dcB, e.GetInitiator().GetInstance().GetDatacenter())
+		assert.Equal(t, "datacenters/"+dcB, e.GetDatacenter())
 		assert.Nil(t, e.GetError())
 
 		params := e.GetParams().AsMap()

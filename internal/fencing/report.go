@@ -50,9 +50,9 @@ func (f *Fencer) report(ctx context.Context, observer collect.Instance, t trigge
 		Action: &dcctlv1.JournalEntry_SystemAction_{SystemAction: dcctlv1.JournalEntry_FENCE_APPS},
 		Initiator: &dcctlv1.Initiator{
 			System:   true,
-			Instance: &dcctlv1.Instance{Node: observer.Node, Datacenter: observer.Datacenter},
+			Instance: &dcctlv1.Instance{Node: observer.Node, Datacenter: datacenterName(observer.Datacenter)},
 		},
-		Datacenter: dc,
+		Datacenter: datacenterName(dc),
 		Params:     params(t, res),
 	}
 
@@ -97,6 +97,11 @@ func (f *Fencer) report(ctx context.Context, observer collect.Instance, t trigge
 	if _, err := f.deps.Journal.Append(ctx, entry); err != nil {
 		f.log.ErrorCtx(ctx, "fencing stop not journaled", logging.Str("datacenter", dc), logging.Err(err))
 	}
+}
+
+// datacenterName returns the resource name of datacenter dc.
+func datacenterName(dc string) string {
+	return "datacenters/" + dc
 }
 
 func hasWarnings(res apps.Result) bool {

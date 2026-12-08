@@ -68,7 +68,7 @@ func checkFenceJournal(t *testing.T, api *dcctlAPI, dc *datacenter) {
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		resp, err := api.journal.ListJournalEntries(t.Context(), &dcctlv1.ListJournalEntriesRequest{
 			PageSize: 500,
-			Filter:   `type = "SYSTEM"`,
+			Filter:   `type = "SYSTEM" AND datacenter = "` + dcName(dc) + `"`,
 		})
 		if !assert.NoError(c, err) {
 			return
@@ -88,6 +88,7 @@ func checkFenceJournal(t *testing.T, api *dcctlAPI, dc *datacenter) {
 
 		assert.Equal(c, dcctlv1.JournalEntry_OK.String(), fence.GetResult().String(), "%s", fence.GetDetail())
 		assert.True(c, fence.GetInitiator().GetSystem(), "initiator is system")
-		assert.Contains(c, fence.GetDatacenter(), dc.name, "datacenter of the entry")
+		assert.Equal(c, dcName(dc), fence.GetDatacenter(), "datacenter of the entry")
+		assert.Equal(c, dcName(dc), fence.GetInitiator().GetInstance().GetDatacenter(), "datacenter of the instance")
 	}, within(t, statusWait), time.Second)
 }
