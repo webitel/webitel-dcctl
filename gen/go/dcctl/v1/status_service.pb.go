@@ -154,7 +154,7 @@ const file_webitel_dcctl_v1_status_service_proto_rawDesc = "" +
 	"\x10GetStatusRequest\"\x15\n" +
 	"\x13VerifyStatusRequest\"M\n" +
 	"\x14VerifyStatusResponse\x125\n" +
-	"\x06checks\x18\x01 \x03(\v2\x17.webitel.dcctl.v1.CheckB\x04\xe2A\x01\x03R\x06checks2\xee\x1d\n" +
+	"\x06checks\x18\x01 \x03(\v2\x17.webitel.dcctl.v1.CheckB\x04\xe2A\x01\x03R\x06checks2\xea$\n" +
 	"\rStatusService\x12\x8c\x18\n" +
 	"\tGetStatus\x12\".webitel.dcctl.v1.GetStatusRequest\x1a\x18.webitel.dcctl.v1.Status\"\xc0\x17\x92A\xaa\x17J\xae\x15\n" +
 	"\x03200\x12\xa6\x15\n" +
@@ -164,11 +164,11 @@ const file_webitel_dcctl_v1_status_service_proto_rawDesc = "" +
 	"?No collection cycle has finished yet: `dcctl.status.not_ready`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\x8d\x01\n" +
 	"\x10application/json\x12y{\"id\":\"dcctl.status.not_ready\",\"code\":503,\"status\":\"Service Unavailable\",\"detail\":\"no collection cycle has finished yet\"}\x82\xd3\xe4\x93\x02\f\x12\n" +
-	"/v1/status\x12\xcd\x05\n" +
-	"\fVerifyStatus\x12%.webitel.dcctl.v1.VerifyStatusRequest\x1a&.webitel.dcctl.v1.VerifyStatusResponse\"\xed\x04\x92A\xd0\x04J\xd4\x02\n" +
-	"\x03200\x12\xcc\x02\n" +
-	"\x0eVerify checks.\"\xb9\x02\n" +
-	"\x10application/json\x12\xa4\x02{\"checks\":[{\"id\":\"verify.patroni\",\"result\":\"PASS\",\"detail\":\"dc_a primary, dc_b standby_leader follows dc_a on timeline 5\"},{\"id\":\"verify.jobs\",\"result\":\"PASS\",\"detail\":\"12 jobs healthy in dc_a, stopped in dc_b\"},{\"id\":\"verify.state\",\"result\":\"PASS\",\"detail\":\"generation 7 on 3 of 3 voters\"}]}J\xf6\x01\n" +
+	"/v1/status\x12\xc9\f\n" +
+	"\fVerifyStatus\x12%.webitel.dcctl.v1.VerifyStatusRequest\x1a&.webitel.dcctl.v1.VerifyStatusResponse\"\xe9\v\x92A\xcc\vJ\xd0\t\n" +
+	"\x03200\x12\xc8\t\n" +
+	"\x0eVerify checks.\"\xb5\t\n" +
+	"\x10application/json\x12\xa0\t{\"checks\":[{\"id\":\"verify.patroni\",\"result\":\"PASS\",\"datacenter\":\"datacenters/dc_a\",\"detail\":\"the leader of dc_a is the primary\",\"facts\":{\"leader\":{\"name\":\"pg-a1\",\"host\":\"10.1.0.95\",\"datacenter\":\"dc_a\",\"reachable\":true,\"role\":\"primary\",\"state\":\"running\",\"version\":\"4.0.4\",\"timeline\":5}}},{\"id\":\"verify.patroni\",\"result\":\"PASS\",\"datacenter\":\"datacenters/dc_b\",\"detail\":\"dc_b streams from dc_a on its timeline\",\"facts\":{\"source\":\"dc_a\",\"replication_state\":\"streaming\",\"host\":\"10.1.0.95\",\"port\":5432,\"upstream_datacenter\":\"dc_a\",\"timeline\":5,\"source_timeline\":5,\"source_clients\":[\"10.2.0.95\"]}},{\"id\":\"verify.jobs\",\"result\":\"PASS\",\"datacenter\":\"datacenters/dc_a\",\"detail\":\"every managed job of dc_a is healthy\"},{\"id\":\"verify.jobs\",\"result\":\"PASS\",\"datacenter\":\"datacenters/dc_b\",\"detail\":\"every managed job of dc_b is stopped\"},{\"id\":\"verify.state\",\"result\":\"PASS\",\"detail\":\"generation 7 with dc_a active is on every voter that answers\",\"facts\":{\"voters\":[{\"name\":\"dc_a\",\"reachable\":true,\"generation\":7,\"active_datacenter\":\"dc_a\"},{\"name\":\"dc_b\",\"reachable\":true,\"generation\":7,\"active_datacenter\":\"dc_a\"},{\"name\":\"arbiter\",\"reachable\":true,\"generation\":7,\"active_datacenter\":\"dc_a\"}]}}]}J\xf6\x01\n" +
 	"\x03503\x12\xee\x01\n" +
 	"?No collection cycle has finished yet: `dcctl.status.not_ready`.\x12\x1b\n" +
 	"\x19\x1a\x17.webitel.dcctl.v1.Error\"\x8d\x01\n" +
