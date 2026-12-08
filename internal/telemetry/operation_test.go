@@ -41,10 +41,15 @@ func TestRecordOperation(t *testing.T) {
 		Type: dcctlv1.Operation_RESOLVE_CONFLICT, State: dcctlv1.Operation_ABANDONED, Mode: dcctlv1.Operation_FORCED,
 		CreateTime: at(0), EndTime: at(1500 * time.Millisecond),
 	}))
+	require.NoError(t, r.RecordOperation(t.Context(), &dcctlv1.Operation{
+		Type: dcctlv1.Operation_INITIALIZE_ARBITER, State: dcctlv1.Operation_FAILED,
+		CreateTime: at(0), EndTime: at(4 * time.Second),
+	}))
 
 	got := collectSeries(t, reader)
 
 	assert.Equal(t, series{kind: kindHistogram, unit: "s", points: map[string]float64{
+		"webitel.dcctl.operation.state=failed,webitel.dcctl.operation.type=initialize_arbiter":                                      4,
 		"webitel.dcctl.operation.mode=quorum,webitel.dcctl.operation.state=succeeded,webitel.dcctl.operation.type=switch":           90,
 		"webitel.dcctl.operation.mode=forced,webitel.dcctl.operation.state=abandoned,webitel.dcctl.operation.type=resolve_conflict": 1.5,
 	}}, got["webitel.dcctl.operation.duration"])
@@ -65,7 +70,7 @@ func TestRecordOperation_rejected(t *testing.T) {
 		{name: "running", modify: func(op *dcctlv1.Operation) { op.State = dcctlv1.Operation_RUNNING }},
 		{name: "interrupted", modify: func(op *dcctlv1.Operation) { op.State = dcctlv1.Operation_INTERRUPTED }},
 		{name: "no_type", modify: func(op *dcctlv1.Operation) { op.Type = dcctlv1.Operation_TYPE_UNSPECIFIED }},
-		{name: "no_mode", modify: func(op *dcctlv1.Operation) { op.Mode = dcctlv1.Operation_MODE_UNSPECIFIED }},
+		{name: "no_state", modify: func(op *dcctlv1.Operation) { op.State = dcctlv1.Operation_STATE_UNSPECIFIED }},
 		{name: "no_end_time", modify: func(op *dcctlv1.Operation) { op.EndTime = nil }},
 		{name: "no_create_time", modify: func(op *dcctlv1.Operation) { op.CreateTime = nil }},
 		{name: "end_before_create", modify: func(op *dcctlv1.Operation) { op.EndTime = at(-time.Second) }},

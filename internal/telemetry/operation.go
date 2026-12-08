@@ -95,20 +95,18 @@ func NewOperationRecorder(mp metric.MeterProvider) (*OperationRecorder, error) {
 }
 
 // RecordOperation records op, which has reached succeeded, failed or abandoned, as
-// lasting from its create time to its end time. An operation that has not ended, or
-// a value the metric has no attribute value for, is an error and records nothing.
+// lasting from its create time to its end time. An operation without a mode is
+// recorded without the mode attribute. An operation that has not ended, or a type
+// the metric has no attribute value for, is an error and records nothing.
 func (r *OperationRecorder) RecordOperation(ctx context.Context, op *dcctlv1.Operation) error {
 	typ, okType := operationTypes[op.GetType()]
 	state, okState := operationStates[op.GetState()]
-	mode, okMode := operationModes[op.GetMode()]
 
 	switch {
 	case !okType:
 		return fmt.Errorf("operation type %s has no duration", op.GetType())
 	case !okState:
 		return fmt.Errorf("operation in state %s has not ended", op.GetState())
-	case !okMode:
-		return fmt.Errorf("operation mode %s has no duration", op.GetMode())
 	}
 
 	d, err := elapsed(op.GetCreateTime(), op.GetEndTime())
@@ -116,9 +114,14 @@ func (r *OperationRecorder) RecordOperation(ctx context.Context, op *dcctlv1.Ope
 		return fmt.Errorf("operation %s: %w", op.GetName(), err)
 	}
 
-	r.operation.Record(ctx, d.Seconds(), metric.WithAttributes(
-		operationTypeKey.String(typ), operationStateKey.String(state), operationModeKey.String(mode),
-	))
+	attrs := []attribute.KeyValue{operationTypeKey.String(typ), operationStateKey.String(state)}
+
+	// An operation without a mode, such as initialize_arbiter or repoint, is recorded without the attribute.
+	if mode, ok := operationModes[op.GetMode()]; ok {
+		attrs = append(attrs, operationModeKey.String(mode))
+	}
+
+	r.operation.Record(ctx, d.Seconds(), metric.WithAttributes(attrs...))
 
 	return nil
 }
