@@ -104,7 +104,7 @@ A missing `dcctl/op` means no operation in that datacenter; continue.
   "holder": "dc_b",
   "generation": 8,
   "counter": 1042,
-  "fencing": false
+  "fencing": true
 }
 ```
 
@@ -113,7 +113,7 @@ A missing `dcctl/op` means no operation in that datacenter; continue.
 | `holder` | string | Datacenter that renews the lease, normally the active one. |
 | `generation` | integer | `generation` of `dcctl/state` the lease was taken for. |
 | `counter` | integer | Grows by one on every renewal. |
-| `fencing` | bool | `true` if the holder has fencing rules enabled. |
+| `fencing` | bool | `true` if the holder has fencing rules enabled. `serve` always runs fencing, so the operations that take the lease and its renewals set it. |
 
 The role does not read the lease.
 
