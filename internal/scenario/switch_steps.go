@@ -180,9 +180,13 @@ func (s *core) promoteBack(r route) operation.StepFunc {
 			return err
 		}
 
-		_, err := s.d.Patroni.Promote(ctx, s.d.cluster(r.a), patroniOptions(x, s.guard(x, r, beforeGeneration)))
+		if _, err := s.d.Patroni.Promote(ctx, s.d.cluster(r.a), patroniOptions(x, s.guard(x, r, beforeGeneration))); err != nil {
+			return err
+		}
 
-		return err
+		x.Progress(r.a + " is promoted back")
+
+		return nil
 	}
 }
 

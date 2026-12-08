@@ -384,6 +384,6 @@ func (c *Collector) logChange(ctx context.Context, name, dc string, prev, next r
 			append(fields, logging.Str("reason", string(next.reason)), logging.Err(next.err))...)
 	case next.reachable && !prev.reachable && !prev.since.IsZero():
 		c.log.InfoCtx(ctx, "source is reachable again",
-			append(fields, logging.Dur("unreachable_for", time.Since(prev.since)))...)
+			append(fields, logging.Str("unreachable_for", time.Since(prev.since).Round(time.Millisecond).String()))...)
 	}
 }

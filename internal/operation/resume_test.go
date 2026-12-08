@@ -296,6 +296,86 @@ func TestAbandonUndeterminedNeedsConfirmation(t *testing.T) {
 	})
 }
 
+// A copy of the operation that was not updated shows its GENERATION step as pending
+// while a voter holds the generation: the abandon still asks for the isolation.
+func TestAbandonPendingGenerationStepWithHolderNeedsConfirmation(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+
+		op := interruptedOp("op1", 4)
+		op.Steps = append(op.Steps, &dcctlv1.Operation_Step{Index: 3, Type: dcctlv1.Operation_Step_GENERATION, State: pending})
+		w.setOp(op)
+
+		w.voters[1].setUnreachable()
+		w.voters[2] = newVoter(t, coord.ArbiterName, coord.KindArbiter,
+			kv.State{Generation: 6, ActiveDatacenter: "dc_b", OpID: "op1"})
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		_, err := e.Abandon(t.Context(), operation.AbandonRequest{Operation: "op1", Etag: w.etag("op1"), Initiator: &dcctlv1.Initiator{User: "admin"}})
+		require.ErrorIs(t, err, coord.ErrConfirmationRequired)
+		assert.Equal(t, "CONFIRMATION_REQUIRED", reasonOf(err))
+		assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op("dc_a").GetState())
+	})
+}
+
+// A step whose start reached no copy keeps the state it had: the interruption that
+// follows records a failed step as failed, not as one that never started.
+func TestResumeStepStartNotRecordedKeepsItsState(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		w.consuls["dc_a"].setOp(t, interruptedOp("op1", 7))
+		w.consuls["dc_b"].setOp(t, interruptedOp("op1", 7))
+		w.readCopies()
+
+		var tr trace
+
+		w.resumers[dcctlv1.Operation_SWITCH] = resumerFunc(func(context.Context, *dcctlv1.Operation) ([]operation.Step, error) {
+			// the second write of the resume is the start of the failed step
+			for _, c := range w.consuls {
+				calls := 0
+
+				c.set(func(f *fakeConsul) {
+					f.casErr = func(key string) error {
+						calls++
+
+						if key == kv.OpKey && calls == 2 {
+							return unreachable()
+						}
+
+						return nil
+					}
+				})
+			}
+
+			return switchSteps(&tr, map[string]bool{}), nil
+		})
+
+		e := w.engine(self)
+		stop := start(t, e)
+
+		defer stop()
+
+		synctest.Wait()
+
+		_, err := e.Resume(t.Context(), operation.ResumeRequest{
+			Operation: "op1", Etag: operation.Etag(interruptedOp("op1", 7)), Initiator: &dcctlv1.Initiator{User: "admin"},
+		})
+		require.NoError(t, err)
+
+		synctest.Wait()
+
+		assert.Empty(t, tr.all(), "the step does not run")
+		assert.Equal(t, dcctlv1.Operation_INTERRUPTED, w.op("dc_a").GetState())
+		assert.Equal(t, []dcctlv1.Operation_Step_State{succeeded, failed, pending}, stepStates(w.op("dc_a")))
+	})
+}
+
 func TestAbandonRefusesNotInterrupted(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := newWorld(t)

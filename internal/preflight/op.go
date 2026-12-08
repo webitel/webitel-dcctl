@@ -433,7 +433,9 @@ func NeverReverted(t dcctlv1.Operation_Type) bool {
 
 // GenerationDetermined is op.generation_determined of op on view: abandoning op
 // reverts its new generation, which needs [check.ConfirmIsolation] when voters that
-// do not answer may hold it. The revert decides it again under the lock.
+// do not answer may hold it. The step states do not tell whether it was written: the
+// voters do, and with no holder among those that answer the abandon reverts nothing.
+// The revert decides it again under the lock.
 //
 // What the operations of [NeverReverted] wrote is never reverted, see [Abandonable].
 func GenerationDetermined(op *dcctlv1.Operation, view coord.View) check.Check {
@@ -449,6 +451,11 @@ func GenerationDetermined(op *dcctlv1.Operation, view coord.View) check.Check {
 
 	to := writtenBy(op)
 	facts := map[string]any{"generation": to.Generation, "active_datacenter": to.ActiveDatacenter}
+
+	if !coord.HoldsWrittenBy(view, to) {
+		return c.pass(fmt.Sprintf("no voter that answers holds generation %d of %s written by the operation; "+
+			"the abandon reverts nothing", to.Generation, to.ActiveDatacenter), facts)
+	}
 
 	if coord.RevertNeedsConfirmation(view, to) {
 		return c.fail(fmt.Sprintf("generation %d of %s may be committed on voters that do not answer or lost the key; "+

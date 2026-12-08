@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"sync/atomic"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
 	"github.com/webitel/webitel-dcctl/internal/check"
@@ -22,6 +23,8 @@ type Exec struct {
 	resumed  bool
 	rollback bool
 	skipped  bool
+	// reported is set when the step reports its progress.
+	reported atomic.Bool
 }
 
 // Guard returns nil while the operation may change the infrastructure: its
@@ -39,6 +42,8 @@ func (x *Exec) Guard(ctx context.Context) error {
 // the progress interval, the journal within the journal progress interval;
 // Progress itself does not wait for either.
 func (x *Exec) Progress(detail string) {
+	x.reported.Store(true)
+
 	x.r.rec.change(func(op *dcctlv1.Operation) { op.GetSteps()[x.index].Detail = truncate(detail) })
 }
 

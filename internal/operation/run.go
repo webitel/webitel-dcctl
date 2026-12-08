@@ -229,6 +229,8 @@ func (r *run) refuseStep(ctx context.Context, i int, err error) error {
 // not start because its start reached no copy; recordErr is set when a change
 // of the step reached no copy.
 func (r *run) runStep(ctx context.Context, i int) (ran bool, stepErr, recordErr error) {
+	before := r.rec.snapshot().GetSteps()[i]
+
 	op, _, err := r.save(ctx, func(op *dcctlv1.Operation) {
 		st := op.GetSteps()[i]
 		st.State, st.StartTime, st.EndTime = dcctlv1.Operation_Step_RUNNING, timestamppb.Now(), nil
@@ -237,7 +239,8 @@ func (r *run) runStep(ctx context.Context, i int) (ran bool, stepErr, recordErr 
 	if err != nil {
 		r.rec.change(func(op *dcctlv1.Operation) {
 			st := op.GetSteps()[i]
-			st.State, st.StartTime = dcctlv1.Operation_Step_PENDING, nil
+			st.State, st.StartTime, st.EndTime = before.GetState(), before.GetStartTime(), before.GetEndTime()
+			st.Detail, st.Warnings = before.GetDetail(), before.GetWarnings()
 		})
 
 		return false, err, nil
@@ -319,6 +322,8 @@ func (r *run) rollback(ctx context.Context, i int, ran bool) error {
 			return err
 		}
 
+		succeeded, before := st.GetState() == dcctlv1.Operation_Step_SUCCEEDED, st.GetDetail()
+
 		x := &Exec{r: r, index: j, resumed: r.resumed[j], rollback: true}
 		stop := r.flushProgress(ctx, j, true)
 		err := r.steps[j].Rollback(ctx, x)
@@ -335,13 +340,15 @@ func (r *run) rollback(ctx context.Context, i int, ran bool) error {
 			st.Rollback = dcctlv1.Operation_Step_ROLLBACK_DONE
 
 			if err == nil {
+				st.Detail = rolledBackDetail(succeeded, before, st.GetDetail(), x.reported.Load())
+
 				return
 			}
 
 			// The error goes first, so that truncating a long detail keeps it.
 			failed := detail
-			if d := st.GetDetail(); d != "" {
-				failed = detail + "; " + d
+			if before != "" {
+				failed = detail + "; " + before
 			}
 
 			st.Rollback, st.Detail = dcctlv1.Operation_Step_ROLLBACK_FAILED, truncate(failed)
@@ -357,6 +364,26 @@ func (r *run) rollback(ctx context.Context, i int, ran bool) error {
 	}
 
 	return nil
+}
+
+// rolledBackDetail is the detail of a step after its rollback succeeded. The CLI
+// shows that the step was rolled back next to its state, so a step that
+// succeeded shows what the rollback reported last, or "rolled back" when it
+// reported nothing. Its own detail is not true any more. A step that failed
+// keeps its error, followed by what the rollback reported.
+func rolledBackDetail(succeeded bool, before, last string, reported bool) string {
+	switch {
+	case succeeded && reported && last != "":
+		return last
+	case succeeded:
+		return "rolled back"
+	case !reported || last == "":
+		return before
+	case before == "":
+		return truncate("rolled back: " + last)
+	}
+
+	return truncate(before + "; rolled back: " + last)
 }
 
 // flushProgress saves the progress of step i within the progress interval and

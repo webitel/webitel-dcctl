@@ -116,7 +116,7 @@ func (r *run) runStage(ctx context.Context, plan plannedStage) error {
 			needs, done := r.apply(ctx, st, obs)
 			if done {
 				r.log.InfoCtx(ctx, "apps stage done",
-					r.fields(logging.Int("stage", st.number), logging.Dur("took", time.Since(started)))...)
+					r.fields(logging.Int("stage", st.number), logging.Str("took", time.Since(started).Round(time.Millisecond).String()))...)
 
 				return r.end(ctx, st, StageSucceeded, nil)
 			}
