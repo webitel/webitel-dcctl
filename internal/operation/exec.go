@@ -142,6 +142,38 @@ func (x *Exec) Reseed(ctx context.Context, voter string, confirmed kv.State) (co
 	return a, err
 }
 
+// InitializeArbiter gives the empty arbiter the state every KV holds and the current
+// lease, see [coord.Coordinator.InitializeArbiter], after checking that the lock is
+// held, and journals the result.
+func (x *Exec) InitializeArbiter(ctx context.Context) (coord.ArbiterInit, error) {
+	if err := x.Guard(ctx); err != nil {
+		return coord.ArbiterInit{}, fmt.Errorf("initialize arbiter: %w", err)
+	}
+
+	res, err := x.r.e.cfg.Coordinator.InitializeArbiter(ctx)
+
+	outcome := "written"
+
+	switch {
+	case errors.Is(err, coord.ErrOutcomeUnknown):
+		outcome = "unknown"
+	case err != nil:
+		outcome = "failed"
+	case !res.StateCreated && !res.LeaseCreated:
+		outcome = "held"
+	}
+
+	extra := map[string]any{
+		"write": "initialize arbiter", "voter": coord.ArbiterName, "outcome": outcome,
+		"generation": res.State.Generation, "active_datacenter": res.State.ActiveDatacenter, "revision": res.State.Revision,
+		"state_created": res.StateCreated, "lease_created": res.LeaseCreated, "lease_counter": res.Lease.Counter,
+	}
+
+	x.journal(ctx, eventWrite, "initialize arbiter: "+outcome, err, extra)
+
+	return res, err
+}
+
 // AcquireLease takes the lease of h, as the operation that makes h active
 // does, after checking that the lock is held, and journals the result. A
 // lease written on fewer than a majority of voters is a warning of the step,

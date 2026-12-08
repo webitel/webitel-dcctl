@@ -18,8 +18,9 @@ import (
 
 // Initialize creates the first dcctl/state of an installation, generation 1 with the
 // datacenter of the request active, on every KV, and takes the lease of that datacenter.
-// It is the only action that creates the state where no voter holds one; the arbiter
-// gets it from its own initialization.
+// It is the only action that creates the state where no voter holds one. A configured
+// arbiter then gets the record and the lease, as [InitializeArbiter] gives them, so that
+// every voter holds the record once the operation succeeds.
 //
 // Right before the write the step reads again where the primary runs: in warm_standby
 // the cluster of the active datacenter must lead as primary and no other cluster may be,
@@ -97,9 +98,9 @@ func (n *Initialize) steps(dc string) []operation.Step {
 }
 
 // create writes the first record with dc active on every KV, see
-// [coord.Coordinator.Initialize], and takes the lease of dc. A record an earlier run
-// wrote is finished as it is; one the voters hold committed already only needs the
-// lease.
+// [coord.Coordinator.Initialize], takes the lease of dc and gives both to the arbiter,
+// when there is one. A record an earlier run wrote is finished as it is; one the voters
+// hold committed already only needs the lease and the arbiter.
 func (n *Initialize) create(dc string) operation.StepFunc {
 	return func(ctx context.Context, x *operation.Exec) error {
 		opID := operationID(x.Operation().GetName())
@@ -120,15 +121,38 @@ func (n *Initialize) create(dc string) operation.StepFunc {
 
 		switch {
 		case err == nil:
-			return nil
 		case stopping(ctx, err):
 			return interrupt(err)
+		default:
+			x.Warn(fmt.Sprintf("lease of %s not taken, its renewal takes it: %v", dc, err))
 		}
 
-		x.Warn(fmt.Sprintf("lease of %s not taken, its renewal takes it: %v", dc, err))
+		if !slices.ContainsFunc(view.Voters, func(vs coord.VoterState) bool { return vs.Kind == coord.KindArbiter }) {
+			return nil
+		}
+
+		return initArbiter(ctx, x)
+	}
+}
+
+// initArbiter gives the arbiter the record the KVs hold committed and the lease. The
+// record stays whatever the arbiter does, so a failure interrupts the operation: the
+// resume gives the arbiter what it lacks, and the abandon keeps the record and leaves
+// the arbiter to its own initialization.
+func initArbiter(ctx context.Context, x *operation.Exec) error {
+	res, err := x.InitializeArbiter(ctx)
+
+	switch {
+	case err == nil:
+		x.Progress("every voter holds generation 1: " + arbiterDetail(res))
 
 		return nil
+	case stopping(ctx, err):
+		return interrupt(err)
 	}
+
+	return interrupt(fmt.Errorf("generation 1 is committed on the Consul KVs, but the arbiter is not initialized: %w; resume "+
+		"to initialize it, or abandon and initialize the arbiter on its own", err))
 }
 
 // write writes the record rec of the operation opID once the primary is read where rec

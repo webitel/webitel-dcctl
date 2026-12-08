@@ -69,7 +69,6 @@ type Coordinator interface {
 	Resolve(ctx context.Context, winner, to kv.State, opts coord.AdvanceOptions) (coord.WriteResult, error)
 	Initialize(ctx context.Context, s kv.State) (coord.WriteResult, error)
 	ChoosePayload(ctx context.Context, chosen kv.State, discarded []kv.State) (coord.WriteResult, error)
-	InitializeArbiter(ctx context.Context) (coord.ArbiterInit, error)
 }
 
 // Verifier runs the checks of an action anew; [*preflight.Runner] is one.
