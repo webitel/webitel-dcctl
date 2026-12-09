@@ -94,10 +94,21 @@ service StatusService {
           examples: {
             key: "application/json"
             value:
-              '{"checks":[{"id":"verify.patroni","result":"PASS","detail":"dc_a primary,'
-              ' dc_b standby_leader follows dc_a on timeline 5"},{"id":"verify.jobs",'
-              '"result":"PASS","detail":"12 jobs healthy in dc_a, stopped in dc_b"},{"id":"verify.state",'
-              '"result":"PASS","detail":"generation 7 on 3 of 3 voters"}]}'
+              '{"checks":[{"id":"verify.patroni","result":"PASS","datacenter":"datacenters/dc_a",'
+              '"detail":"the leader of dc_a is the primary","facts":{"leader":{"name":"pg-a1",'
+              '"host":"10.1.0.95","datacenter":"dc_a","reachable":true,"role":"primary","state":"running",'
+              '"version":"4.0.4","timeline":5}}},{"id":"verify.patroni","result":"PASS",'
+              '"datacenter":"datacenters/dc_b","detail":"dc_b streams from dc_a on its timeline",'
+              '"facts":{"source":"dc_a","replication_state":"streaming","host":"10.1.0.95","port":5432,'
+              '"upstream_datacenter":"dc_a","timeline":5,"source_timeline":5,"source_clients":["10.2.0.95"]}},'
+              '{"id":"verify.jobs","result":"PASS","datacenter":"datacenters/dc_a",'
+              '"detail":"every managed job of dc_a is healthy"},{"id":"verify.jobs","result":"PASS",'
+              '"datacenter":"datacenters/dc_b","detail":"every managed job of dc_b is stopped"},'
+              '{"id":"verify.state","result":"PASS",'
+              '"detail":"generation 7 with dc_a active is on every voter that answers",'
+              '"facts":{"voters":[{"name":"dc_a","reachable":true,"generation":7,"active_datacenter":"dc_a"},'
+              '{"name":"dc_b","reachable":true,"generation":7,"active_datacenter":"dc_a"},'
+              '{"name":"arbiter","reachable":true,"generation":7,"active_datacenter":"dc_a"}]}}]}'
           }
         }
       }

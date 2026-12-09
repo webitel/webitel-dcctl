@@ -1,2 +1,6 @@
-CHECK         RESULT  EFFECT              DATACENTER  DETAIL
-verify.state  PASS    EFFECT_UNSPECIFIED  -           state is in order
+CHECK           RESULT  EFFECT  DATACENTER  DETAIL
+verify.patroni  PASS    -       dc_a        the leader of dc_a is the primary
+verify.patroni  PASS    -       dc_b        dc_b streams from dc_a on its timeline
+verify.jobs     PASS    -       dc_a        every managed job of dc_a is healthy
+verify.jobs     WARN    -       dc_b        Nomad of dc_b does not answer: timeout
+verify.state    PASS    -       -           generation 7 with dc_a active is on every voter that answers

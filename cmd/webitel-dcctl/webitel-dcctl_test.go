@@ -16,6 +16,7 @@ import (
 	"github.com/webitel/webitel-go-kit/pkg/logging/logtest"
 
 	dcctlv1 "github.com/webitel/webitel-dcctl/gen/go/dcctl/v1"
+	"github.com/webitel/webitel-dcctl/internal/api"
 	"github.com/webitel/webitel-dcctl/internal/buildinfo"
 	dcctlcli "github.com/webitel/webitel-dcctl/internal/cli"
 	"github.com/webitel/webitel-dcctl/internal/config"
@@ -102,6 +103,17 @@ func TestCLICommandsAreRegistered(t *testing.T) {
 	for _, name := range want {
 		assert.NotNil(t, newApp().Command(name), name)
 	}
+}
+
+// The API of serve answers verify with the checks of the preflight runner.
+func TestReadAPIVerifies(t *testing.T) {
+	cfg, err := config.LoadServe("../../examples/config.yaml")
+	require.NoError(t, err)
+
+	runner := &preflight.Runner{}
+
+	opts := readAPI(cfg, nil, nil, nil, runner)
+	assert.Equal(t, api.PreflightVerifier(runner), opts.Verifier)
 }
 
 // Serve plans and resumes the switch, the failover and the initialization of its

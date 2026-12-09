@@ -98,23 +98,56 @@ func TestDatacenters(t *testing.T) {
 	golden(t, "datacenters_json", res.stdout)
 }
 
+// verifyChecks are the verify checks of warm_standby with dc_a active and the Nomad of
+// dc_b not answering.
+func verifyChecks() []*dcctlv1.Check {
+	checks := []*dcctlv1.Check{
+		testCheck("verify.patroni", dcctlv1.Check_PASS, dcctlv1.Check_EFFECT_UNSPECIFIED, "the leader of dc_a is the primary"),
+		testCheck("verify.patroni", dcctlv1.Check_PASS, dcctlv1.Check_EFFECT_UNSPECIFIED, "dc_b streams from dc_a on its timeline"),
+		testCheck("verify.jobs", dcctlv1.Check_PASS, dcctlv1.Check_EFFECT_UNSPECIFIED, "every managed job of dc_a is healthy"),
+		testCheck("verify.jobs", dcctlv1.Check_WARN, dcctlv1.Check_EFFECT_UNSPECIFIED, "Nomad of dc_b does not answer: timeout"),
+		testCheck("verify.state", dcctlv1.Check_PASS, dcctlv1.Check_EFFECT_UNSPECIFIED,
+			"generation 7 with dc_a active is on every voter that answers"),
+	}
+
+	for i, dc := range []string{"dc_a", "dc_b", "dc_a", "dc_b"} {
+		checks[i].Datacenter = "datacenters/" + dc
+	}
+
+	checks[4].Facts = mustStruct(map[string]any{"voters": []any{map[string]any{"name": "dc_a", "generation": 7}}})
+
+	return checks
+}
+
 func TestVerify(t *testing.T) {
 	e := newEnv(t)
-	checks := make([]*dcctlv1.Check, 0, 2)
-	checks = append(checks, testCheck("verify.state", dcctlv1.Check_PASS, dcctlv1.Check_EFFECT_UNSPECIFIED, "state is in order"))
 	e.api.verify = func(*dcctlv1.VerifyStatusRequest) (*dcctlv1.VerifyStatusResponse, error) {
-		return &dcctlv1.VerifyStatusResponse{Checks: checks}, nil
+		return &dcctlv1.VerifyStatusResponse{Checks: verifyChecks()}, nil
 	}
 
 	res := e.run("verify")
-	assert.Equal(t, ExitOK, res.code, res.stderr)
+	require.Equal(t, ExitOK, res.code, "a warning does not fail verify: %s", res.stderr)
 	golden(t, "verify_table", res.stdout)
 
-	checks = append(checks, testCheck("verify.jobs", dcctlv1.Check_FAIL, dcctlv1.Check_EFFECT_UNSPECIFIED, "a job is down"))
-
 	res = e.run("verify", "-o", "json")
-	assert.Equal(t, ExitFailed, res.code)
-	assert.Contains(t, res.stdout, `"verify.jobs"`)
+	require.Equal(t, ExitOK, res.code, res.stderr)
+	golden(t, "verify_json", res.stdout)
+}
+
+func TestVerifyFailed(t *testing.T) {
+	e := newEnv(t)
+	e.api.verify = func(*dcctlv1.VerifyStatusRequest) (*dcctlv1.VerifyStatusResponse, error) {
+		checks := verifyChecks()
+		checks[2] = testCheck("verify.jobs", dcctlv1.Check_FAIL, dcctlv1.Check_EFFECT_UNSPECIFIED, "2 managed jobs of dc_a are not healthy")
+
+		return &dcctlv1.VerifyStatusResponse{Checks: checks}, nil
+	}
+
+	for _, args := range [][]string{{"verify"}, {"verify", "-o", "json"}} {
+		res := e.run(args...)
+		assert.Equal(t, ExitFailed, res.code, args)
+		assert.Contains(t, res.stdout, "2 managed jobs of dc_a are not healthy", args)
+	}
 }
 
 func TestOperationsList(t *testing.T) {

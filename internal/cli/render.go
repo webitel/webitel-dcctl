@@ -101,10 +101,20 @@ func printChecks(w io.Writer, checks []*dcctlv1.Check) {
 	row(tw, "CHECK", "RESULT", "EFFECT", "DATACENTER", "DETAIL")
 
 	for _, c := range checks {
-		row(tw, c.GetId(), c.GetResult().String(), c.GetEffect().String(), dash(shortName(c.GetDatacenter())), c.GetDetail())
+		row(tw, c.GetId(), c.GetResult().String(), checkEffect(c), dash(shortName(c.GetDatacenter())), c.GetDetail())
 	}
 
 	_ = tw.Flush()
+}
+
+// checkEffect returns the effect of c, "-" for the informational and verify
+// checks, which have none.
+func checkEffect(c *dcctlv1.Check) string {
+	if c.GetEffect() == dcctlv1.Check_EFFECT_UNSPECIFIED {
+		return "-"
+	}
+
+	return c.GetEffect().String()
 }
 
 // printSteps writes the steps of an operation as a table.

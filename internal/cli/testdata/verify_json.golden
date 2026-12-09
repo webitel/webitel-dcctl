@@ -1,0 +1,41 @@
+{
+  "checks": [
+    {
+      "id": "verify.patroni",
+      "result": "PASS",
+      "datacenter": "datacenters/dc_a",
+      "detail": "the leader of dc_a is the primary"
+    },
+    {
+      "id": "verify.patroni",
+      "result": "PASS",
+      "datacenter": "datacenters/dc_b",
+      "detail": "dc_b streams from dc_a on its timeline"
+    },
+    {
+      "id": "verify.jobs",
+      "result": "PASS",
+      "datacenter": "datacenters/dc_a",
+      "detail": "every managed job of dc_a is healthy"
+    },
+    {
+      "id": "verify.jobs",
+      "result": "WARN",
+      "datacenter": "datacenters/dc_b",
+      "detail": "Nomad of dc_b does not answer: timeout"
+    },
+    {
+      "id": "verify.state",
+      "result": "PASS",
+      "detail": "generation 7 with dc_a active is on every voter that answers",
+      "facts": {
+        "voters": [
+          {
+            "generation": 7,
+            "name": "dc_a"
+          }
+        ]
+      }
+    }
+  ]
+}

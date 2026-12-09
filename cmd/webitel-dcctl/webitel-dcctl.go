@@ -204,7 +204,7 @@ func runServe(ctx context.Context, cfg *config.Serve) (err error) {
 
 	defer func() { err = errors.Join(err, peers.Close()) }()
 
-	apiOpts := readAPI(cfg, ops, j, tracker)
+	apiOpts := readAPI(cfg, ops, j, tracker, checks)
 	apiOpts.Events = api.FromEngine(engine)
 	apiOpts.Actions = &api.Actions{
 		Self:        operation.Instance{Node: self.Node, Datacenter: self.Datacenter, Address: cfg.Listen.Peer},
@@ -287,9 +287,11 @@ func newJournal(cfg *config.Serve, clients *consul.Clients) (*journal.Journal, e
 }
 
 // readAPI returns what the API reads from: the status and the alarms of the last cycle
-// of tracker, the copies of dcctl/op in ops, the journal j and listen.peer as the
-// observer address. Nothing provides verify checks yet.
-func readAPI(cfg *config.Serve, ops *coord.OpStore, j *journal.Journal, tracker *status.Tracker) api.Options {
+// of tracker, the verify checks of the preflight checks, the copies of dcctl/op in ops,
+// the journal j and listen.peer as the observer address.
+func readAPI(cfg *config.Serve, ops *coord.OpStore, j *journal.Journal, tracker *status.Tracker,
+	checks *preflight.Runner,
+) api.Options {
 	log := logging.New(logging.WithComponent("dcctl.api"))
 
 	return api.Options{
@@ -298,6 +300,7 @@ func readAPI(cfg *config.Serve, ops *coord.OpStore, j *journal.Journal, tracker 
 		Operations: ops,
 		Journal:    j,
 		Alarms:     api.TrackerAlarms(tracker, log),
+		Verifier:   api.PreflightVerifier(checks),
 		Log:        log,
 	}
 }
