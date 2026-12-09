@@ -69,6 +69,26 @@ func TestRunCondition(t *testing.T) {
 			},
 		},
 		{
+			// A forced failover to this datacenter wrote generation 6 on its KV only, the
+			// KV of dc_a and the arbiter still hold generation 5 and this KV does not
+			// answer: this datacenter may be the active one.
+			name: "own_kv_unreachable",
+			setup: func(w *world) {
+				w.setState(dcB, kv.State{Generation: 6, ActiveDatacenter: dcB, Forced: true})
+				w.setOp(dcB, dcctlv1.Operation_SUCCEEDED)
+				w.kvs[dcB].setDown(true)
+			},
+		},
+		{name: "own_kv_invalid", setup: func(w *world) { w.kvs[dcB].put(kv.StateKey, []byte("{")) }},
+		{
+			// The same, but this KV answers: it holds generation 5 too.
+			name:      "own_kv_readable",
+			setup:     func(w *world) { w.setOp(dcB, dcctlv1.Operation_SUCCEEDED) },
+			wantStops: allJobs,
+		},
+		{name: "arbiter_unreachable", setup: func(w *world) { w.arb.setDown(true) }, wantStops: allJobs},
+		{name: "other_kv_unreachable", setup: func(w *world) { w.kvs[dcA].setDown(true) }, wantStops: allJobs},
+		{
 			name: "conflict",
 			setup: func(w *world) {
 				w.setState(dcA, kv.State{Generation: 6, ActiveDatacenter: dcA, Forced: true})
@@ -211,8 +231,8 @@ func TestRunJournalAndMetric(t *testing.T) {
 		assert.True(t, e.GetInitiator().GetSystem())
 		assert.Empty(t, e.GetInitiator().GetUser())
 		assert.Equal(t, node, e.GetInitiator().GetInstance().GetNode())
-		assert.Equal(t, dcB, e.GetInitiator().GetInstance().GetDatacenter())
-		assert.Equal(t, dcB, e.GetDatacenter())
+		assert.Equal(t, "datacenters/"+dcB, e.GetInitiator().GetInstance().GetDatacenter())
+		assert.Equal(t, "datacenters/"+dcB, e.GetDatacenter())
 		assert.Nil(t, e.GetError())
 
 		params := e.GetParams().AsMap()
@@ -247,6 +267,7 @@ func TestRunGuardRefusesMidRun(t *testing.T) {
 		},
 		{name: "operation_started", change: func(w *world) { w.setOp(dcA, dcctlv1.Operation_RUNNING) }},
 		{name: "voters_unreachable", change: func(w *world) { w.kvs[dcA].setDown(true); w.arb.setDown(true) }},
+		{name: "own_kv_unreachable", change: func(w *world) { w.kvs[dcB].setDown(true) }},
 	}
 
 	for _, tt := range tests {

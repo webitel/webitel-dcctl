@@ -182,7 +182,7 @@ func (r *Resolve) write(winner string) operation.StepFunc {
 			x.Warn(fmt.Sprintf("the generation is written %s, the operation does not record it yet: %v", mode, err))
 		}
 
-		err = x.AcquireLease(ctx, coord.LeaseHolder{Datacenter: winner, Generation: next.Generation})
+		err = x.AcquireLease(ctx, leaseHolder(winner, next.Generation))
 
 		switch {
 		case err == nil:

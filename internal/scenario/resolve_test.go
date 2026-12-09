@@ -73,6 +73,7 @@ func TestResolve_succeeds(t *testing.T) {
 		assert.Empty(t, view.Conflict)
 		assert.True(t, coord.ActiveKnown(view))
 		assert.Equal(t, dcB, w.voters[0].lease(t).Holder)
+		assert.True(t, w.voters[0].lease(t).Fencing, "fencing of the lease")
 	})
 }
 

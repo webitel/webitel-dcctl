@@ -625,6 +625,7 @@ func TestStretchSwitch_succeeds(t *testing.T) {
 		l := w.voters[0].lease(t)
 		require.NotNil(t, l)
 		assert.Equal(t, dcB, l.Holder)
+		assert.True(t, l.Fencing, "fencing of the lease")
 		assert.True(t, w.lockFree())
 	})
 }

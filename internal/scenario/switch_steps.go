@@ -275,7 +275,7 @@ func (s *core) generation(r route) operation.StepFunc {
 			x.Warn(fmt.Sprintf("the generation is written %s, the operation does not record it yet: %v", mode, err))
 		}
 
-		err = x.AcquireLease(ctx, coord.LeaseHolder{Datacenter: r.b, Generation: next.Generation})
+		err = x.AcquireLease(ctx, leaseHolder(r.b, next.Generation))
 
 		switch {
 		case err == nil:

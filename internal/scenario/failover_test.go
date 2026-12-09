@@ -149,6 +149,7 @@ func TestFailover_sourceAnswers(t *testing.T) {
 			l := v.lease(t)
 			require.NotNil(t, l, v.name)
 			assert.Equal(t, dcB, l.Holder)
+			assert.True(t, l.Fencing, "fencing of the lease")
 		}
 
 		assert.Equal(t, 1, w.verifier.calls)

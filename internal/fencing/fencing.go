@@ -7,6 +7,10 @@
 //
 //   - the active datacenter is known, see [coord.ActiveKnown], and is not this one;
 //   - the voters are not in conflict;
+//   - in warm_standby, the KV of this datacenter answered with a record it can read, as
+//     did its copy of dcctl/op: an operation run here may have written a newer record
+//     there that the other voters do not hold yet, as a forced failover does while they
+//     are down. The other voters may not answer;
 //   - no copy of dcctl/op holds an unfinished operation or cannot be decoded;
 //   - Nomad of this datacenter answered in the snapshot, no longer ago than three times
 //     status.interval plus status.request_timeout, and lists a managed job that is not
@@ -24,6 +28,7 @@ package fencing
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -36,6 +41,7 @@ import (
 
 	"github.com/webitel/webitel-dcctl/internal/apps"
 	"github.com/webitel/webitel-dcctl/internal/collect"
+	"github.com/webitel/webitel-dcctl/internal/config"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 	"github.com/webitel/webitel-dcctl/internal/jobstate"
 	"github.com/webitel/webitel-dcctl/internal/journal"
@@ -50,6 +56,7 @@ var (
 	errConflict      = errors.New("the voters are in conflict")
 	errActiveUnknown = errors.New("the active datacenter is not known")
 	errActiveHere    = errors.New("the effective state names this datacenter active")
+	errOwnUnknown    = errors.New("the kv of this datacenter may hold any record")
 )
 
 // Watcher gives the collection snapshots; [*collect.Collector] is one.
@@ -62,6 +69,8 @@ type Config struct {
 	// Datacenter is the datacenter of this instance, the only one it stops. Its Nomad
 	// must read consistently, see [apps.Nomad].
 	Datacenter apps.Datacenter
+	// Profile is the profile of the installation.
+	Profile config.Profile
 	// Status configures the model every snapshot is evaluated with.
 	Status status.Config
 	// RequestTimeout is status.request_timeout.
@@ -96,6 +105,8 @@ func New(cfg Config, deps Deps, log *logging.Logger) (*Fencer, error) {
 	switch {
 	case cfg.Datacenter.Name == "", cfg.Datacenter.Nomad == nil:
 		return nil, errors.New("no datacenter with its nomad")
+	case cfg.Profile != config.ProfileWarmStandby && cfg.Profile != config.ProfileStretch:
+		return nil, fmt.Errorf("unknown profile %q", cfg.Profile)
 	case cfg.Status.Interval <= 0, cfg.RequestTimeout <= 0:
 		return nil, errors.New("status interval and request timeout must be positive")
 	case deps.Snapshots == nil, deps.Apps == nil, deps.State == nil, deps.Ops == nil, deps.Journal == nil:
@@ -184,7 +195,7 @@ func (f *Fencer) check(snap *collect.Snapshot, now time.Time) (trigger, bool) {
 	}
 
 	st := status.Build(snap, f.cfg.Status, now)
-	if refusal(st.View, status.Operations(snap), f.cfg.Datacenter.Name) != nil {
+	if f.refusal(st.View, status.Operations(snap)) != nil {
 		return trigger{}, false
 	}
 
@@ -218,12 +229,16 @@ func running(n collect.Nomad) []string {
 	return out
 }
 
-// refusal returns why the voters and dcctl/op do not let datacenter dc be fenced, or
+// refusal returns why the voters and dcctl/op do not let this datacenter be fenced, or
 // nil when they do.
-func refusal(view coord.View, ops coord.OpView, dc string) error {
+func (f *Fencer) refusal(view coord.View, ops coord.OpView) error {
+	dc := f.cfg.Datacenter.Name
+
 	switch {
 	case len(view.Conflict) > 0:
 		return errConflict
+	case f.cfg.Profile == config.ProfileWarmStandby && !ownKnown(view, ops, dc):
+		return errOwnUnknown
 	case !coord.ActiveKnown(view):
 		return errActiveUnknown
 	case view.Effective.State.ActiveDatacenter == dc:
@@ -231,6 +246,15 @@ func refusal(view coord.View, ops coord.OpView, dc string) error {
 	}
 
 	return ops.CheckIdle()
+}
+
+// ownKnown reports whether the KV of datacenter dc answered with a record and a copy of
+// dcctl/op that can be read, or without them.
+func ownKnown(view coord.View, ops coord.OpView, dc string) bool {
+	i := slices.IndexFunc(view.Voters, func(v coord.VoterState) bool { return v.Kind == coord.KindKV && v.Name == dc })
+	j := slices.IndexFunc(ops.Copies, func(c coord.OpCopy) bool { return c.Name == dc })
+
+	return i >= 0 && !view.Voters[i].Status.Unknown() && j >= 0 && !ops.Copies[j].Status.Unknown()
 }
 
 // guard reads dcctl/op and the voters again before each stage and round of stops.
@@ -247,7 +271,7 @@ func (f *Fencer) guard(ctx context.Context) error {
 		return err
 	}
 
-	return refusal(view, ops, f.cfg.Datacenter.Name)
+	return f.refusal(view, ops)
 }
 
 // stopWatch is the Nomad of one stop; it tells whether a job was stopped.

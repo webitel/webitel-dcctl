@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 
+	"github.com/webitel/webitel-dcctl/internal/collect"
 	"github.com/webitel/webitel-dcctl/internal/coord"
 )
 
@@ -18,3 +19,19 @@ func (silentVoter) Get(context.Context, coord.Key) (coord.Entry, error) {
 }
 
 func (silentVoter) CAS(context.Context, coord.Key, []byte, coord.Version) error { return nil }
+
+// fakeSnapshots publishes one snapshot and signals the calls of Watch on watched while
+// it has room.
+type fakeSnapshots struct {
+	snap    *collect.Snapshot
+	watched chan struct{}
+}
+
+func (f *fakeSnapshots) Watch() (*collect.Snapshot, <-chan struct{}) {
+	select {
+	case f.watched <- struct{}{}:
+	default:
+	}
+
+	return f.snap, nil
+}

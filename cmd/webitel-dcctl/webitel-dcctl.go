@@ -26,6 +26,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/collect"
 	"github.com/webitel/webitel-dcctl/internal/config"
 	"github.com/webitel/webitel-dcctl/internal/coord"
+	"github.com/webitel/webitel-dcctl/internal/fencing"
 	"github.com/webitel/webitel-dcctl/internal/journal"
 	"github.com/webitel/webitel-dcctl/internal/operation"
 	"github.com/webitel/webitel-dcctl/internal/pgctl"
@@ -188,9 +189,21 @@ func runServe(ctx context.Context, cfg *config.Serve) (err error) {
 		return err
 	}
 
+	nomads, err := consistentNomads(cfg, clients)
+	if err != nil {
+		return err
+	}
+
 	engine, checks, planners, err := newEngine(cfg, operationDeps{
 		self: self, kvs: kvs, ops: ops, coordinator: coordinator, journal: j,
-		clients: clients, arb: arb, last: collector.Snapshot,
+		clients: clients, arb: arb, last: collector.Snapshot, nomads: nomads,
+	})
+	if err != nil {
+		return err
+	}
+
+	fencer, err := newFencer(cfg, nomads[cfg.Datacenter], fencing.Deps{
+		Snapshots: collector, State: coordinator, Ops: ops, Journal: j, MeterProvider: otel.GetMeterProvider(),
 	})
 	if err != nil {
 		return err
@@ -238,6 +251,7 @@ func runServe(ctx context.Context, cfg *config.Serve) (err error) {
 	wg.Go(func() { collector.Run(ctx) })
 	wg.Go(func() { tracker.Run(ctx, collector) })
 	wg.Go(func() { _ = engine.Run(ctx) })
+	wg.Go(func() { fencer.Run(ctx) })
 	wg.Go(func() { _ = j.Run(ctx, cfg.Journal.AlignInterval) })
 	wg.Go(func() { keepLease(ctx, cfg, coordinator) })
 
@@ -332,6 +346,8 @@ type operationDeps struct {
 	clients     *consul.Clients
 	arb         *arbiter.Client
 	last        func() *collect.Snapshot
+	// nomads are the Nomad clients of every datacenter, see consistentNomads.
+	nomads map[string]*nomad.Client
 }
 
 // newEngine returns the operation engine, the preflight of the actions and their
@@ -354,25 +370,9 @@ func newEngine(cfg *config.Serve, d operationDeps) (*operation.Engine, *prefligh
 		return nil, nil, api.Planners{}, err
 	}
 
-	planners := make(map[string]preflight.Planner, len(d.clients.Datacenters()))
-	nomads := make(map[string]*nomad.Client, len(d.clients.Datacenters()))
-
-	for _, dc := range d.clients.Datacenters() {
-		nc, err := nomad.New(nomad.Options{
-			Datacenter:      dc,
-			Service:         nomad.ServiceName(cfg.Profile, dc),
-			CAFile:          cfg.TLS.CA,
-			CertFile:        cfg.TLS.Cert,
-			KeyFile:         cfg.TLS.Key,
-			Resolver:        d.clients,
-			RequestTimeout:  cfg.Status.RequestTimeout,
-			ConsistentReads: true,
-		})
-		if err != nil {
-			return nil, nil, api.Planners{}, fmt.Errorf("nomad of %s: %w", dc, err)
-		}
-
-		planners[dc], nomads[dc] = nc, nc
+	planners := make(map[string]preflight.Planner, len(d.nomads))
+	for dc, nc := range d.nomads {
+		planners[dc] = nc
 	}
 
 	recorder, err := telemetry.NewOperationRecorder(otel.GetMeterProvider())
@@ -382,7 +382,7 @@ func newEngine(cfg *config.Serve, d operationDeps) (*operation.Engine, *prefligh
 
 	runner := preflight.New(preflight.ConfigFrom(cfg), consistent, planners, d.last)
 
-	actions, resumers, err := newScenarios(cfg, d, runner, nomads)
+	actions, resumers, err := newScenarios(cfg, d, runner, d.nomads)
 	if err != nil {
 		return nil, nil, api.Planners{}, err
 	}
@@ -404,6 +404,61 @@ func newEngine(cfg *config.Serve, d operationDeps) (*operation.Engine, *prefligh
 	}
 
 	return e, runner, actions, nil
+}
+
+// consistentNomads returns the clients of the Nomad of every datacenter for what acts
+// on the apps: the operations and fencing. They read consistently.
+func consistentNomads(cfg *config.Serve, clients *consul.Clients) (map[string]*nomad.Client, error) {
+	nomads := make(map[string]*nomad.Client, len(clients.Datacenters()))
+
+	for _, dc := range clients.Datacenters() {
+		nc, err := nomad.New(nomad.Options{
+			Datacenter:      dc,
+			Service:         nomad.ServiceName(cfg.Profile, dc),
+			CAFile:          cfg.TLS.CA,
+			CertFile:        cfg.TLS.Cert,
+			KeyFile:         cfg.TLS.Key,
+			Resolver:        clients,
+			RequestTimeout:  cfg.Status.RequestTimeout,
+			ConsistentReads: true,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("nomad of %s: %w", dc, err)
+		}
+
+		nomads[dc] = nc
+	}
+
+	return nomads, nil
+}
+
+// newFencer returns the fencing of the datacenter of serve, which stops its managed jobs
+// while the effective state names another datacenter active. It evaluates the snapshots
+// of deps and stops the jobs through nc, the Nomad client of the datacenter, which must
+// read consistently; deps.State and deps.Ops must not read stale either.
+func newFencer(cfg *config.Serve, nc *nomad.Client, deps fencing.Deps) (*fencing.Fencer, error) {
+	if nc == nil {
+		return nil, fmt.Errorf("fencing: no nomad client of %s", cfg.Datacenter)
+	}
+
+	var err error
+
+	deps.Apps, err = apps.New(cfg.Apps, logging.New(logging.WithComponent("dcctl.apps")))
+	if err != nil {
+		return nil, fmt.Errorf("apps: %w", err)
+	}
+
+	f, err := fencing.New(fencing.Config{
+		Datacenter:     apps.Datacenter{Name: cfg.Datacenter, Nomad: nc},
+		Profile:        cfg.Profile,
+		Status:         status.ConfigFrom(cfg),
+		RequestTimeout: cfg.Status.RequestTimeout,
+	}, deps, logging.New(logging.WithComponent("dcctl.fencing")))
+	if err != nil {
+		return nil, fmt.Errorf("fencing: %w", err)
+	}
+
+	return f, nil
 }
 
 // newScenarios returns the planners of the actions and the resumers of their operations.
@@ -537,9 +592,10 @@ func newScenarios(cfg *config.Serve, d operationDeps, verifier *preflight.Runner
 	}, nil
 }
 
-// keepLease renews the lease of this datacenter while the effective state names it.
+// keepLease renews the lease of this datacenter while the effective state names it,
+// with fencing set: serve always runs it.
 func keepLease(ctx context.Context, cfg *config.Serve, c *coord.Coordinator) {
-	if err := c.KeepLease(ctx, cfg.Datacenter, cfg.Coordination.LeasePeriod, false); err != nil {
+	if err := c.KeepLease(ctx, cfg.Datacenter, cfg.Coordination.LeasePeriod, true); err != nil {
 		logging.New(logging.WithComponent("dcctl.coord")).ErrorCtx(ctx, "lease is not renewed", logging.Err(err))
 	}
 }

@@ -26,6 +26,12 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/source/patroni"
 )
 
+// leaseHolder returns datacenter dc as the holder of the lease at generation gen, with
+// fencing set: the operations run in serve, which always runs fencing.
+func leaseHolder(dc string, gen int64) coord.LeaseHolder {
+	return coord.LeaseHolder{Datacenter: dc, Generation: gen, Fencing: true}
+}
+
 // ErrCannotPlan means the state the preflight was decided on gives no plan for the
 // action, as when the active datacenter is not known; the preflight refuses such an
 // action too.
