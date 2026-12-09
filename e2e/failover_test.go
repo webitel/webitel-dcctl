@@ -14,7 +14,8 @@ import (
 
 // TestFailoverWarmStandby cuts the active datacenter off, fails over to the standby one
 // through the API of the standby, then restores the links: dcctl raises the alarms of
-// the old primary and its apps, and the operator demotes it and marks it recovered.
+// the old primary and its apps, and the operator demotes it and marks it recovered,
+// after which every verify check passes.
 func TestFailoverWarmStandby(t *testing.T) {
 	t.Parallel()
 
@@ -164,5 +165,6 @@ func TestFailoverWarmStandby(t *testing.T) {
 	assert.Equal(t, gen+1, st.GetGeneration(), "the recovery keeps the generation")
 	assert.Empty(t, st.GetNeedsRecoveryDatacenters(), "needs recovery")
 
+	checkVerify(t, apis)
 	checkJournal(t, apiB, op, dcctlv1.JournalEntry_WARNING)
 }
