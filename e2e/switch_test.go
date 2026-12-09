@@ -2,6 +2,8 @@ package e2e
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -88,21 +90,59 @@ func startOperation(t *testing.T, start func(context.Context) (*dcctlv1.Operatio
 
 	var op *dcctlv1.Operation
 
-	require.EventuallyWithT(t, func(c *assert.CollectT) {
-		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-		defer cancel()
-
+	retry(t, func(ctx context.Context) error {
 		got, err := start(ctx)
-		if assert.NoError(c, err, "%s", violations(err)) {
-			op = got
+		if err != nil {
+			return refused(err)
 		}
-	}, within(t, statusWait), time.Second)
+
+		op = got
+
+		return nil
+	})
 
 	if op.GetName() != "" {
 		t.Logf("%s %s started", op.GetType(), op.GetName())
 	}
 
 	return op
+}
+
+// retry calls try, each time with a context of its own, every second until it succeeds
+// or statusWait passes, and then fails the test with its last error. try runs in the
+// test goroutine: it may fail the test at once.
+func retry(t *testing.T, try func(ctx context.Context) error) {
+	t.Helper()
+
+	deadline := time.After(within(t, statusWait))
+
+	for {
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		err := try(ctx)
+
+		cancel()
+
+		if err == nil {
+			return
+		}
+
+		select {
+		case <-deadline:
+			require.NoError(t, err)
+
+			return
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+// refused adds to err the failed preconditions it carries.
+func refused(err error) error {
+	if v := violations(err); v != "" {
+		return fmt.Errorf("%w: %s", err, v)
+	}
+
+	return err
 }
 
 // violations returns the failed preconditions err carries, as a refused preflight does.
@@ -158,18 +198,15 @@ func (tp *topology) waitRoles(t *testing.T, apis []*dcctlAPI, active *datacenter
 }
 
 // switchTo switches from the active datacenter from, at generation gen, to the standby
-// datacenter to, through the first instance of apis. It checks that a row written on
-// from before is on to after, and Patroni, Nomad, the status and the verify checks of
-// every instance and the journal.
+// datacenter to, through the first instance of apis, and checks it as [checkSwitch]
+// does.
 func (tp *topology) switchTo(t *testing.T, apis []*dcctlAPI, from, to *datacenter, gen int64) {
 	t.Helper()
 	t.Logf("switch from %s to %s", from.name, to.name)
 
 	api := apis[0]
 	before := tp.waitRole(t, from, roleOf(patroniPrimary))
-
-	marker := uuid.NewString()
-	psql(t, from, "CREATE TABLE IF NOT EXISTS e2e_marker (v text PRIMARY KEY); INSERT INTO e2e_marker VALUES ('"+marker+"')")
+	marker := writeMarker(t, from)
 
 	preview := startOperation(t, func(ctx context.Context) (*dcctlv1.Operation, error) {
 		return api.datacenters.SwitchDatacenter(ctx, &dcctlv1.SwitchDatacenterRequest{Name: dcName(to), ValidateOnly: true})
@@ -185,8 +222,43 @@ func (tp *topology) switchTo(t *testing.T, apis []*dcctlAPI, from, to *datacente
 	op := waitOperation(t, api, startOperation(t, func(ctx context.Context) (*dcctlv1.Operation, error) {
 		return api.datacenters.SwitchDatacenter(ctx, req)
 	}))
+
+	tp.checkSwitch(t, apis, from, to, gen, before, marker, op, dcctlv1.JournalEntry_OK)
+}
+
+// writeMarker writes a new row on the primary of dc and returns it.
+func writeMarker(t *testing.T, dc *datacenter) string {
+	t.Helper()
+
+	marker := uuid.NewString()
+	psql(t, dc, "CREATE TABLE IF NOT EXISTS e2e_marker (v text PRIMARY KEY); INSERT INTO e2e_marker VALUES ('"+marker+"')")
+
+	return marker
+}
+
+// hasMarker reports whether the member of dc holds the row marker.
+func hasMarker(t *testing.T, dc *datacenter, marker string) bool {
+	t.Helper()
+
+	return psql(t, dc, "SELECT count(*) FROM e2e_marker WHERE v = '"+marker+"'") == "1"
+}
+
+// checkSwitch checks the operation op that switched from the datacenter from, at
+// generation gen and with its primary in the state before, to the datacenter to: it
+// succeeded step by step, with no warning when want is OK, the row marker written on
+// from is on to, and Patroni, Nomad, the status and the verify checks of every instance
+// of apis and the journal, with the result want, show the switch.
+func (tp *topology) checkSwitch(t *testing.T, apis []*dcctlAPI, from, to *datacenter, gen int64, before patroniState, marker string,
+	op *dcctlv1.Operation, want dcctlv1.JournalEntry_Result,
+) {
+	t.Helper()
+
 	assert.Equal(t, gen, op.GetPreviousGeneration())
 	assert.Equal(t, gen+1, op.GetNewGeneration())
+
+	if want == dcctlv1.JournalEntry_OK {
+		assert.Empty(t, warningsOf(op), "warnings of %s", op.GetName())
+	}
 
 	for _, st := range op.GetSteps() {
 		assert.Equal(t, dcctlv1.Operation_Step_SUCCEEDED.String(), st.GetState().String(),
@@ -196,7 +268,7 @@ func (tp *topology) switchTo(t *testing.T, apis []*dcctlAPI, from, to *datacente
 	after := tp.waitRole(t, to, roleOf(patroniPrimary))
 	assert.Equal(t, before.Timeline+1, after.Timeline, "the promotion starts a new timeline")
 	tp.waitRole(t, from, standbyOf(to))
-	assert.Equal(t, "1", psql(t, to, "SELECT count(*) FROM e2e_marker WHERE v = '"+marker+"'"), "the row written on %s", from.name)
+	assert.True(t, hasMarker(t, to, marker), "the row written on %s", from.name)
 
 	checkApps(t, from, to)
 
@@ -206,7 +278,7 @@ func (tp *topology) switchTo(t *testing.T, apis []*dcctlAPI, from, to *datacente
 	assert.Equal(t, gen+1, st.GetEffectiveRecord().GetGeneration())
 
 	checkVerify(t, apis)
-	checkJournal(t, api, op)
+	checkJournal(t, apis[0], op, want)
 }
 
 // checkVerify waits for every verify check of every instance of apis to pass.
@@ -243,10 +315,51 @@ func checkApps(t *testing.T, from, to *datacenter) {
 	assert.Positive(t, running.running, "running allocations of %s in %s", appJobID, to.name)
 }
 
-// checkJournal waits for the start and the successful end of op in the journal: the end
-// is journaled after the operation is saved as ended.
-func checkJournal(t *testing.T, api *dcctlAPI, op *dcctlv1.Operation) {
+// warningsOf returns the warnings of op and of its steps, each of a step after its
+// type.
+func warningsOf(op *dcctlv1.Operation) []string {
+	out := slices.Clone(op.GetWarnings())
+
+	for _, st := range op.GetSteps() {
+		for _, w := range st.GetWarnings() {
+			out = append(out, st.GetType().String()+": "+w)
+		}
+	}
+
+	return out
+}
+
+// assertWarnings requires got to be the warnings that start with want, one each, in
+// order: their ends name what failed, which varies.
+func assertWarnings(t *testing.T, got []string, want ...string) {
 	t.Helper()
+
+	if !assert.Len(t, got, len(want), "warnings %q", got) {
+		return
+	}
+
+	for i, w := range want {
+		assert.True(t, strings.HasPrefix(got[i], w), "warning %d is %q, want %q...", i, got[i], w)
+	}
+}
+
+// checkJournal waits for the start and the end of op in the journal, as the end is
+// journaled after the operation is saved as ended, and requires the end with the
+// result want.
+func checkJournal(t *testing.T, api *dcctlAPI, op *dcctlv1.Operation, want dcctlv1.JournalEntry_Result) {
+	t.Helper()
+
+	end := journalEvents(t, api, op, "start", "end")["end"]
+	assert.Equal(t, want.String(), end.GetResult().String(), "result of the end of %s", op.GetName())
+	assert.Equal(t, op.GetType().String(), end.GetOperationType().String())
+}
+
+// journalEvents waits until the journal holds every event of events of op and returns
+// the entries of op by event, the last of each.
+func journalEvents(t *testing.T, api *dcctlAPI, op *dcctlv1.Operation, events ...string) map[string]*dcctlv1.JournalEntry {
+	t.Helper()
+
+	var out map[string]*dcctlv1.JournalEntry
 
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		resp, err := api.journal.ListJournalEntries(t.Context(), &dcctlv1.ListJournalEntriesRequest{
@@ -257,19 +370,19 @@ func checkJournal(t *testing.T, api *dcctlAPI, op *dcctlv1.Operation) {
 			return
 		}
 
-		events := make(map[string]*dcctlv1.JournalEntry)
+		got := make(map[string]*dcctlv1.JournalEntry)
 
-		for _, e := range resp.GetJournalEntries() {
-			assert.Equal(c, op.GetName(), e.GetOperation(), "operation of %s", e.GetName())
-			events[e.GetParams().GetFields()["event"].GetStringValue()] = e
+		// Newest first: the first entry of an event is its last.
+		for _, e := range slices.Backward(resp.GetJournalEntries()) {
+			got[e.GetParams().GetFields()["event"].GetStringValue()] = e
 		}
 
-		if !assert.Contains(c, events, "start", "journal: %s", protojson.Format(resp)) ||
-			!assert.Contains(c, events, "end", "journal: %s", protojson.Format(resp)) {
-			return
+		for _, ev := range events {
+			assert.Contains(c, got, ev, "journal: %s", protojson.Format(resp))
 		}
 
-		assert.Equal(c, dcctlv1.JournalEntry_OK.String(), events["end"].GetResult().String())
-		assert.Equal(c, dcctlv1.Operation_SWITCH.String(), events["end"].GetOperationType().String())
+		out = got
 	}, within(t, statusWait), time.Second)
+
+	return out
 }
