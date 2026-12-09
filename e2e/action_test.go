@@ -54,6 +54,11 @@ func (r refusal) checkOf(id string) *dcctlv1.Check {
 	return nil
 }
 
+// discardHeadroom is what a max_discard_bytes confirmation adds to the WAL the check
+// counted: the step counts again, and a primary that keeps running writes some WAL in
+// between, one segment at most here.
+const discardHeadroom = 16 << 20
+
 // confirm adds to c what the failed checks of effect CONFIRM ask for, as the CLI
 // takes it from a refusal, and returns the confirmations they ask for. A confirmation
 // this test does not know fails it.
@@ -73,7 +78,7 @@ func confirm(t *testing.T, c *dcctlv1.Confirmation, checks []*dcctlv1.Check) []s
 		case "not_max_lsn":
 			c.NotMaxLsn = true
 		case "max_discard_bytes":
-			c.MaxDiscardBytes = max(c.GetMaxDiscardBytes(), ch.GetDiscardBytes())
+			c.MaxDiscardBytes = max(c.GetMaxDiscardBytes(), ch.GetDiscardBytes()+discardHeadroom)
 		case "lost_voters":
 			c.LostVoters = ch.GetLostVoters()
 		case "unread_operation_copies":
