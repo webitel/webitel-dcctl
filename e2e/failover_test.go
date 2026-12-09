@@ -13,9 +13,9 @@ import (
 )
 
 // TestFailoverWarmStandby cuts the active datacenter off, fails over to the standby one
-// through the API of the standby, then restores the links: dcctl raises the alarms of
-// the old primary and its apps, and the operator demotes it and marks it recovered,
-// after which every verify check passes.
+// through the API of the standby, then restores the links: dcctl in the old active
+// datacenter stops its apps by fencing, dcctl raises the alarm of the old primary, and
+// the operator demotes it and marks it recovered, after which every verify check passes.
 func TestFailoverWarmStandby(t *testing.T) {
 	t.Parallel()
 
@@ -105,29 +105,27 @@ func TestFailoverWarmStandby(t *testing.T) {
 
 	tp.restore(t)
 
+	// Back on the link, the instance of a sees b active on a majority and stops the apps
+	// of a by fencing. split_brain of a is raised and cleared on the way, too briefly
+	// for the status to show it reliably, so the journal tells.
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		st, err := jobOf(t.Context(), a, appJobID)
+		if assert.NoError(c, err) {
+			assert.True(c, st.stop, "%s is stopped in %s", appJobID, a.name)
+			assert.Zero(c, st.running, "running allocations of %s in %s", appJobID, a.name)
+		}
+	}, within(t, statusWait), time.Second)
+
+	checkFenceJournal(t, apiB, a)
+	checkSplitBrainCleared(t, apiB, a)
+
+	tp.waitRole(t, a, roleOf(patroniPrimary))
+
 	for _, api := range apis {
 		waitStatus(t, api, statusWait, func(c *assert.CollectT, st *dcctlv1.Status) {
 			assert.Equal(c, dcName(b), st.GetActiveDatacenter(), "active datacenter")
 			assert.Equal(c, gen+1, st.GetGeneration(), "generation")
-			assert.True(c, alarmed(st, dcctlv1.Status_Alarm_DB_SPLIT, a), "DB_SPLIT of %s in %v", a.name, st.GetAlarms())
-			assert.True(c, alarmed(st, dcctlv1.Status_Alarm_SPLIT_BRAIN, a), "SPLIT_BRAIN of %s in %v", a.name, st.GetAlarms())
-			assert.Equal(c, dcctlv1.Datacenter_SPLIT_BRAIN.String(), dcState(st, a).String(), "state of %s", a.name)
 			assert.Equal(c, []string{dcName(a)}, st.GetNeedsRecoveryDatacenters(), "needs recovery")
-		})
-	}
-
-	tp.waitRole(t, a, roleOf(patroniPrimary))
-
-	// serve does not fence yet; once it does, wait for these apps to be stopped
-	// instead of stopping them here.
-	old, err := jobOf(t.Context(), a, appJobID)
-	require.NoError(t, err)
-	assert.False(t, old.stop, "%s is started in %s", appJobID, a.name)
-	assert.Positive(t, old.running, "running allocations of %s in %s", appJobID, a.name)
-	stopJob(t, a, appJobID)
-
-	for _, api := range apis {
-		waitStatus(t, api, statusWait, func(c *assert.CollectT, st *dcctlv1.Status) {
 			assert.False(c, alarmed(st, dcctlv1.Status_Alarm_SPLIT_BRAIN, a), "SPLIT_BRAIN of %s in %v", a.name, st.GetAlarms())
 			assert.True(c, alarmed(st, dcctlv1.Status_Alarm_DB_SPLIT, a), "DB_SPLIT of %s in %v", a.name, st.GetAlarms())
 			assert.Equal(c, dcctlv1.Datacenter_DB_SPLIT.String(), dcState(st, a).String(), "state of %s", a.name)

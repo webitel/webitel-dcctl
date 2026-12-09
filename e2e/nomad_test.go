@@ -9,8 +9,6 @@ import (
 
 	nomadapi "github.com/hashicorp/nomad/api"
 	"github.com/moby/moby/api/types/container"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
 )
 
@@ -198,25 +196,4 @@ func jobOf(ctx context.Context, dc *datacenter, id string) (jobState, error) {
 	defer nc.Close()
 
 	return jobStateOf(ctx, nc, id)
-}
-
-// stopJob stops job id in dc, as a standby datacenter holds its jobs, and waits until
-// no allocation of it runs.
-func stopJob(t *testing.T, dc *datacenter, id string) {
-	t.Helper()
-
-	nc, err := nomadClient(t.Context(), dc)
-	require.NoError(t, err)
-
-	defer nc.Close()
-
-	_, _, err = nc.Jobs().Deregister(id, false, (&nomadapi.WriteOptions{}).WithContext(t.Context()))
-	require.NoError(t, err, "stop %s in %s", id, dc.name)
-
-	require.EventuallyWithT(t, func(c *assert.CollectT) {
-		st, err := jobStateOf(t.Context(), nc, id)
-		if assert.NoError(c, err) {
-			assert.Zero(c, st.running, "running allocations of %s in %s", id, dc.name)
-		}
-	}, within(t, nomadWait), time.Second)
 }
