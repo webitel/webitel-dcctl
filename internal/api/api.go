@@ -35,7 +35,9 @@ type Options struct {
 	Events  OperationEvents
 	Journal Journal
 	// Alarms may be nil: GetStatus then reports no alarms.
-	Alarms   Alarms
+	Alarms Alarms
+	// Leases may be nil: GetStatus then reports no lease.
+	Leases   Leases
 	Verifier Verifier
 	// UI is the UI build, nil to serve no UI.
 	UI fs.FS
@@ -72,7 +74,7 @@ func Register(ctx context.Context, rt *runtime.Runtime, opts Options) error {
 	ops.actions = actions
 
 	rt.RegisterService(&dcctlv1.StatusService_ServiceDesc,
-		NewStatusServer(opts.Status, opts.Address, opts.Alarms, opts.Verifier, opts.Log))
+		NewStatusServer(opts.Status, opts.Address, opts.Alarms, opts.Leases, opts.Verifier, opts.Log))
 	rt.RegisterService(&dcctlv1.DatacenterService_ServiceDesc, dcs)
 	rt.RegisterService(&dcctlv1.OperationService_ServiceDesc, ops)
 	rt.RegisterService(&dcctlv1.JournalService_ServiceDesc, NewJournalServer(opts.Journal, opts.Log))

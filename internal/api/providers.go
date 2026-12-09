@@ -79,6 +79,13 @@ type Alarms interface {
 	Alarms(ctx context.Context) []*dcctlv1.Status_Alarm
 }
 
+// Leases gives the lease of the active datacenter as of now, nil when no voter
+// holds one. The API marshals the returned lease after the call, so it must
+// not be changed afterwards.
+type Leases interface {
+	Lease(ctx context.Context, now time.Time) *dcctlv1.Status_Lease
+}
+
 // Verifier runs the verify.* checks: the conditions of a completed switch for
 // the current active datacenter. The API marshals the returned checks after
 // the call, so they must not be changed afterwards.

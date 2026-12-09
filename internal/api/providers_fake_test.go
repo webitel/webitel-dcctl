@@ -56,6 +56,10 @@ type fakeAlarms []*dcctlv1.Status_Alarm
 
 func (f fakeAlarms) Alarms(context.Context) []*dcctlv1.Status_Alarm { return f }
 
+type fakeLeases struct{ lease *dcctlv1.Status_Lease }
+
+func (f fakeLeases) Lease(context.Context, time.Time) *dcctlv1.Status_Lease { return f.lease }
+
 type fakeVerifier struct {
 	checks []*dcctlv1.Check
 	err    error

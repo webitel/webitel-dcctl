@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -42,11 +43,15 @@ func exampleAlarm(t *testing.T) *dcctlv1.Status_Alarm {
 func TestGetStatus(t *testing.T) {
 	opts := testOptions()
 	opts.Alarms = fakeAlarms{exampleAlarm(t)}
+	opts.Leases = fakeLeases{&dcctlv1.Status_Lease{
+		Holder: "datacenters/dc_a", Generation: 7, Counter: 18342, Age: durationpb.New(4100 * time.Millisecond),
+	}}
 	h := startAPI(t, opts)
 
 	example := swaggerExample(t, "/v1/status", "get", "200")
 	skip := statusExampleSkips()
 	delete(skip, "alarms")
+	delete(skip, "lease")
 
 	got, err := dcctlv1.NewStatusServiceClient(h.conn).GetStatus(callCtx(t), &dcctlv1.GetStatusRequest{})
 	require.NoError(t, err)
@@ -55,6 +60,14 @@ func TestGetStatus(t *testing.T) {
 	resp := h.get(t, "/api/v1/status")
 	require.Equal(t, http.StatusOK, resp.code, resp.body)
 	assertExample(t, example, resp.body, skip)
+}
+
+func TestGetStatusWithoutLease(t *testing.T) {
+	h := startAPI(t, testOptions())
+
+	got, err := dcctlv1.NewStatusServiceClient(h.conn).GetStatus(callCtx(t), &dcctlv1.GetStatusRequest{})
+	require.NoError(t, err)
+	assert.Nil(t, got.GetLease())
 }
 
 func TestGetStatusWithoutAlarms(t *testing.T) {
