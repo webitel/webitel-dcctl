@@ -75,7 +75,7 @@ func (m *mapper) observer() *dcctlv1.Instance {
 }
 
 // status maps everything but the lease and the alarms, which the model does
-// not hold.
+// not hold; [Leases] and [Alarms] give them.
 func (m *mapper) status() *dcctlv1.Status {
 	st := m.st
 	out := &dcctlv1.Status{

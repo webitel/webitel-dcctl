@@ -135,10 +135,10 @@ func exampleStatus() status.Status {
 }
 
 // statusExampleSkips are the paths of the GetStatus example the model does
-// not give: the lease and the alarms come from elsewhere.
+// not give: the lease and the alarms come from their providers.
 func statusExampleSkips() unproducible {
 	return unproducible{
-		"lease":  "the lease is not part of the status model",
+		"lease":  "the lease comes from the lease provider",
 		"alarms": "alarms come from the alarm provider",
 	}
 }

@@ -17,21 +17,25 @@ type StatusServer struct {
 	src     StatusSource
 	address string
 	// alarms is nil when nothing provides them.
-	alarms   Alarms
+	alarms Alarms
+	// leases is nil when nothing provides it.
+	leases   Leases
 	verifier Verifier
 	log      *logging.Logger
 	now      func() time.Time
 }
 
 // NewStatusServer returns the StatusService of src. address is listen.peer of
-// this instance; alarms may be nil.
-func NewStatusServer(src StatusSource, address string, alarms Alarms, verifier Verifier, log *logging.Logger) *StatusServer {
-	return &StatusServer{src: src, address: address, alarms: alarms, verifier: verifier, log: log, now: time.Now}
+// this instance; alarms and leases may be nil.
+func NewStatusServer(src StatusSource, address string, alarms Alarms, leases Leases, verifier Verifier, log *logging.Logger) *StatusServer {
+	return &StatusServer{src: src, address: address, alarms: alarms, leases: leases, verifier: verifier, log: log, now: time.Now}
 }
 
 // GetStatus returns the status of the last collection cycle.
 func (s *StatusServer) GetStatus(ctx context.Context, _ *dcctlv1.GetStatusRequest) (*dcctlv1.Status, error) {
-	st, err := statusAt(s.src, s.now())
+	now := s.now()
+
+	st, err := statusAt(s.src, now)
 	if err != nil {
 		return nil, err
 	}
@@ -45,6 +49,10 @@ func (s *StatusServer) GetStatus(ctx context.Context, _ *dcctlv1.GetStatusReques
 
 	if s.alarms != nil {
 		out.Alarms = s.alarms.Alarms(ctx)
+	}
+
+	if s.leases != nil {
+		out.Lease = s.leases.Lease(ctx, now)
 	}
 
 	return out, nil
