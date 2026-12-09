@@ -300,6 +300,7 @@ func readAPI(cfg *config.Serve, ops *coord.OpStore, j *journal.Journal, tracker 
 		Operations: ops,
 		Journal:    j,
 		Alarms:     api.TrackerAlarms(tracker, log),
+		Leases:     api.TrackerLease(tracker),
 		Verifier:   api.PreflightVerifier(checks),
 		Log:        log,
 	}

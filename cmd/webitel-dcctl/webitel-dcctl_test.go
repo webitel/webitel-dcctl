@@ -24,6 +24,7 @@ import (
 	"github.com/webitel/webitel-dcctl/internal/preflight"
 	"github.com/webitel/webitel-dcctl/internal/scenario"
 	"github.com/webitel/webitel-dcctl/internal/source/nomad"
+	"github.com/webitel/webitel-dcctl/internal/status"
 	"github.com/webitel/webitel-dcctl/internal/testpki"
 )
 
@@ -114,6 +115,16 @@ func TestReadAPIVerifies(t *testing.T) {
 
 	opts := readAPI(cfg, nil, nil, nil, runner)
 	assert.Equal(t, api.PreflightVerifier(runner), opts.Verifier)
+}
+
+func TestReadAPIReadsLease(t *testing.T) {
+	cfg, err := config.LoadServe("../../examples/config.yaml")
+	require.NoError(t, err)
+
+	var tracker *status.Tracker
+
+	opts := readAPI(cfg, nil, nil, tracker, &preflight.Runner{})
+	assert.Equal(t, api.TrackerLease(tracker), opts.Leases)
 }
 
 // Serve plans and resumes the switch, the failover and the initialization of its
